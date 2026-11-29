@@ -144,10 +144,11 @@ PAGES = {
          'and scripts written for versions before 0.9.16 keep working.'],
         [], [], ['eduka-settings']),
     'eduka-about': (
-        'About Edukasaun Desktop: version, credits and licenses',
+        'About Edukasaun Desktop Suite: version, what is new, thanks, credits and licenses',
         [''],
-        ['**eduka-about** shows the version of Edukasaun Desktop, the projects it is built on with their '
-         'authors and licenses, and the license of Edukasaun Desktop itself (GNU GPL version 3 or later).'],
+        ['**eduka-about** shows the version of Edukasaun Desktop Suite and what is new in it, thanks the people and '
+         'organizations who helped Edukasaun OS, lists the projects it is built on with their authors and '
+         'licenses, and shows the license of Edukasaun Desktop Suite itself (GNU GPL version 3 or later).'],
         [], [('/usr/share/doc/edukasaun-desktop-menu/copyright', 'copyright and license of every part')],
         ['eduka-settings']),
     'eduka-app-cache': (
@@ -227,7 +228,7 @@ PAGES = {
         ['[**lock** | **logout** | **suspend** | **hibernate** | **restart** | **shutdown**]', '**--now** *ACTION*'],
         ['**eduka-session-action** dims the desktop and shows the actions as large buttons: lock, log out, '
          'sleep and hibernate (when the computer can), restart and shut down. One click on a button runs it '
-         '(since 0.11 RC3 there is no countdown and no second button); Escape or a click on the dim area '
+         '(there is no countdown and no second button); Escape or a click on the dim area '
          'cancels. The keys 1 to 6, the arrows, Tab and Enter work too. With an action as argument that '
          'action has the keyboard focus. Sleep and hibernate lock the screen first.'],
         [('--now ACTION', 'Run lock, logout, suspend (or sleep, standby), hibernate, restart or shutdown at once '

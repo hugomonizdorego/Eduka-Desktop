@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Graphics cards (0.11 Pre-Stable).
+"""Graphics cards (since 0.11).
 
 * Which graphics cards the computer has and which driver each one uses
   (/sys/class/drm), with a hint when a card has no driver or firmware.

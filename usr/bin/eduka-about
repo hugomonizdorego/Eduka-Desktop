@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Reliable Qt About dialog for every Edukasaun Desktop component."""
+"""About Edukasaun Desktop Suite: version, what is new, the people who helped,
+credits and licenses (one Qt dialog for every component)."""
 import os, sys
 os.environ.setdefault('QT_LINUX_ACCESSIBILITY_ALWAYS_ON', '1')
 
@@ -21,11 +22,11 @@ from eduka_common import (START_ICON, VERSION, BRAND_WORDMARK, BRAND_WORDMARK_LI
 class AboutDialog(QDialog):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(_('About Edukasaun Desktop'))
+        self.setWindowTitle(_('About Edukasaun Desktop Suite'))
         self.setWindowIcon(get_icon(START_ICON, 'help-about'))
         self.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         self.setModal(True)
-        self.resize(660, 560)
+        self.resize(680, 580)
         self.setMinimumSize(560, 440)
 
         root = QVBoxLayout(self)
@@ -47,83 +48,92 @@ class AboutDialog(QDialog):
         logo.setAccessibleDescription(_('Opens the Edukasaun OS website, www.edukasaunos.tl, in the web browser'))
         logo.clicked.connect(lambda: open_website(EDUKASAUN_WEBSITE))
         header_layout.addWidget(logo, 0, Qt.AlignVCenter)
+        # 1.1.28: only the name and the version number (no alpha, RC or stable).
         title = QLabel(
-            f"<b style='font-size:20px'>Edukasaun Desktop</b><br>"
-            f"<span style='font-size:15px;color:{theme_accent()}'>{_('Suite Version')} {VERSION}</span>"
+            f"<b style='font-size:20px'>Edukasaun Desktop Suite</b><br>"
+            f"<span style='font-size:15px;color:{theme_accent()}'>{_('Version')} {VERSION}</span>"
         )
+        title.setAccessibleName(f'Edukasaun Desktop Suite {VERSION}')
         header_layout.addWidget(title, 1)
         root.addWidget(header)
 
         details = QTextBrowser()
         details.setOpenExternalLinks(True)
-        details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;}}')
+        details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
-            _('Pre-Stable: the last step before the stable version; every part was checked again.'),
-            _('Eduka-Desktop opens with one click or Super, also while the Action Center is open, and finds Eduka-Settings pages when you search.'),
-            _('Sound page: speakers, headphones, microphone and HDMI, tests for each side, clear sound with EasyEffects and fixes for crackling.'),
-            _('Workspaces, hot corners, focus follows the mouse, middle-click paste and a clipboard history (Super+V).'),
-            _('Screen recording with sound (Super+Alt+R), and Force Close for programs that hang for two minutes.'),
-            _('Frosted glass, tap-and-drag, pen tablets on one screen, the dedicated graphics card for games, and optional Compiz.'),
-            _('Wayland sessions with labwc or KWin get the touchpad, keyboard and window settings too; missing drivers are listed with their firmware.'),
+            _('Eduka-Settings is the one place for every setting: Wi-Fi and network, Bluetooth, power and battery, printers and default programs are new, and it opens much faster.'),
+            _('The learning programs of the Edukasaun category are sorted by the class levels of the school system of Timor-Leste, also in Eduka-Quick.'),
+            _('Programs can be uninstalled from the right-click menu of Eduka-Desktop; parts of the system are protected.'),
+            _('Eduka-Desktop opens faster; Eduka-Quick starts a program only when you click it.'),
+            _('Workspaces are added, renamed and removed with a right click on the panel.'),
+            _('Qt and LXQt themes only, SDDM as the one login screen, and Openbox as the window manager.'),
+            _('Runs smoothly with 2 GB of memory; transparency and effects from 4 GB.'),
         ]
-        # Work of others that Edukasaun Desktop uses — thank you!
+        # The people and organizations who helped Edukasaun OS (1.1.28):
+        # the link is on the name only.
+        def link(name, url):
+            return f"<a href='{url}'>{name}</a>"
+        thanks = (_('Thank you to {wawata}, {puru} and {likisa} for their support and help during the development of '
+                    'Edukasaun OS; to the {fdsl}, the umbrella of Linux and open-source development in Timor-Leste; '
+                    'and to everyone who has supported the development of Edukasaun OS.')
+                  .replace('{wawata}', link('WAWATA BIEN, Lda', 'https://www.facebook.com/OnShootTL/'))
+                  .replace('{puru}', link('Puru Timor', 'https://www.instagram.com/puru_timor/'))
+                  .replace('{likisa}', link('Likisahost', 'https://www.likisahost.net/'))
+                  .replace('{fdsl}', link('Fundasaun Desenvolvimento Software Livre (FDSL)', 'https://www.fdsl.tl/')))
+        # Work of others that Edukasaun Desktop Suite uses — thank you!
         credits = [
-            ('Orchis theme', 'Vince Liu (vinceliuice)', 'https://github.com/vinceliuice/Orchis-theme', 'GPL-3.0', _('Edukasaun-Dark, Eduka-Default and Eduka-Liquid themes')),
-            ('Orchis theme (Eduka-Pastel colors)', 'Vince Liu (vinceliuice)', 'https://github.com/vinceliuice/Orchis-theme', 'GPL-3.0', _('Eduka-Pastel theme')),
-            ('Yaru-remix', 'Muqtxdir', 'https://github.com/Muqtxdir/yaru-remix', 'GPL-3.0, CC BY-SA 4.0', _('Eduka-Low-Theme')),
-            ('Graphite GTK theme', 'Vince Liu (vinceliuice)', 'https://github.com/vinceliuice/Graphite-gtk-theme', 'GPL-3.0', _('Eduka-MultiColor theme')),
+            ('Orchis, Graphite, Yaru-remix', 'Vince Liu (vinceliuice), Muqtxdir', 'https://github.com/vinceliuice/Orchis-theme', 'GPL-3.0', _('Colors of the Eduka themes and their window borders')),
             ('Liquid Glass', 'Ryosuke Watanabe (ryohsuke1231)', 'https://github.com/ryohsuke1231/liquid-glass', 'MIT', _('Look of the Liquid Glass theme')),
+            ('Transparent-Shell-Theme', 'mrbrownstone07', 'https://github.com/mrbrownstone07/Transparent-Shell-Theme', 'GPL-3.0', _('Colors of the Eduka-Transparan theme')),
             ('Noto Emoji', 'Google', 'https://github.com/googlefonts/noto-emoji', 'Apache-2.0', _('Emoji pictures of Parental Control')),
-            ('Transparent-Shell-Theme', 'mrbrownstone07', 'https://github.com/mrbrownstone07/Transparent-Shell-Theme', 'GPL-3.0', _('Eduka-Transparan theme')),
             ('Papirus icon theme', 'Papirus Development Team', 'https://github.com/PapirusDevelopmentTeam/papirus-icon-theme', 'GPL-3.0', _('Icons')),
             ('Gnome-Pie', 'Simon Schneegans', 'https://schneegans.github.io/gnome-pie', 'GPL-3.0', _('The idea of Eduka-Quick, the round quick launcher')),
-            ('LightDM, slick-greeter, lightdm-gtk-greeter', _('LightDM, Linux Mint and Xfce developers'), 'https://github.com/canonical/lightdm', 'GPL-3.0+', _('Second login screen (LightDM)')),
             ('Orca, speech-dispatcher, eSpeak NG', _('GNOME, Brailcom and eSpeak NG developers'), 'https://orca.gnome.org', 'LGPL-2.1+, GPL-2.0+, GPL-3.0+', _('Screen reader and voice')),
             ('Natural Earth', 'naturalearthdata.com', 'https://www.naturalearthdata.com', _('Public domain'), _('World map of the globe')),
             ('Open-Meteo', 'open-meteo.com', 'https://open-meteo.com', 'CC BY 4.0', _('Weather forecast')),
             ('GeoJS', 'geojs.io', 'https://www.geojs.io', _('Free service'), _('Location for the weather')),
             ('IANA Time Zone Database', 'IANA', 'https://www.iana.org/time-zones', _('Public domain'), _('Time zones and daylight saving time')),
             ('picom', 'Yuxuan Shui (yshui) and contributors', 'https://github.com/yshui/picom', 'MPL-2.0, MIT', _('Compositor: transparency and rounded corners')),
-            ('LXQt', 'LXQt team', 'https://lxqt-project.org', 'LGPL-2.1+, GPL-2.0+', _('Desktop session, file manager, terminal and settings tools')),
+            ('LXQt', 'LXQt team', 'https://lxqt-project.org', 'LGPL-2.1+, GPL-2.0+', _('Desktop session, file manager and power management')),
             ('Openbox', _('Openbox developers'), 'http://openbox.org', 'GPL-2.0+', _('Window manager')),
             ('Xfwm4', _('Xfce developers'), 'https://docs.xfce.org/xfce/xfwm4/start', 'GPL-2.0+', _('Window manager with its own compositor')),
             ('SDDM', _('SDDM contributors'), 'https://github.com/sddm/sddm', 'GPL-2.0+', _('Login screen')),
             ('NetworkManager', _('NetworkManager developers'), 'https://networkmanager.dev', 'GPL-2.0+', _('Wired and Wi-Fi networks')),
-            ('BlueZ, Blueman', _('BlueZ and Blueman developers'), 'https://www.bluez.org', 'GPL-2.0+, GPL-3.0+', 'Bluetooth'),
+            ('BlueZ', _('BlueZ developers'), 'https://www.bluez.org', 'GPL-2.0+', 'Bluetooth'),
+            ('CUPS', 'OpenPrinting', 'https://openprinting.github.io/cups/', 'Apache-2.0', _('Printing')),
+            ('power-profiles-daemon, UPower', _('freedesktop.org developers'), 'https://gitlab.freedesktop.org/upower/power-profiles-daemon', 'GPL-3.0+, GPL-2.0+', _('Power modes and the battery')),
             ('PulseAudio, PipeWire', _('PulseAudio and PipeWire developers'), 'https://pipewire.org', 'LGPL-2.1+, MIT', _('Sound')),
             ('EasyEffects', 'Wellington Wallace (wwmm) and contributors', 'https://github.com/wwmm/easyeffects', 'GPL-3.0', _('Clear sound (installed separately)')),
             ('EasyEffects-Presets', 'Matteo Iervasi (JackHack96)', 'https://github.com/JackHack96/EasyEffects-Presets', 'MIT', _('Sound presets: laptop speakers, loudness, headphones, bass')),
             ('LSP Plugins, Calf Studio Gear', _('LSP and Calf developers'), 'https://lsp-plug.in', 'LGPL-3.0+, LGPL-2.1+', _('Sound effects used by EasyEffects')),
             ('UDisks', _('UDisks developers'), 'https://github.com/storaged-project/udisks', 'GPL-2.0+', _('USB sticks and memory cards')),
-            ('Orca', _('GNOME Orca developers'), 'https://orca.gnome.org', 'LGPL-2.1+', _('Screen reader')),
             ('Qt', 'The Qt Company', 'https://www.qt.io', 'LGPL-3.0', _('Toolkit')),
             ('PyQt5', 'Riverbank Computing', 'https://www.riverbankcomputing.com/software/pyqt/', 'GPL-3.0', _('Python bindings for Qt')),
             ('Python', 'Python Software Foundation', 'https://www.python.org', 'PSF-2.0', _('Programming language')),
             ('Debian', 'Debian Project', 'https://www.debian.org', _('Free software'), _('Base system')),
         ]
-        rows = [('Eduka-Desktop', _('Start menu and application launcher')), ('Eduka-Panel', _('Panel, taskbar and status controls')),
-                ('Eduka-Menu', _('Launcher button and toggle bridge')), ('Eduka-Settings', _('Configuration center'))]
+        rows = [('Eduka-Desktop', _('Start menu and application launcher')), ('Eduka-Quick', _('Round quick launcher')),
+                ('Eduka-Panel', _('Panel, taskbar, Action Center and notifications')), ('Eduka-Settings', _('The one place for every setting'))]
         details.setHtml(
-            f"<h3>{_('About Edukasaun Desktop Suite')}</h3>"
-            f"<p><b>{_('Visible system name')}:</b> Edukasaun Desktop<br>"
-            f"<b>{_('Internal launcher engine')}:</b> Eduka-Desktop<br>"
-            f"<b>{_('Release')}:</b> {_('Pre-Stable: the last step before the final stable version')}<br>"
-            f"<b>{_('Website')}:</b> <a href='{EDUKASAUN_WEBSITE}'>www.edukasaunos.tl</a></p>"
+            f"<p>{_('Edukasaun Desktop Suite is the desktop of Edukasaun OS, made for the schools of Timor-Leste. It runs on computers from 2010 to today: smoothly with 2 GB of memory, with transparency and effects from 4 GB.')}</p>"
             "<table cellspacing='4' cellpadding='5' width='100%'>"
             + ''.join(f"<tr><td><b>{n}</b></td><td>{VERSION}</td><td>{d}</td></tr>" for n, d in rows)
-            + f"</table><h3>{_('Version')} {VERSION}</h3><ul>"
+            + f"</table><h3>{_('New in version {v}').replace('{v}', VERSION)}</h3><ul>"
             + ''.join(f'<li>{x}</li>' for x in notes)
             + f"</ul><p><b>{_('Developer')}:</b> Hugo Moniz do Rego<br>"
-            f"<b>{_('Organizations')}:</b> STI, Digitalização &amp; Mídia – MCAS and Grupo IDEA</p>"
-            + f"<h3>{_('Credits')}</h3><p>{_('Edukasaun Desktop is built on the work of these people and projects. Thank you!')}</p>"
+            f"<b>{_('Organizations')}:</b> STI, Digitalização &amp; Mídia – MCAS and Grupo IDEA<br>"
+            f"<b>{_('Website')}:</b> <a href='{EDUKASAUN_WEBSITE}'>www.edukasaunos.tl</a></p>"
+            f"<h3>{_('Thank you')}</h3><p>{thanks}</p>"
+            + f"<h3>{_('Credits')}</h3><p>{_('Edukasaun Desktop Suite is built on the work of these people and projects. Thank you!')}</p>"
             "<table cellspacing='2' cellpadding='4' width='100%'>"
             + ''.join(f"<tr><td><a href='{url}'><b>{name}</b></a><br><span style='color:#5b6e69'>{who}</span></td>"
                       f"<td>{use}</td><td style='color:#5b6e69'>{lic}</td></tr>" for name, who, url, lic, use in credits)
             + "</table>"
             + f"<h3>{_('License')}</h3><p>"
-            + _('Edukasaun Desktop is free software: you can share and change it under the GNU General Public License, version 3 or (at your option) any later version. It comes without any warranty.')
+            + _('Edukasaun Desktop Suite is free software: you can share and change it under the GNU General Public License, version 3 or (at your option) any later version. It comes without any warranty.')
             + "</p><p><a href='file:///usr/share/common-licenses/GPL-3'>GNU GPL 3</a> • "
-            f"<a href='file:///usr/share/doc/edukasaun-desktop-menu/copyright'>{_('Licenses of every part')}</a></p>")
+            f"<a href='file:///usr/share/doc/edukasaun-desktop-menu/copyright'>{_('Licenses of every part')}</a></p>"
+            f"<p style='color:#5b6e69'>© 2026 Hugo Moniz do Rego {_('and the Edukasaun OS contributors')}</p>")
         root.addWidget(details, 1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Close)

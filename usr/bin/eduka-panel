@@ -215,7 +215,7 @@ class PopupFrame(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint); self.setAttribute(Qt.WA_DeleteOnClose)
         # Global shortcuts (the Super key, Ctrl+Alt+T, Print…) keep working
-        # while the popup holds the keyboard (Pre-Stable).
+        # while the popup holds the keyboard (0.11).
         self._keys=PopupKeys(self, fast=panel_fast_command); self._opener=None
         composited=compositor_running()
         if composited: self.setAttribute(Qt.WA_TranslucentBackground)
@@ -256,7 +256,7 @@ class PopupFrame(QFrame):
     def mousePressEvent(self, e):
         # A click outside closes the popup and reaches the button under the
         # pointer: the MENU button opens Eduka-Desktop with one click while
-        # the Action Center is open (it needed two before, Pre-Stable).
+        # the Action Center is open (it needed two before, 0.11).
         if replay_outside_press(self, e, self._opener):
             return
         super().mousePressEvent(e)
@@ -3281,7 +3281,7 @@ class SoundPopup(PopupFrame):
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         self.clear_row=None
         if shutil.which('easyeffects'):
-            # Clear sound (EasyEffects, Pre-Stable): on with the last chosen sound, or off.
+            # Clear sound (EasyEffects, 0.11): on with the last chosen sound, or off.
             import eduka_audio
             row2=QHBoxLayout(); row2.setSpacing(8)
             lab=QLabel(_('Clear sound')); lab.setToolTip(_('EasyEffects: clearer voices, fuller music, less microphone noise'))
@@ -3953,7 +3953,7 @@ class EdukaPanel(QWidget):
         for w in [self.start, *self.quick_launchers.values(), self.drives_button, self.touchpad_button, self.net, self.bt, self.printer, self.battery, self.vol, self.eus, self.notif, self.clock, self.desktop_button]:
             w.installEventFilter(self)
     def setup_extras(self, tray_layout):
-        """0.11 Pre-Stable (eduka_panel_extras): REC button, workspaces,
+        """0.11 (eduka_panel_extras): REC button, workspaces,
         hot corners and the clipboard history. Each part may be missing."""
         self.rec_button=None; self.ws_switcher=None; self.hot_corners=None; self.clip_history=None
         self._ws_count=1; self._ws_current=0
@@ -4254,7 +4254,7 @@ class EdukaPanel(QWidget):
         # No QGraphicsDropShadowEffect: re-rendering the whole panel through an
         # effect on every repaint made it sluggish.
         self.bg.setGraphicsEffect(None)
-        # Frosted glass (0.11 Pre-Stable): blur behind with every see-through theme.
+        # Frosted glass (since 0.11): blur behind with every see-through theme.
         frosted=bool(read_desktop_config().get('glass_blur', False)) and compositor_running() and theme != THEME_LOW
         self.apply_blur_hint((liquid or frosted) and not high_contrast)
         menu_icon=cfg.get('menu_icon',START_ICON)
@@ -4413,7 +4413,7 @@ class EdukaPanel(QWidget):
                 _window, desk, x, y, width, height, wmclass, _host, title=parts
                 if not self._window_is_task(wid, desk, wmclass, title):
                     return '', ''
-                # 0.11 Pre-Stable: a maximized window is never a reason to hide
+                # 0.11: a maximized window is never a reason to hide
                 # the panel. The window manager keeps it inside the work area,
                 # above the panel's strut; hiding the panel released the strut,
                 # the window grew over the panel and the taskbar stayed away.
@@ -5332,7 +5332,7 @@ class EdukaPanel(QWidget):
         QTimer.singleShot(600, self.update_tasks)
 
     def force_close_window(self, wid):
-        """Ask first (eduka-force-close, Pre-Stable): it closed at once
+        """Ask first (eduka-force-close, 0.11): it closed at once
         before, also the file manager that draws the desktop."""
         if shutil.which('eduka-force-close') and safe_popen(['eduka-force-close', '--window', str(wid)]):
             QTimer.singleShot(3000, self.update_tasks)

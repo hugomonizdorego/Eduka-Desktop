@@ -102,7 +102,7 @@ EDUKA_ENV_KEEP="XDG_CONFIG_DIRS XDG_RUNTIME_DIR XDG_SESSION_ID XDG_SESSION_TYPE 
 # eduka_load_environment_d CONFIG_HOME
 # The environment variables of ~/.config/environment.d/*.conf (KEY=VALUE, as
 # systemd reads them for the services of the account) for every program of
-# the session too (0.11 Pre-Stable). systemd's own generator expands $VAR and
+# the session too (since 0.11). systemd's own generator expands $VAR and
 # ${VAR}; without it the lines are read as they are.
 eduka_load_environment_d() {
     config_home="$1"

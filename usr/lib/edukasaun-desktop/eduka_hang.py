@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Force Close (0.11 Pre-Stable).
+"""Force Close (since 0.11).
 
 A program that hangs (crashed or frozen) keeps its window but no longer
 answers. Eduka-Panel asks every window that supports it (_NET_WM_PING of the

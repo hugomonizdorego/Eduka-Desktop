@@ -64,7 +64,7 @@ class ActionButton(QToolButton):
 
 def frosted_backdrop(screen):
     """The screen as it is now, blurred and slightly brighter: frosted glass
-    behind the leave screen (0.11 Pre-Stable). Shrinking the picture a lot
+    behind the leave screen (since 0.11). Shrinking the picture a lot
     and enlarging it again smoothly blurs it cheaply, also on old computers
     and without a compositor. None when the screen cannot be read (Wayland)."""
     try:

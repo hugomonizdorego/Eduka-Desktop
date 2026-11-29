@@ -44,7 +44,7 @@ DEFAULTS = {
     'double_click': 400, 'wheel_lines': 3,
     'tp_enabled': True, 'tp_tap': True, 'tp_natural': True, 'tp_dwt': True, 'tp_speed': 0.0,
     'tp_scroll': 'two-finger', 'tp_icon': True,
-    # 0.11 Pre-Stable: tap and drag, drag lock; the screen of a pen tablet.
+    # 0.11: tap and drag, drag lock; the screen of a pen tablet.
     'tp_drag': True, 'tp_drag_lock': False, 'tablet_output': '',
     'ts_enabled': True, 'ts_output': '', 'ts_rotation': 'normal', 'ts_kinetic': True, 'osk_autostart': False,
 }
@@ -336,7 +336,7 @@ def apply_all(cfg=None):
     apply_keyboard(cfg)
     devices = apply_pointers(cfg)
     if not x11_input():
-        # Wayland: the compositor owns the devices (0.11 Pre-Stable: labwc).
+        # Wayland: the compositor owns the devices (0.11: labwc).
         try:
             import eduka_wayland
             if eduka_wayland.compositor() == 'labwc':

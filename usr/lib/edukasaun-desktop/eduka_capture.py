@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Screen recording (0.11 Pre-Stable).
+"""Screen recording (since 0.11).
 
 Super+Alt+R (as on Windows) starts and stops a recording of the whole
 screen with the sound of the computer, and the microphone when it is chosen

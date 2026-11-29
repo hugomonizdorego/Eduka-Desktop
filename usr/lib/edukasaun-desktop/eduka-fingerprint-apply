@@ -9,7 +9,7 @@ asks for an administrator password).
   eduka-fingerprint-apply --disable    no fingerprint in the login stack
   eduka-fingerprint-apply --status     prints password-first, finger-first or off
 
-Since 0.11 RC3 Edukasaun OS uses its own PAM profile
+Since 0.11 Edukasaun OS uses its own PAM profile
 /usr/share/pam-configs/eduka-fingerprint: the password is asked first and
 the finger second. Debian's profile of libpam-fprintd (fprintd) asks for the
 finger first and waits for it, so at the SDDM login screen every typed

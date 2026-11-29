@@ -35,7 +35,7 @@ BRAND_REVISION = "0.11-official-logo"
 MAX_FAVORITES = 5
 APP_ID = "eduka-desktop"
 THEME_DEFAULT = "Eduka-Default-Theme"
-THEME_PASTEL = "Eduka-Pastel"          # the default: the soft blue of the logo (Pre-Stable; mint before), round and raised
+THEME_PASTEL = "Eduka-Pastel"          # the default: the soft blue of the logo (0.11; mint before), round and raised
 THEME_LIQUID = "Liquid Glass"
 THEME_DARK = "Edukasaun-Dark"
 THEME_LOW = "Eduka-Low-Theme"          # after Yaru-remix: flat, opaque, no effects
@@ -44,7 +44,7 @@ THEME_MULTI = "Eduka-MultiColor"      # after Graphite (light): a color for ever
 THEMES = [THEME_PASTEL, THEME_DEFAULT, THEME_LOW, THEME_LIQUID, THEME_DARK, THEME_TRANSPARENT, THEME_MULTI]
 DEFAULT_THEME = THEME_PASTEL
 # Eduka-Pastel: the soft colors of the cards, badges and category icons. Since
-# 0.11 Pre-Stable they follow the blue of the Edukasaun OS logo (#1E88E5),
+# 0.11 they follow the blue of the Edukasaun OS logo (#1E88E5),
 # calmer (#3B87D4) and only as a faint tint on the surfaces. The 'mint' keys
 # keep their old names for the code that reads them.
 PASTEL = {'surface': '#eef4fa', 'card': '#fcfdff', 'mint': '#dce9f7', 'mint_deep': '#3a7cc0', 'accent': '#3b87d4', 'accent_deep': '#2c72ba',
@@ -527,7 +527,7 @@ def _picom_mode():
     try:
         cfg=read_desktop_config()
         theme=normalize_theme_style(cfg.get('theme_style'))
-        # Frosted glass (0.11 Pre-Stable): every theme with see-through
+        # Frosted glass (since 0.11): every theme with see-through
         # panels, not only Liquid Glass and Eduka-Transparan.
         blur=theme != THEME_LOW and bool(cfg.get('glass_blur', False))
     except Exception:
@@ -2216,7 +2216,7 @@ class RoundedMenu(QMenu):
         super().addMenu(sub)
         return sub
 
-# --- Popups and global shortcuts (0.11 Pre-Stable) --------------------------
+# --- Popups and global shortcuts (since 0.11) --------------------------
 # A Qt popup (the Action Center, the sound and network popups of Eduka-Panel)
 # grabs the keyboard and the mouse while it is open. On X11 that hid every
 # global shortcut from lxqt-globalkeysd (the Super key did nothing while the
@@ -2665,7 +2665,7 @@ def read_json(path, default):
     merged=_copy.deepcopy(dict(default)); merged.update(data); return merged
 
 def write_json(path, data):
-    # A temporary file of this process and thread (Pre-Stable): Eduka-Panel
+    # A temporary file of this process and thread (0.11): Eduka-Panel
     # and Eduka-Desktop writing the same file at once mixed their text.
     eduka_ipc.write_json_atomic(path, data, indent=4)
 
@@ -3582,7 +3582,7 @@ def desktop_entry_state(path, keys=None, desktops=None):
         'path': path,
         'desktop_id': desktop_id,
         'startup_wm_class': de.get('StartupWMClass',''),
-        # Games that ask for the dedicated graphics card (0.11 Pre-Stable).
+        # Games that ask for the dedicated graphics card (since 0.11).
         'gpu': _true(de.get('PrefersNonDefaultGPU')),
         'keywords': ';'.join(x for x in (_localized(de, 'Keywords', keys), de.get('Keywords','')) if x)
     }, True

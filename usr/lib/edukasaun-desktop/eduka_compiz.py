@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The window manager of the session, and Compiz (0.11 Pre-Stable).
+"""The window manager of the session, and Compiz (since 0.11).
 
 Eduka-Settings → Windows → Window manager chooses among the window managers
 that are installed: xfwm4 (the default), Openbox, KWin, Marco and Compiz.

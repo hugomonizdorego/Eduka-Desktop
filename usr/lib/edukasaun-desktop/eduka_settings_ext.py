@@ -687,7 +687,7 @@ class ExtPages:
         return p.finish()
 
     def display_graphics_card(self, p):
-        """Graphics cards and their drivers; hybrid graphics (0.11 Pre-Stable)."""
+        """Graphics cards and their drivers; hybrid graphics (since 0.11)."""
         try:
             import eduka_gpu as eg
             cards = eg.gpus()
@@ -1405,7 +1405,7 @@ class ExtPages:
             effects.setChecked(not on)      # saved by the window with the Effects page
         self.show_status(_('Animations and effects are off.') if on else _('Animations and effects can be used again (Appearance → Effects).'))
 
-    # ------------------------------------------------------------ windows and workspaces (0.11 Pre-Stable)
+    # ------------------------------------------------------------ windows and workspaces (since 0.11)
     def _tell_panel(self, command):
         try:
             import eduka_ipc
@@ -1457,7 +1457,7 @@ class ExtPages:
         return p.finish()
 
     def windows_manager_card(self, p):
-        """The window manager of the session; Compiz when installed (0.11 Pre-Stable)."""
+        """The window manager of the session; Compiz when installed (since 0.11)."""
         import eduka_compiz as ecz
         self._ecz = ecz
         w = p.new_card('Window manager')
@@ -1613,7 +1613,7 @@ class ExtPages:
             self.capture_state()
         run_in_background(self, ec.toggle, done)
 
-    # ------------------------------------------------------------ sound (0.11 Pre-Stable)
+    # ------------------------------------------------------------ sound (since 0.11)
     def page_sound(self):
         import eduka_audio as au
         self._au = au; self._snd = {'sinks': [], 'sources': [], 'cards': [], 'info': {}}; self._snd_busy = False

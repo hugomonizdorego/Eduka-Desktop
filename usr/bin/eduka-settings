@@ -1495,7 +1495,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         self.tp_tap=QCheckBox('Tap to click (one finger left, two fingers right)'); self.tp_tap.setChecked(bool(cfg['tp_tap'])); f.addRow('', self.tp_tap)
         self.tp_natural=QCheckBox('Natural scrolling (content follows the fingers)'); self.tp_natural.setChecked(bool(cfg['tp_natural'])); f.addRow('', self.tp_natural)
         self.tp_dwt=QCheckBox('Turn off while typing'); self.tp_dwt.setChecked(bool(cfg['tp_dwt'])); f.addRow('', self.tp_dwt)
-        # 0.11 Pre-Stable: tap and drag, drag lock (libinput).
+        # 0.11: tap and drag, drag lock (libinput).
         self.tp_drag=QCheckBox('Tap and drag: tap, put the finger down again and move it to drag'); self.tp_drag.setChecked(bool(cfg.get('tp_drag', True))); f.addRow('', self.tp_drag)
         self.tp_drag_lock=QCheckBox('Drag lock: lifting the finger does not drop what you drag (tap to drop)'); self.tp_drag_lock.setChecked(bool(cfg.get('tp_drag_lock', False))); f.addRow('', self.tp_drag_lock)
         self.tp_scroll=QComboBox()
@@ -1567,7 +1567,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         f.addRow('Touch direction:', self.ts_rotation)
         f.addRow('', hint_label('Only when the touch goes the wrong way (a screen that is built in turned).'))
         p.v.addLayout(f)
-        # 0.11 Pre-Stable: a pen tablet (drawing tablet) on one screen.
+        # 0.11: a pen tablet (drawing tablet) on one screen.
         pens=[d for d in self.pointer_devs() if d.get('tablet')]
         t=p.new_card('Pen tablet')
         t.addWidget(hint_label(_('Found: {names}').replace('{names}', ', '.join(d['name'] for d in pens)) if pens else
@@ -2377,7 +2377,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         return p.finish()
 
     def drivers_card(self, p):
-        """Drivers and firmware (0.11 Pre-Stable): Wi-Fi, network, sound,
+        """Drivers and firmware (since 0.11): Wi-Fi, network, sound,
         graphics and Bluetooth devices that have no driver yet."""
         try:
             import eduka_drivers as ed

@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-# Compiz as the window manager of an Eduka-Desktop session (0.11 Pre-Stable).
+# Compiz as the window manager of an Eduka-Desktop session (since 0.11).
 # Eduka-Settings → Windows → Window manager writes this file as LXQt's
 # window_manager. Compiz is installed separately. Without Compiz, a window
 # decorator or 3D graphics, or when Compiz stops at once, a light window

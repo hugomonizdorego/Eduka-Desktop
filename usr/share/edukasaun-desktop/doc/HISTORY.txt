@@ -1,5 +1,5 @@
-Edukasaun Desktop Suite 0.11 Pre-Stable (package 0.11.0~rc4)
-- 0.11 Pre-Stable is the last step before the stable version: every program was checked again (code checks and a test of every page of Eduka-Settings, Eduka-Desktop and Eduka-Panel in all seven themes).
+Edukasaun Desktop Suite 0.11 (package 0.11.0~rc4)
+- 0.11 is the last step before the stable version: every program was checked again (code checks and a test of every page of Eduka-Settings, Eduka-Desktop and Eduka-Panel in all seven themes).
 - Eduka-Desktop opens with one click on MENU or one press of Super also while the Action Center, the sound popup or another popup of Eduka-Panel is open (before, the first click only closed the popup and Super did nothing). Ctrl+Alt+T and the other shortcuts work while a popup is open. The MENU button answers at once (a small, fast client talks to the running menu), and a busy menu is no longer mistaken for a frozen one.
 - Eduka-Panel stays visible above maximized windows on small screens (1366 × 768). Before, a maximized window hid the panel (the window size reported by wmctrl counts the title bar twice), and the taskbar and clock were gone until the window was made smaller.
 - Notifications of screen recording, screenshots, time sync, Parental Control and Compiz also appear when notify-send is not installed.

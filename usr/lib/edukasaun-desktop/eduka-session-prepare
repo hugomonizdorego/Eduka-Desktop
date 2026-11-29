@@ -244,7 +244,7 @@ def touch(cfg):
 
 
 def sound(cfg):
-    """Once per account (eduka_audio, 0.11 Pre-Stable): music at its own rate,
+    """Once per account (eduka_audio, 0.11): music at its own rate,
     on a desktop computer the sound card stays awake (projectors keep the
     first second), on a small or old computer a bigger buffer against
     crackling. Eduka-Settings → Sound → Quality & Fixes changes it later."""

@@ -225,7 +225,7 @@ class CategoryDelegate(QStyledItemDelegate):
             bg = QColor('#315bef'); border = QColor('#315bef'); text_color = QColor('#ffffff')
         elif selected and UI['pastel'] and not high_contrast:
             # The chosen category: a raised pill in the soft blue of the logo
-            # (the theme accent, Pre-Stable); the other rows keep their colors.
+            # (the theme accent, 0.11); the other rows keep their colors.
             pill = QColor(theme_accent() or PASTEL['accent'])
             bg = QColor(*_mix((pill.red(), pill.green(), pill.blue()), 0.24)); border = QColor(pill.red(), pill.green(), pill.blue(), 150)
             text_color = QColor(25, 44, 63)
@@ -327,7 +327,7 @@ class CategoryDelegate(QStyledItemDelegate):
 
 def add_gpu_action(menu, app, before_launch=None):
     """Right-click → Run with the dedicated graphics card (hybrid graphics,
-    0.11 Pre-Stable); only on computers with two graphics cards."""
+    0.11); only on computers with two graphics cards."""
     try:
         import eduka_gpu
         if eduka_gpu.dedicated() is None:
@@ -724,7 +724,7 @@ class AppListItem(QFrame):
         super().mouseReleaseEvent(e)
 
 class SettingsHit(AppListItem):
-    """A page of Eduka-Settings in the search results (0.11 Pre-Stable):
+    """A page of Eduka-Settings in the search results (since 0.11):
     "sound" or "workspace" opens that page directly."""
     def __init__(self, hit, accent=None, parent=None):
         key, title, icon, group = hit
@@ -846,7 +846,7 @@ class EdukaMenu(QWidget):
 
     # Narrower than this (an 800x600 screen, a large scale), Eduka-Desktop
     # hides its right column and shows the favorites as a category, so the
-    # applications get the room (Pre-Stable).
+    # applications get the room (0.11).
     COMPACT_WIDTH = 900
 
     def category_entries(self):
@@ -1127,7 +1127,7 @@ class EdukaMenu(QWidget):
                 'QLabel#mutedText,QLabel#mutedSmall,QLabel#infoKey{color:#5b6c7d;}'
             ) if pastel else ''
             self.setStyleSheet(self.base_qss + liquid_qss + dark_qss + low_qss + trans_qss + pastel_qss + accessibility_qss)
-        # Frosted glass (0.11 Pre-Stable): blur behind with every see-through theme.
+        # Frosted glass (since 0.11): blur behind with every see-through theme.
         self.apply_blur_hint((liquid or (bool(dcfg.get('glass_blur', False)) and composited and theme != THEME_LOW)) and not accessibility)
         # The drop shadow re-renders the whole window on every repaint; only
         # when the user asked for shadows and a compositor can show them.
@@ -1532,7 +1532,7 @@ class EdukaMenu(QWidget):
                 f"QPushButton#levelChip:checked{{background:rgb({r},{g},{b});color:#ffffff;border:1px solid rgb({r},{g},{b});}}")
 
     def settings_hits(self, query):
-        """Pages of Eduka-Settings that match the search (0.11 Pre-Stable)."""
+        """Pages of Eduka-Settings that match the search (since 0.11)."""
         if len(query) < 3:
             return []
         try:
@@ -1609,7 +1609,7 @@ class EdukaMenu(QWidget):
         self._last_toggle_time=now
         # An open popup of Eduka-Panel (the Action Center, sound, network…)
         # holds the keyboard and the mouse: it closes first, so Eduka-Desktop
-        # gets the focus and typing searches at once (Pre-Stable).
+        # gets the focus and typing searches at once (0.11).
         if self.daemon:
             try: panel_command('close-popups', timeout=0.2)
             except Exception: pass

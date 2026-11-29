@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Parts of Eduka-Panel added in 0.11 Pre-Stable (see eduka_windows):
+"""Parts of Eduka-Panel added in 0.11 (see eduka_windows):
 
 * WorkspaceSwitcher: small numbered buttons for the virtual workspaces.
 * HotCorners: an action when the pointer is pushed into a screen corner.

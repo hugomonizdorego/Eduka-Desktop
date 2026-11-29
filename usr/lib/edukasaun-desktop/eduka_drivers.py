@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Drivers and firmware (0.11 Pre-Stable).
+"""Drivers and firmware (since 0.11).
 
 Eduka-Settings → Maintenance lists the devices of the computer that work
 without a driver yet: Wi-Fi, network, sound, graphics and Bluetooth cards

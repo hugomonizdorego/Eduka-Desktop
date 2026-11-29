@@ -389,7 +389,7 @@ def runner():
 
 
 def menu(action='toggle'):
-    # eduka_ipc needs no Qt: the menu opens without loading it (Pre-Stable).
+    # eduka_ipc needs no Qt: the menu opens without loading it (0.11).
     import eduka_ipc
     eduka_ipc.menu_client(action)
 

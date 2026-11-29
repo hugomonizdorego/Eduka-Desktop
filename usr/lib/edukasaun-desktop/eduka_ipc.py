@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""How the programs of Eduka-Desktop reach each other (0.11 Pre-Stable).
+"""How the programs of Eduka-Desktop reach each other (since 0.11).
 
 Only the Python standard library is used here, so a key press (Super,
 Alt+F1) or a click opens Eduka-Desktop without loading Qt first; on an old

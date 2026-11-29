@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Settings of the LXQt Wayland session and of KWin (0.11 Pre-Stable).
+"""Settings of the LXQt Wayland session and of KWin (since 0.11).
 
 In a Wayland session the compositor, not X11, owns the keyboard, the mouse,
 the touchpad and the windows: xinput, setxkbmap and EWMH only reach
