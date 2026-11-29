@@ -53,16 +53,20 @@ if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.1.28; then
     if grep -qs 'Edukasaun login (slick-greeter)' /etc/lightdm/slick-greeter.conf; then
         rm -f /etc/lightdm/slick-greeter.conf
     fi
-    if grep -qs '"display_manager": *"lightdm"' /etc/edukasaun-desktop/lightdm.json && [ -x /usr/bin/sddm ]; then
+    if grep -qs '"display_manager": *"lightdm"' /etc/edukasaun-desktop/lightdm.json && command -v sddm >/dev/null 2>&1; then
         echo /usr/bin/sddm > /etc/X11/default-display-manager
         if command -v debconf-set-selections >/dev/null 2>&1; then
             echo "shared shared/default-x-display-manager select sddm" | debconf-set-selections >/dev/null 2>&1 || true
         fi
-        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
-            systemctl enable --force sddm.service >/dev/null 2>&1 || true
-        elif [ -f /usr/lib/systemd/system/sddm.service ]; then
-            ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
-        fi
+        # The same link the display managers' own scripts make; it is used
+        # from the next start of the computer.
+        for unit in /usr/lib/systemd/system/sddm.service /lib/systemd/system/sddm.service; do
+            if [ -f "$unit" ]; then
+                mkdir -p /etc/systemd/system
+                ln -sf "$unit" /etc/systemd/system/display-manager.service
+                break
+            fi
+        done
     fi
     rm -f /etc/edukasaun-desktop/lightdm.json
     rm -rf /usr/share/Edukasaun/LightDM
