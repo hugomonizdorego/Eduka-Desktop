@@ -119,6 +119,18 @@ QListWidget#overviewList{{background:transparent;border:0;outline:0;}}
 QListWidget#overviewList::item{{padding:4px 8px;border-radius:10px;color:{c['text']};font-weight:600;}}
 QListWidget#overviewList::item:hover{{background:{c['hover']};}}
 QListWidget#overviewList::item:selected{{background:{c['hover']};color:{c['text']};border:1px solid {c['accent']};}}
+QLineEdit#navSearch{{border-radius:{c.get('pill', 11)+4}px;padding:6px 10px;margin:2px 0 4px 0;}}
+QLabel#overviewGroup{{font-size:14px;font-weight:800;color:{c['title']};padding:2px 2px 0 2px;}}
+QWidget#tileBox{{background:transparent;}}
+QPushButton#settingTile{{background:{c['field']};border:1px solid {c['field_border']};border-radius:{c.get('radius', 16)-2}px;padding:0;text-align:left;}}
+QPushButton#settingTile:hover{{border:1px solid {c['accent']};background:{c['hover']};}}
+QPushButton#settingTile:focus{{border:2px solid {c['accent']};}}
+QLabel#tileTitle{{font-weight:800;color:{c['title']};background:transparent;}}
+QLabel#tileDesc{{font-size:11px;color:{c['sub']};background:transparent;}}
+QListWidget#deviceList{{background:{c['field']};border:1px solid {c['field_border']};border-radius:12px;padding:4px;outline:0;}}
+QListWidget#deviceList::item{{padding:7px 8px;border-radius:9px;color:{c['text']};}}
+QListWidget#deviceList::item:hover{{background:{c['hover']};}}
+QListWidget#deviceList::item:selected{{background:{c['accent']};color:#ffffff;}}
 QToolButton#navItem{{background:transparent;border:{'1px solid transparent' if c.get('shadow') else '0'};border-radius:{c.get('pill', 11)-2 if c.get('shadow') else 11}px;padding:6px 10px;text-align:left;color:{c['text']};font-weight:600;}}
 QToolButton#navItem:hover{{background:{c['hover']};}}
 QToolButton#navItem:checked{{background:{c.get('nav_sel_bg', c['accent'])};color:{c.get('nav_sel_text', '#ffffff')};{('border:1px solid '+c['shadow']+';') if c.get('shadow') else ''}}}
@@ -616,13 +628,17 @@ class LoginPreview(QWidget):
         for i in range(3): p.drawEllipse(QPointF(rr.center().x(), rr.top()+12+i*18), 3, 3)
 
 
-# Pages added in 0.11 RC2 (users, fonts, date and time, LightDM, Eduka-Quick,
+# Pages added in 0.11 RC2 (users, fonts, date and time, Eduka-Quick,
 # the overview and more) live in eduka_settings_ext.py.
 import eduka_settings_ext as ext
 ext.UI.Page=Page; ext.UI.form=form; ext.UI.hint_label=hint_label
+# 1.1.28: the pages that make Eduka-Settings the one place for every
+# setting (network, Bluetooth, power, printers, default programs).
+import eduka_settings_gateway as gateway
+gateway.UI=ext.UI
 
 
-class Settings(ext.ExtPages, QDialog):
+class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
     def __init__(self):
         super().__init__()
         ensure_dirs(); icon_theme_setup(force=True)
@@ -662,22 +678,28 @@ class Settings(ext.ExtPages, QDialog):
         brand=QHBoxLayout(); brand.setSpacing(10)
         self.logo=QLabel(); self.logo.setPixmap(get_icon(START_ICON,'start-here').pixmap(40,40)); brand.addWidget(self.logo)
         names=QVBoxLayout(); names.setSpacing(2)
-        t=QLabel('Eduka Settings'); t.setObjectName('appTitle'); names.addWidget(t)
+        t=QLabel('Eduka-Settings'); t.setObjectName('appTitle'); names.addWidget(t)
         chip=QLabel(VERSION); chip.setObjectName('versionChip'); chip.setAlignment(Qt.AlignCenter); chip.setFixedWidth(chip.sizeHint().width()+16)
         names.addWidget(chip); brand.addLayout(names, 1); sl.addLayout(brand)
+        # 1.1.28: find any setting from the side bar (the overview shows the hits).
+        self.nav_search=QLineEdit(); self.nav_search.setObjectName('navSearch'); self.nav_search.setClearButtonEnabled(True)
+        self.nav_search.setPlaceholderText('Find a setting'); self.nav_search.setAccessibleName('Find a setting')
+        self.nav_search.addAction(get_icon('edit-find', 'system-search'), QLineEdit.LeadingPosition)
+        self.nav_search.textChanged.connect(self.search_settings)
+        sl.addWidget(self.nav_search)
         self.nav=NavBar()
         # The list of pages scrolls on small screens (RC2 has more pages).
         nav_scroll=QScrollArea(); nav_scroll.setObjectName('navScroll'); nav_scroll.setWidgetResizable(True)
         nav_scroll.setFrameShape(QFrame.NoFrame); nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         nav_scroll.setWidget(self.nav); self.nav_scroll=nav_scroll
         sl.addWidget(nav_scroll, 1)
-        reset=QPushButton('Reset to Defaults'); reset.setObjectName('resetButton'); reset.clicked.connect(self.reset_defaults); sl.addWidget(reset)
         root.addWidget(side)
 
         content=QVBoxLayout(); content.setContentsMargins(0,0,0,0); content.setSpacing(0)
         self.stack=QStackedWidget()
-        # 0.11: pages about the same thing share one entry, with tabs
-        # (17 entries became 11). The old page names still open their tab.
+        # 1.1.28: the side bar in four clear groups; pages about the same thing
+        # share one entry with tabs, and every setting of LXQt has its place
+        # here (network, Bluetooth, power, printers, default programs ...).
         groups=[
             ('', [('overview','All Settings','systemsettings',
                    [('overview','All Settings','systemsettings',self.page_overview)])]),
@@ -685,41 +707,49 @@ class Settings(ext.ExtPages, QDialog):
                               [('appearance','Theme','preferences-desktop-theme',self.page_appearance),
                                ('fonts','Fonts','preferences-desktop-font',self.page_fonts),
                                ('effects','Effects','applications-graphics',self.page_effects)]),
-                             ('wallpaper','Wallpaper & Icons','preferences-desktop-wallpaper',
+                             ('wallpaper','Wallpaper & Desktop','preferences-desktop-wallpaper',
                               [('wallpaper','Wallpaper','preferences-desktop-wallpaper',self.page_wallpaper),
                                ('desktopicons','Desktop Icons','user-desktop',self.page_desktop_icons)])]),
-            ('DESKTOP', [('desktop','Eduka-Desktop','start-here',
-                          [('desktop','Eduka-Desktop','start-here',self.page_behavior)]),
-                         ('quick','Eduka-Quick','eduka-quick',
-                          [('quick','Eduka-Quick','eduka-quick',self.page_quick)]),
-                         ('panel','Eduka-Panel','preferences-desktop',
-                          [('panel','Panel','preferences-desktop',self.page_icon_name),
-                           ('clock','Clock','preferences-system-time',self.page_clock),
-                           ('notifications','Notifications','preferences-system-notifications',self.page_notifications)]),
-                         # Windows & Workspaces (0.11 Pre-Stable).
-                         ('windows','Windows & Workspaces','preferences-system-windows',
-                          [('windows','Windows','preferences-system-windows',self.page_windows),
-                           ('workspaces','Workspaces & Corners','preferences-desktop',self.page_workspaces),
-                           ('capture','Screenshots & Recording','camera-photo',self.page_capture)])]),
-            ('DEVICES', [('display','Display','video-display',
-                          [('display','Display','video-display',self.page_display)]),
-                         # Sound (0.11 Pre-Stable): devices, clear sound and fixes.
-                         ('sound','Sound','audio-volume-high',
-                          [('sound','Sound','audio-volume-high',self.page_sound),
-                           ('soundfx','Clear Sound','audio-x-generic',self.page_sound_clear),
-                           ('soundfix','Quality & Fixes','preferences-desktop-sound',self.page_sound_quality)]),
-                         ('keyboard','Keyboard','input-keyboard',
-                          [('keyboard','Keyboard','input-keyboard',self.page_keyboard),
-                           ('shortcuts','Shortcuts','preferences-desktop-keyboard-shortcuts',self.page_shortcuts)]),
-                         ('mouse','Mouse & Touch','input-mouse',
-                          [('mouse','Mouse','input-mouse',self.page_mouse),
-                           ('touchpad','Touchpad','input-touchpad',self.page_touchpad),
-                           ('touchscreen','Touch Screen','input-tablet',self.page_touchscreen)])]),
-            ('SYSTEM', [('users','Users','system-users',
-                         [('users','Users','system-users',self.page_users)]),
+            ('EDUKA DESKTOP', [('desktop','Eduka-Desktop','start-here',
+                                [('desktop','Eduka-Desktop','start-here',self.page_behavior)]),
+                               ('quick','Eduka-Quick','eduka-quick',
+                                [('quick','Eduka-Quick','eduka-quick',self.page_quick)]),
+                               ('panel','Eduka-Panel','preferences-desktop',
+                                [('panel','Panel','preferences-desktop',self.page_icon_name),
+                                 ('clock','Clock & Weather','preferences-system-time',self.page_clock),
+                                 ('notifications','Notifications','preferences-system-notifications',self.page_notifications)]),
+                               ('windows','Windows & Workspaces','preferences-system-windows',
+                                [('windows','Windows','preferences-system-windows',self.page_windows),
+                                 ('workspaces','Workspaces & Corners','preferences-desktop',self.page_workspaces),
+                                 ('capture','Screenshots & Recording','camera-photo',self.page_capture)])]),
+            ('NETWORK & DEVICES', [('network','Network & Bluetooth','preferences-system-network',
+                                    [('network','Wi-Fi & Network','preferences-system-network',self.page_network),
+                                     ('bluetooth','Bluetooth','preferences-system-bluetooth',self.page_bluetooth)]),
+                                   ('display','Display & Power','video-display',
+                                    [('display','Display','video-display',self.page_display),
+                                     ('power','Power & Battery','preferences-system-power-management',self.page_power)]),
+                                   ('sound','Sound','audio-volume-high',
+                                    [('sound','Sound','audio-volume-high',self.page_sound),
+                                     ('soundfx','Clear Sound','audio-x-generic',self.page_sound_clear),
+                                     ('soundfix','Quality & Fixes','preferences-desktop-sound',self.page_sound_quality)]),
+                                   ('keyboard','Keyboard','input-keyboard',
+                                    [('keyboard','Keyboard','input-keyboard',self.page_keyboard),
+                                     ('shortcuts','Shortcuts','preferences-desktop-keyboard-shortcuts',self.page_shortcuts)]),
+                                   ('mouse','Mouse & Touch','input-mouse',
+                                    [('mouse','Mouse','input-mouse',self.page_mouse),
+                                     ('touchpad','Touchpad','input-touchpad',self.page_touchpad),
+                                     ('touchscreen','Touch Screen','input-tablet',self.page_touchscreen)]),
+                                   ('printers','Printers','printer',
+                                    [('printers','Printers','printer',self.page_printers)])]),
+            ('SYSTEM', [('users','Users & Login','system-users',
+                         [('users','Users','system-users',self.page_users),
+                          ('login','Login Screen','system-users',self.page_login),
+                          ('fingerprint','Fingerprint','fingerprint',self.page_fingerprint)]),
                         ('general','Language & Time','preferences-desktop-locale',
                          [('general','Language & Startup','preferences-desktop-locale',self.page_general),
                           ('datetime','Date & Time','preferences-system-time',self.page_datetime)]),
+                        ('apps','Default Programs','preferences-desktop-default-applications',
+                         [('apps','Default Programs','preferences-desktop-default-applications',self.page_apps)]),
                         ('accessibility','Accessibility','preferences-desktop-accessibility',
                          [('accessibility','Vision','preferences-desktop-accessibility',self.page_a11y_vision),
                           ('hearing','Hearing','audio-volume-high',self.page_a11y_hearing),
@@ -727,14 +757,14 @@ class Settings(ext.ExtPages, QDialog):
                         ('parental','Parental Control','preferences-system-parental-controls',
                          [('parental','Parental Control','preferences-system-parental-controls',self.page_parental),
                           ('privacy','Privacy','preferences-system-privacy',self.page_privacy)]),
-                        ('login','Login & Fingerprint','system-users',
-                         [('login','Login Screen','system-users',self.page_login),
-                          ('lightdm','LightDM','system-users',self.page_lightdm),
-                          ('fingerprint','Fingerprint','fingerprint',self.page_fingerprint)]),
-                        ('maintenance','Maintenance','applications-system',
-                         [('maintenance','Maintenance','applications-system',self.page_advanced),
-                          ('memory','Memory','utilities-system-monitor',self.page_memory)])]),
+                        ('maintenance','Performance & Maintenance','applications-system',
+                         [('memory','Performance','utilities-system-monitor',self.page_memory),
+                          ('maintenance','Maintenance','applications-system',self.page_advanced)])]),
         ]
+        self.nav_groups=groups
+        # Pages that are not part of the window's Apply are made the first
+        # time they are shown (1.1.28): Eduka-Settings opens much faster.
+        self._lazy={}
         self.pages=[]; self.page_keys=[]; self.nav_rows={}; self.page_nav={}; self.nav_entries=[]; self.tab_entries=[]
         for gi, (group, entries) in enumerate(groups):
             # Group heading and a line separate the sections.
@@ -748,9 +778,13 @@ class Settings(ext.ExtPages, QDialog):
                     bar=tabs.tabBar(); bar.setObjectName('pageTabBar'); bar.setDrawBase(False); bar.setExpanding(False)
                     bar.setIconSize(QSize(18, 18)); bar.setAccessibleName(nav_name)
                 for ti, (key, name, icon, builder) in enumerate(subs):
-                    page=builder()
                     # Pages scroll on small (1024x600 / 1366x768) school screens.
-                    scroll=QScrollArea(); scroll.setObjectName('pageScroll'); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setWidget(page)
+                    scroll=QScrollArea(); scroll.setObjectName('pageScroll'); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+                    if key in self.LAZY:
+                        page=QWidget(); self._lazy[key]=(builder, scroll, len(self.pages))
+                    else:
+                        page=builder()
+                    scroll.setWidget(page)
                     self.pages.append((name, icon, page)); self.page_keys.append(key)
                     if tabs is not None:
                         # '&' would underline the next letter of a tab (mnemonic).
@@ -783,7 +817,11 @@ class Settings(ext.ExtPages, QDialog):
 
     LIVE_SKIP = ('login', 'parental', 'maintenance', 'wallpaper', 'desktopicons', 'display', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
                  'sound', 'soundfx', 'soundfix', 'windows', 'workspaces', 'capture',
-                 'touchscreen', 'fingerprint', 'users', 'fonts', 'datetime', 'lightdm', 'quick', 'overview', 'privacy')
+                 'touchscreen', 'fingerprint', 'users', 'fonts', 'datetime', 'quick', 'overview', 'privacy',
+                 'network', 'bluetooth', 'power', 'printers', 'apps')
+    # Built when first shown: every page that saves itself, except the login
+    # screen (collect() reads it) and the overview (the first page).
+    LAZY = tuple(k for k in LIVE_SKIP if k not in ('login', 'overview'))
 
     def sub_icon(self, key, icon):
         if key == 'touchpad' and hasattr(self, '_ei'):
@@ -798,7 +836,10 @@ class Settings(ext.ExtPages, QDialog):
             return get_icon('orca', ['preferences-desktop-accessibility', 'audio-input-microphone'])
         if key == 'hearing':
             return get_icon('audio-volume-high', ['audio-speakers', 'preferences-desktop-sound'])
-        return get_icon(icon, 'preferences-system')
+        extra={'network': ['network-wireless', 'network-workgroup'], 'bluetooth': ['bluetooth', 'preferences-system-network'],
+               'power': ['battery', 'preferences-system'], 'printers': ['document-print', 'printer'],
+               'apps': ['applications-other', 'preferences-desktop'], 'memory': ['utilities-system-monitor', 'computer']}
+        return get_icon(icon, extra.get(key, []) + ['preferences-system'])
 
     def current_page_key(self):
         """Key of the page (or tab) that is shown now."""
@@ -809,9 +850,46 @@ class Settings(ext.ExtPages, QDialog):
         return ''
 
     def page_shown(self):
+        key=self.current_page_key()
+        self.ensure_page(key)
         # The fingerprint reader is asked only when its page is opened.
-        if self.current_page_key() == 'fingerprint' and not getattr(self, '_fp_loaded', False):
+        if key == 'fingerprint' and not getattr(self, '_fp_loaded', False):
             self._fp_loaded=True; self.fp_refresh()
+
+    def ensure_page(self, key):
+        """Make a page the first time it is shown (1.1.28)."""
+        lazy=getattr(self, '_lazy', {}).pop(key, None)
+        if lazy is None:
+            return
+        builder, scroll, index=lazy
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            page=builder()
+        except Exception as exc:
+            page=Page(self.pages[index][0], _('This page could not be opened: {e}').replace('{e}', str(exc))).finish()
+        finally:
+            QApplication.restoreOverrideCursor()
+        old=scroll.takeWidget(); scroll.setWidget(page)
+        if old is not None:
+            old.deleteLater()
+        name, icon, _old=self.pages[index]; self.pages[index]=(name, icon, page)
+        for edit in page.findChildren(QLineEdit):
+            rounded_text_context_menu(edit)
+        for combo in page.findChildren(QComboBox):
+            round_combo(combo)
+            for i in range(combo.count()):
+                if combo.itemData(i) is not None: combo.setItemText(i, _(combo.itemText(i)))
+        translate_tree(page)
+        enable_touch_scrolling(page)
+
+    def search_settings(self, text):
+        """The side bar search: the overview shows the settings found."""
+        if text.strip():
+            self.ensure_page('overview')
+            if self.current_page_key() != 'overview':
+                self.open_page('overview')
+        if hasattr(self, 'ov_search') and self.ov_search.text() != text:
+            self.ov_search.setText(text)
 
     def enable_live_apply(self):
         """Connects the controls of the pages to a debounced Apply. The login
@@ -877,7 +955,7 @@ class Settings(ext.ExtPages, QDialog):
             group.addButton(card); grid.addWidget(card, i//3, i%3); self.theme_cards[name]=card
         p.v.addLayout(grid)
         self.theme.currentTextChanged.connect(lambda n: self.theme_cards[n].setChecked(True) if n in self.theme_cards else None)
-        p.v.addWidget(hint_label('Every theme also changes the other programs (GTK and Qt), dialog boxes, menus and the window borders, so the whole desktop has one look.'))
+        p.v.addWidget(hint_label('Every theme also changes the Qt and LXQt programs, dialog boxes, menus and the window borders, so the whole desktop has one look. GTK programs use their standard light or dark look.'))
         # Accent color: replaces the green (or the theme's color) everywhere.
         p.v.addWidget(self.card_title('Accent color'))
         acc=QGridLayout(); acc.setHorizontalSpacing(8); acc.setVerticalSpacing(8); self.accent_swatches={}; self.accent_group=QButtonGroup(self)
@@ -924,7 +1002,7 @@ class Settings(ext.ExtPages, QDialog):
         icons=p.new_card('Icons')
         fi=form()
         # Any installed icon theme can be chosen; it is used by the whole
-        # desktop (LXQt, GTK apps, Eduka-Panel and Eduka-Desktop).
+        # desktop (LXQt and Qt programs, Eduka-Panel and Eduka-Desktop).
         self.icon_theme=QComboBox(); self.icon_theme.setAccessibleName('Icon theme')
         for name, label in list_icon_themes():
             self.icon_theme.addItem(label if label == name else f'{label}  ({name})', name)
@@ -1769,7 +1847,7 @@ class Settings(ext.ExtPages, QDialog):
         THEME_LOW: 'Eduka-Low-Theme (after Yaru-remix): flat and fully opaque. Transparency, the compositor and all effects are switched off — for very low spec computers.',
         THEME_TRANSPARENT: 'Eduka-Transparan (after Transparent-Shell-Theme): smoky dark glass. Needs a compositor; without one Edukasaun-Dark is used.',
         THEME_LIQUID: 'Soft milky glass with light rims. Needs a compositor (started automatically); without one the default theme is used.',
-        THEME_DARK: 'Edukasaun-Dark (Orchis dark): Eduka-Panel, Eduka-Desktop, GTK and Qt applications and window borders turn dark.',
+        THEME_DARK: 'Edukasaun-Dark: Eduka-Panel, Eduka-Desktop, Qt and LXQt programs and the window borders turn dark; GTK programs use their dark look.',
         THEME_MULTI: 'Eduka-MultiColor (after Graphite by vinceliuice): calm light gray for applications, and a different color for every menu category, Action Center tile and panel button.',
     }
 
@@ -2295,7 +2373,8 @@ class Settings(ext.ExtPages, QDialog):
             ('start-here','Reload Eduka-Desktop','Reload the start menu applications and style.', self.reload_desktop),
             ('system-reboot','Restart Eduka-Panel','Restart the bottom panel if it stops responding.', self.restart_panel),
             ('edit-clear','Repair LXQt theme and session','Use if LXQt asks for a window manager or the theme looks wrong. Your old settings are kept as a backup.', self.repair_lxqt),
-            ('help-about','About Edukasaun Desktop','Version and credits.', lambda: safe_popen(['eduka-about'])),
+            ('help-about','About Edukasaun Desktop Suite','Version and credits.', lambda: safe_popen(['eduka-about'])),
+            ('edit-undo','Reset Eduka-Desktop to the defaults…','Theme, transparency, size, layout and the menu button go back to the defaults. Favorites, pinned programs and the login screen are kept.', self.reset_defaults),
         ]
         for icon, text, hint, handler in actions:
             b=QPushButton(get_icon(icon), '  '+text); b.setObjectName('maintButton'); b.setIconSize(QSize(22,22)); b.setToolTip(hint); b.setAccessibleDescription(hint); b.clicked.connect(handler); p.v.addWidget(b)
@@ -2497,7 +2576,9 @@ class Settings(ext.ExtPages, QDialog):
         if not safe_popen(['orca','--setup']):
             QMessageBox.warning(self, 'Orca settings', 'Orca Voice Settings could not be opened in this desktop session.')
 
-    PAGE_ALIASES = {'theme': 'appearance', 'touch': 'touchscreen', 'touch-screen': 'touchscreen', 'fprint': 'fingerprint',
+    PAGE_ALIASES = {'wifi': 'network', 'wi-fi': 'network', 'bt': 'bluetooth', 'battery': 'power', 'printer': 'printers',
+                    'defaults': 'apps', 'default-apps': 'apps', 'programs': 'apps', 'lightdm': 'login', 'performance': 'memory',
+                    'theme': 'appearance', 'touch': 'touchscreen', 'touch-screen': 'touchscreen', 'fprint': 'fingerprint',
                     'behavior': 'desktop', 'menu': 'desktop', 'language': 'general', 'sddm': 'login',
                     'all': 'overview', 'fonts-selection': 'fonts', 'time': 'datetime', 'date': 'datetime',
                     'accounts': 'users', 'vision': 'accessibility', 'orca': 'screenreader', 'pie': 'quick'}
@@ -2540,7 +2621,7 @@ class Settings(ext.ExtPages, QDialog):
             lang_change=''
         if lang_change:
             QTimer.singleShot(300, lambda c=lang_change: self.show_status(_('Tetun is used in all programs after you log out and in.') if c == 'set' else _('The system language is used in all programs after you log out and in.')))
-        # Theme for the whole desktop: GTK, Qt palette and window borders.
+        # Theme for the whole desktop: Qt/LXQt palette, window borders (GTK: Adwaita).
         if desktop['theme_style'] != self._initial_theme or desktop['theme_style'] in SYSTEM_THEMES:
             apply_desktop_theme(desktop['theme_style'])
             self._initial_theme=desktop['theme_style']

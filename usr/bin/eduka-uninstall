@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
+"""eduka-uninstall: uninstall a program shown in Eduka-Desktop (1.1.28).
+
+  eduka-uninstall FILE.desktop | DESKTOP-ID
+
+Eduka-Desktop -> right-click on a program -> Uninstall. The program's
+origin decides what happens:
+  Debian package  /usr/lib/edukasaun-desktop/eduka-uninstall-apply checks it
+                  (system packages are refused) and shows what would go;
+                  after "Uninstall" pkexec asks for an administrator password
+  Flatpak, Snap   their own tools remove it (and ask for a password when
+                  the program was installed for everyone)
+  own launcher    a launcher in ~/.local/share/applications: only the
+                  launcher is removed
+  unknown         it can be hidden from the menu instead
+Nothing is removed before the user has seen what goes and said yes. Files
+and settings in the home folder always stay.
+"""
+import configparser, json, os, re, subprocess, sys
+sys.path.insert(0, '/usr/lib/edukasaun-desktop')
+from pathlib import Path
+
+from PyQt5.QtCore import Qt, QProcess, QTimer, QSize
+from PyQt5.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout)
+
+from eduka_common import (DESKTOP_DIRS, get_icon, install_translations, send_menu_command, ensure_dirs,
+                          theme_accent, is_dark_theme, _)
+from eduka_ipc import notify
+
+HELPER = '/usr/lib/edukasaun-desktop/eduka-uninstall-apply'
+LOCAL_APPS = Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share')/'applications'
+
+
+def find_desktop(arg):
+    """The .desktop file for a path or a desktop id (as the menu finds it)."""
+    if not arg:
+        return None
+    p = Path(arg)
+    if p.suffix == '.desktop' and p.is_file():
+        return p
+    name = os.path.basename(arg)
+    if not name.endswith('.desktop'):
+        name += '.desktop'
+    for d in DESKTOP_DIRS:
+        cand = Path(d)/name
+        if cand.is_file():
+            return cand
+    return None
+
+
+def read_entry(path):
+    parser = configparser.RawConfigParser(strict=False, interpolation=None)
+    parser.optionxform = str
+    try:
+        parser.read(str(path), encoding='utf-8')
+        sec = parser['Desktop Entry']
+    except Exception:
+        return {}
+    from eduka_common import ui_language
+    lang = (ui_language() or 'en').split('_')[0]
+    name = sec.get(f'Name[{lang}]') or sec.get('Name') or path.stem
+    return {'name': name, 'icon': sec.get('Icon', ''), 'flatpak': sec.get('X-Flatpak', ''),
+            'snap': sec.get('X-SnapInstanceName', ''), 'exec': sec.get('Exec', '')}
+
+
+def origin(path, entry):
+    """(kind, value): deb, flatpak, snap, launcher or none."""
+    real = os.path.realpath(str(path))
+    if entry.get('flatpak') or '/flatpak/exports/' in real:
+        app_id = entry.get('flatpak') or Path(real).stem
+        scope = '--user' if real.startswith(str(Path.home())) else '--system'
+        if re.match(r'^[A-Za-z0-9_.-]{3,255}$', app_id):
+            return 'flatpak', (app_id, scope)
+    if '/snapd/desktop/applications/' in real:
+        snap = entry.get('snap') or Path(real).stem.split('_', 1)[0]
+        if re.match(r'^[a-z0-9][a-z0-9-]{0,39}$', snap):
+            return 'snap', snap
+    try:
+        out = subprocess.run(['dpkg-query', '-S', '--', real], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             text=True, timeout=20).stdout
+    except Exception:
+        out = ''
+    for line in out.splitlines():
+        if ': ' in line and line.split(': ', 1)[1].strip() == real:
+            pkg = line.split(': ', 1)[0].split(',')[0].strip()
+            if pkg and not pkg.startswith('diversion by'):
+                return 'deb', pkg
+    try:
+        if Path(path).resolve().parent == LOCAL_APPS.resolve() or str(path).startswith(str(LOCAL_APPS) + '/'):
+            return 'launcher', str(path)
+    except OSError:
+        pass
+    return 'none', None
+
+
+class Uninstall(QDialog):
+    def __init__(self, path, entry):
+        super().__init__()
+        self.path, self.entry = path, entry
+        self.name = entry.get('name') or Path(path).stem
+        self.kind, self.value = origin(path, entry)
+        self.proc = None; self.removed = False; self.lines = []
+        self.setWindowTitle(_('Uninstall'))
+        self.setWindowIcon(get_icon('edit-delete', ['user-trash', 'list-remove']))
+        self.setMinimumWidth(460)
+        lay = QVBoxLayout(self); lay.setContentsMargins(22, 20, 22, 16); lay.setSpacing(12)
+        top = QHBoxLayout(); top.setSpacing(16); lay.addLayout(top)
+        icon = QLabel(); icon.setPixmap(get_icon(entry.get('icon'), 'application-x-executable').pixmap(QSize(56, 56)))
+        icon.setAlignment(Qt.AlignTop); top.addWidget(icon)
+        col = QVBoxLayout(); col.setSpacing(6); top.addLayout(col, 1)
+        self.title = QLabel(); self.title.setWordWrap(True); self.title.setTextFormat(Qt.PlainText)
+        self.title.setStyleSheet('font-size:16px;font-weight:800;'); col.addWidget(self.title)
+        self.text = QLabel(); self.text.setWordWrap(True); self.text.setTextFormat(Qt.PlainText); col.addWidget(self.text)
+        self.details = QLabel(); self.details.setWordWrap(True); self.details.setTextFormat(Qt.PlainText)
+        self.details.setStyleSheet('font-size:11px;opacity:0.8;'); self.details.hide(); col.addWidget(self.details)
+        self.bar = QProgressBar(); self.bar.setRange(0, 0); self.bar.setTextVisible(False); self.bar.setFixedHeight(8)
+        self.bar.hide(); lay.addWidget(self.bar)
+        self.status = QLabel(); self.status.setWordWrap(True); self.status.setTextFormat(Qt.PlainText)
+        self.status.setStyleSheet('font-size:11px;'); self.status.hide(); lay.addWidget(self.status)
+        buttons = QHBoxLayout(); buttons.addStretch(1); lay.addLayout(buttons)
+        self.extra = QPushButton(_('Hide from the menu')); self.extra.hide(); self.extra.clicked.connect(self.hide_launcher)
+        buttons.addWidget(self.extra)
+        self.cancel = QPushButton(_('Cancel')); self.cancel.clicked.connect(self.reject); buttons.addWidget(self.cancel)
+        self.go = QPushButton(_('Uninstall')); self.go.setObjectName('danger'); self.go.setEnabled(False)
+        self.go.clicked.connect(self.start); buttons.addWidget(self.go)
+        accent = theme_accent() or '#1e88e5'
+        self.setStyleSheet(
+            'QPushButton{padding:7px 16px;border-radius:9px;}'
+            'QPushButton#danger{background:#d64541;color:white;border:1px solid #c0392b;font-weight:700;}'
+            'QPushButton#danger:hover{background:#c0392b;}'
+            'QPushButton#danger:disabled{background:rgba(214,69,65,90);color:rgba(255,255,255,170);}'
+            f'QProgressBar{{border:0;border-radius:4px;background:rgba(127,127,127,50);}}'
+            f'QProgressBar::chunk{{border-radius:4px;background:{accent};}}')
+        self.prepare()
+
+    # -- what would happen
+    def prepare(self):
+        n = self.name
+        self.title.setText(_(f'Uninstall {n}?'))
+        if self.kind == 'deb':
+            self.text.setText(_('Checking what would be removed…'))
+            self.bar.show()
+            self.proc = QProcess(self)
+            self.proc.finished.connect(self.checked)
+            self.proc.start(sys.executable, ['-I', HELPER, '--check', self.value])
+        elif self.kind == 'flatpak':
+            self.text.setText(_(f'{n} (Flatpak) will be removed from this computer. Your own files and settings stay.'))
+            self.go.setEnabled(True)
+        elif self.kind == 'snap':
+            self.text.setText(_(f'{n} (Snap) will be removed from this computer. Your own files and settings stay.'))
+            self.go.setEnabled(True)
+        elif self.kind == 'launcher':
+            self.text.setText(_(f'The launcher of {n} is removed from your menu. A program file it starts stays where it is.'))
+            self.go.setText(_('Remove'))
+            self.go.setEnabled(True)
+        else:
+            self.title.setText(n)
+            self.text.setText(_(f'Eduka-Desktop does not know how {n} was installed, so it cannot uninstall it. You can hide it from the menu.'))
+            self.go.hide(); self.extra.show(); self.cancel.setText(_('Close'))
+
+    def checked(self, code, _status):
+        self.bar.hide()
+        try:
+            data = json.loads(bytes(self.proc.readAllStandardOutput()).decode('utf-8', 'replace') or '{}')
+        except ValueError:
+            data = {}
+        n = self.name
+        reason = data.get('reason')
+        if data.get('ok'):
+            removes = data.get('removes') or [self.value]
+            self.text.setText(_(f'{n} will be removed from this computer. Your own files and settings stay.'))
+            self.details.setText(_(f'Packages to remove ({len(removes)}):') + ' ' + ', '.join(removes))
+            self.details.show(); self.go.setEnabled(True); self.go.setFocus()
+        elif reason == 'protected':
+            self.title.setText(n)
+            self.text.setText(_(f'{n} is part of the system and cannot be uninstalled here.'))
+            self.details.setText(_('Needed by the system:') + ' ' + ', '.join(data.get('protected') or []))
+            self.details.show(); self.go.hide(); self.cancel.setText(_('Close'))
+        elif reason == 'not-installed':
+            self.title.setText(n)
+            self.text.setText(_(f'{n} is not installed any more.'))
+            self.go.hide(); self.cancel.setText(_('Close'))
+            send_menu_command('reload-apps')
+        else:
+            self.title.setText(n)
+            self.text.setText(_('The package system reported a problem, so nothing can be removed now. Repair it first: sudo apt --fix-broken install'))
+            if data.get('message'):
+                self.details.setText(str(data['message'])[:300]); self.details.show()
+            self.go.hide(); self.cancel.setText(_('Close'))
+        self.adjustSize()
+
+    # -- doing it
+    def start(self):
+        if self.kind == 'launcher':
+            return self.remove_launcher()
+        if self.kind == 'deb':
+            program, args = 'pkexec', [HELPER, '--remove', self.value]
+        elif self.kind == 'flatpak':
+            app_id, scope = self.value
+            program, args = 'flatpak', ['uninstall', '-y', '--noninteractive', scope, app_id]
+        elif self.kind == 'snap':
+            program, args = 'snap', ['remove', self.value]
+        else:
+            return
+        self.go.setEnabled(False); self.cancel.setEnabled(False)
+        self.bar.show(); self.status.show(); self.status.setText(_('Uninstalling…'))
+        self.lines = []
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.output)
+        self.proc.finished.connect(self.finished)
+        self.proc.errorOccurred.connect(lambda _e: self.finished(127, None) if self.proc.state() == QProcess.NotRunning else None)
+        self.proc.start(program, args)
+
+    def output(self):
+        text = bytes(self.proc.readAllStandardOutput()).decode('utf-8', 'replace')
+        for line in text.splitlines():
+            line = line.strip()
+            if line:
+                self.lines.append(line); self.lines = self.lines[-12:]
+                self.status.setText(line[:140])
+
+    def finished(self, code, _status=None):
+        if getattr(self, '_done', False):
+            return
+        self.bar.hide(); self.cancel.setEnabled(True)
+        n = self.name
+        if code == 0:
+            self._done = True; self.removed = True
+            self.title.setText(_(f'{n} was uninstalled'))
+            self.text.setText(_('It is no longer in Eduka-Desktop. Your own files and settings stay.'))
+            self.details.hide(); self.status.hide(); self.go.hide(); self.cancel.setText(_('Close'))
+            send_menu_command('reload-apps')
+            notify(_(f'{n} was uninstalled'), '', 'edit-delete')
+        elif code in (126, 127) and self.kind == 'deb':
+            self.status.setText(_('Nothing was removed: the administrator password was not given.'))
+            self.go.setEnabled(True)
+        else:
+            self.title.setText(_(f'{n} could not be uninstalled'))
+            self.status.setText('\n'.join(self.lines[-3:]) or _('Uninstalling failed.'))
+            self.go.setEnabled(True)
+        self.adjustSize()
+
+    def remove_launcher(self):
+        path = Path(self.value)
+        try:
+            if path.suffix == '.desktop' and (path.is_symlink() or path.is_file()):
+                path.unlink()
+        except OSError as e:
+            self.status.show(); self.status.setText(str(e)); return
+        self.finished(0)
+
+    def hide_launcher(self):
+        """A copy in ~/.local/share/applications with NoDisplay=true: the
+        menu (and every other menu) does not show the program any more."""
+        LOCAL_APPS.mkdir(parents=True, exist_ok=True)
+        target = LOCAL_APPS/Path(self.path).name
+        try:
+            text = Path(self.path).read_text(encoding='utf-8', errors='replace')
+            lines, out, inside, done = text.splitlines(), [], False, False
+            for line in lines:
+                s = line.strip()
+                if s.startswith('['):
+                    if inside and not done:
+                        out.append('NoDisplay=true'); done = True
+                    inside = s == '[Desktop Entry]'
+                elif inside and s.startswith('NoDisplay='):
+                    line = 'NoDisplay=true'; done = True
+                out.append(line)
+            if inside and not done:
+                out.append('NoDisplay=true')
+            tmp = target.with_name(target.name + '.tmp')
+            tmp.write_text('\n'.join(out) + '\n', encoding='utf-8'); os.replace(tmp, target)
+        except OSError as e:
+            self.status.show(); self.status.setText(str(e)); return
+        send_menu_command('reload-apps')
+        self.accept()
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ('-h', '--help'):
+        print(__doc__.strip()); return 0 if len(sys.argv) == 2 else 2
+    ensure_dirs()
+    app = QApplication(sys.argv)
+    app.setApplicationName('eduka-uninstall'); app.setDesktopFileName('eduka-settings')
+    install_translations(app)
+    path = find_desktop(sys.argv[1])
+    if path is None:
+        print('eduka-uninstall: no such program', file=sys.stderr); return 1
+    dlg = Uninstall(path, read_entry(path))
+    dlg.show(); dlg.raise_(); dlg.activateWindow()
+    app.exec_()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

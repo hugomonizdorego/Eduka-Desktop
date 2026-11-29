@@ -1,10 +1,8 @@
 [Desktop Entry]
 Type=X-GNOME-Metatheme
 Name=Eduka-Transparan
-Comment=Edukasaun OS dark glass theme after Transparent-Shell-Theme by mrbrownstone07 (window borders); GTK applications use Edukasaun-Dark
+Comment=Window borders (Openbox, xfwm4) of the Eduka-Transparan theme of Edukasaun Desktop Suite
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Edukasaun-Dark
-MetacityTheme=Eduka-Transparan
 ButtonLayout=:minimize,maximize,close

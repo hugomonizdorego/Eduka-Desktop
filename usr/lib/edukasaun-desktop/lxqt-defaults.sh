@@ -4,10 +4,12 @@
 # Shared shell helpers for Eduka-Desktop's LXQt integration.
 # Sourced by /usr/bin/eduka-desktop-session (at every login, as the user).
 
-# Window managers in order of preference. xfwm4 and kwin_x11 composite by
-# themselves, which Eduka-Panel's and Eduka-Desktop's transparency needs.
-# With openbox, Eduka-Panel starts picom (if installed) instead.
-EDUKA_WM_CANDIDATES="xfwm4 kwin_x11 openbox marco fluxbox icewm"
+# Window managers in order of preference. 1.1.28: Openbox, the window
+# manager of LXQt (no GTK, very light, fine on 2 GB of RAM); transparency and
+# effects come from picom, which Eduka-Panel starts only on computers that
+# can carry it (4 GB of RAM or more and a capable graphics chip). xfwm4 and
+# kwin_x11 (they composite by themselves) are used when Openbox is missing.
+EDUKA_WM_CANDIDATES="openbox xfwm4 kwin_x11 marco fluxbox icewm"
 
 eduka_pick_window_manager() {
     for candidate in $EDUKA_WM_CANDIDATES; do

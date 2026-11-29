@@ -358,6 +358,84 @@ def add_quick_actions(menu, app):
         pass
 
 
+def add_app_admin_actions(menu, app, owner):
+    """Right-click additions of 1.1.28: the class level of a learning program
+    (Edukasaun category) and Uninstall (eduka-uninstall checks and asks)."""
+    if not isinstance(app, dict):
+        return
+    did=str(app.get('desktop_id') or '')
+    try:
+        in_edu=app_matches_category(app, 'Edukasaun')
+    except Exception:
+        in_edu=False
+    if in_edu:
+        try:
+            import eduka_levels
+            current=eduka_levels.levels_for(app); own=eduka_levels.has_own_levels(app)
+            sub=RoundedMenu(menu); sub.setTitle(_('Class level')); sub.setIcon(get_icon('applications-education'))
+            def toggle(key, a=app):
+                levels=set(eduka_levels.levels_for(a))
+                levels.symmetric_difference_update({key})
+                eduka_levels.set_levels(a, [k for k in eduka_levels.LEVEL_KEYS if k in levels] or ['all'])
+                QTimer.singleShot(0, owner.window().refresh_apps)
+            for key in eduka_levels.LEVEL_KEYS:
+                act=sub.addAction(_(eduka_levels.full_name(key)))
+                act.setCheckable(True); act.setChecked(key in current)
+                act.triggered.connect(lambda _c=False, k=key: toggle(k))
+            sub.addSeparator()
+            auto=sub.addAction(_('Automatic (as Eduka-Desktop sorts it)'))
+            auto.setCheckable(True); auto.setChecked(not own)
+            auto.triggered.connect(lambda _c=False, a=app: (eduka_levels.set_levels(a, None), QTimer.singleShot(0, owner.window().refresh_apps)))
+            menu.addMenu(sub)
+        except Exception:
+            pass
+    own_program=did.startswith(('eduka', 'edukasaun')) or did.startswith('eduka-settings:')
+    if app.get('path') and not own_program:
+        menu.addSeparator()
+        def uninstall(a=app):
+            win=owner.window()
+            if hasattr(win, 'hide_menu'):
+                win.hide_menu(force=True)
+            QTimer.singleShot(60, lambda: safe_popen(['eduka-uninstall', a.get('path') or a.get('desktop_id')]))
+        menu.addAction(get_icon('edit-delete', ['user-trash', 'list-remove']), _('Uninstall…'), uninstall)
+
+
+class FlowLayout(QLayout):
+    """Buttons in rows that wrap: the class level chips (1.1.28)."""
+    def __init__(self, parent=None, spacing=6):
+        super().__init__(parent); self._items=[]; self._gap=spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item): self._items.append(item)
+    def count(self): return len(self._items)
+    def itemAt(self, i): return self._items[i] if 0 <= i < len(self._items) else None
+    def takeAt(self, i): return self._items.pop(i) if 0 <= i < len(self._items) else None
+    def expandingDirections(self): return Qt.Orientations(0)
+    def hasHeightForWidth(self): return True
+    def heightForWidth(self, width): return self._place(QRect(0, 0, width, 0), True)
+    def sizeHint(self): return self.minimumSize()
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect); self._place(rect, False)
+
+    def minimumSize(self):
+        size=QSize()
+        for item in self._items:
+            size=size.expandedTo(item.minimumSize())
+        return size
+
+    def _place(self, rect, test):
+        x, y, line=rect.x(), rect.y(), 0
+        for item in self._items:
+            hint=item.sizeHint()
+            if x > rect.x() and x+hint.width() > rect.right()+1:
+                x=rect.x(); y+=line+self._gap; line=0
+            if not test:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x+=hint.width()+self._gap; line=max(line, hint.height())
+        return y+line-rect.y()
+
+
 def app_description(app):
     """What a screen reader says after the name of a program: what it is
     for (Comment or GenericName), then that Enter opens it."""
@@ -519,7 +597,8 @@ class AppButton(QToolButton):
             m.addAction(get_icon('list-add'), 'Pin to Taskbar', lambda: pin_app(self.app))
         add_quick_actions(m, self.app)
         app_dir = os.path.dirname(self.app.get('path','/usr/share/applications'))
-        m.addAction(get_icon('folder-open'), 'Open Containing Folder', lambda: safe_popen(['pcmanfm-qt', app_dir]))
+        m.addAction(get_icon('folder-open'), 'Open Containing Folder', lambda: open_folder(app_dir))
+        add_app_admin_actions(m, self.app, self)
         m.exec_(self.mapToGlobal(pos))
 
 class AppListItem(QFrame):
@@ -627,7 +706,8 @@ class AppListItem(QFrame):
             m.addAction(get_icon('list-add'), 'Pin to Taskbar', lambda: (pin_app(self.app), self.window().refresh_apps()))
         add_quick_actions(m, self.app)
         app_dir = os.path.dirname(self.app.get('path','/usr/share/applications'))
-        m.addAction(get_icon('folder-open'), 'Open Containing Folder', lambda: safe_popen(['pcmanfm-qt', app_dir]))
+        m.addAction(get_icon('folder-open'), 'Open Containing Folder', lambda: open_folder(app_dir))
+        add_app_admin_actions(m, self.app, self)
         m.exec_(self.mapToGlobal(pos))
 
     def _launch_once(self):
@@ -845,6 +925,11 @@ class EdukaMenu(QWidget):
         self.cats.currentItemChanged.connect(self.change_category); self.cats.itemEntered.connect(self.category_hovered); body.addWidget(self.cats)
         center=QFrame(); center.setObjectName('contentCard'); center.setContextMenuPolicy(Qt.CustomContextMenu); center.customContextMenuRequested.connect(self.desktop_context); center_lay=QVBoxLayout(center); center_lay.setContentsMargins(14,12,14,12); center_lay.setSpacing(10)
         self.category_title=QLabel('Applications'); self.category_title.setObjectName('sectionTitle'); center_lay.addWidget(self.category_title)
+        # Class levels of the Edukasaun category (1.1.28): chips that wrap.
+        self.level_bar=QWidget(); self.level_bar.setAttribute(Qt.WA_TranslucentBackground)
+        self.level_flow=FlowLayout(self.level_bar, 6); self.level_bar.hide(); self._level_keys=None
+        self.edu_level=str(self.desktop_cfg.get('edu_level') or '')
+        center_lay.addWidget(self.level_bar)
         self.scroll=QScrollArea(); self.scroll.setWidgetResizable(True); self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.scroll.setFrameShape(QFrame.NoFrame); self.scroll.setAutoFillBackground(False); self.scroll.viewport().setAutoFillBackground(False); self.scroll.viewport().setAttribute(Qt.WA_TranslucentBackground); self.scroll.setContextMenuPolicy(Qt.CustomContextMenu); self.scroll.customContextMenuRequested.connect(self.desktop_context)
         self.content=QWidget(); self.content.setAutoFillBackground(False); self.content.setAttribute(Qt.WA_TranslucentBackground); self.content.setStyleSheet('background:transparent;'); self.content.setContextMenuPolicy(Qt.CustomContextMenu); self.content.customContextMenuRequested.connect(self.desktop_context); self.stack_layout=QVBoxLayout(self.content); self.stack_layout.setAlignment(Qt.AlignTop); self.stack_layout.setContentsMargins(0,0,0,0); self.stack_layout.setSpacing(10)
         self.scroll.setWidget(self.content); center_lay.addWidget(self.scroll,1); body.addWidget(center,1)
@@ -853,10 +938,11 @@ class EdukaMenu(QWidget):
         body.addWidget(self.side)
         # Footer: places on the left, round session buttons on the right.
         foot=QHBoxLayout(); foot.setSpacing(8); main.addLayout(foot)
-        for label, icon, cmd in [('File Manager','system-file-manager','pcmanfm-qt'),('Terminal','utilities-terminal','qterminal'),('Settings','preferences-system','eduka-settings')]:
+        # The user's own file manager and terminal (1.1.28), not fixed LXQt programs.
+        for label, icon, run in [('File Manager','system-file-manager',lambda: open_folder()),('Terminal','utilities-terminal',lambda: open_terminal()),('Settings','preferences-system',lambda: launch_app('eduka-settings'))]:
             b=QPushButton(' '+label); b.setObjectName('footChip'); b.setIcon(get_icon(icon)); b.setIconSize(QSize(20,20))
             b.setAccessibleName(label); b.setFocusPolicy(Qt.StrongFocus)
-            b.clicked.connect(lambda _,c=cmd: (self.hide_menu(force=True), launch_app(c)))
+            b.clicked.connect(lambda _,r=run: (self.hide_menu(force=True), r()))
             foot.addWidget(b)
         foot.addStretch(1)
         # Lock, Log Out, Restart and Shut Down live in the Action Center
@@ -898,7 +984,24 @@ class EdukaMenu(QWidget):
         for button in self.findChildren(QPushButton):
             button.installEventFilter(self)
 
-    def apply_visual_settings(self, initial=False):
+    def visual_signature(self):
+        """Everything the look of the window depends on (1.1.28)."""
+        dcfg=getattr(self, 'desktop_cfg', None) or {}
+        try:
+            fx=json.dumps(effects_settings(), sort_keys=True)
+        except Exception:
+            fx=''
+        return (json.dumps(dcfg, sort_keys=True, default=str), json.dumps(getattr(self, 'panel_cfg', None) or {}, sort_keys=True, default=str),
+                fx, bool(getattr(self, '_composited', True)), theme_accent(), QIcon.themeName())
+
+    def apply_visual_settings(self, initial=False, force=True):
+        # Opening the menu calls this with force=False: setting the window
+        # stylesheet again re-polishes every tile, which made Eduka-Desktop
+        # open slowly on old computers (1.1.28). Only a change applies it.
+        sig=self.visual_signature()
+        if not initial and not force and sig == getattr(self, '_visual_sig', None):
+            return
+        self._visual_sig=sig
         dcfg = getattr(self, 'desktop_cfg', read_desktop_config())
         accessibility=bool(dcfg.get('visual_accessibility', False))
         composited=getattr(self, '_composited', True)
@@ -1040,6 +1143,9 @@ class EdukaMenu(QWidget):
             return
         try:
             wid=str(int(self.winId()))
+            if getattr(self, '_blur_state', None) == (wid, bool(enabled)):
+                return                  # already set (no xprop on every opening)
+            self._blur_state=(wid, bool(enabled))
             if enabled:
                 safe_popen(['xprop','-id',wid,'-f','_KDE_NET_WM_BLUR_BEHIND_REGION','32c','-set','_KDE_NET_WM_BLUR_BEHIND_REGION','0'])
             else:
@@ -1283,6 +1389,7 @@ class EdukaMenu(QWidget):
         registry_update('desktop', {'favorites_changed': True, 'favorite_removed': app.get('name',''), 'version': VERSION})
 
     def refresh_apps(self):
+        self.update_level_bar(None)
         if self._loading_apps and not self.apps:
             self.clear_apps(); lab=QLabel('Loading applications...'); lab.setAlignment(Qt.AlignCenter); lab.setObjectName('emptyText'); self.stack_layout.addWidget(lab); return
         self.clear_apps()
@@ -1313,6 +1420,24 @@ class EdukaMenu(QWidget):
             empty=QLabel(text); empty.setWordWrap(True); empty.setMinimumHeight(170)
             empty.setAlignment(Qt.AlignCenter); empty.setObjectName('emptyText')
             self.stack_layout.addWidget(empty); self.refresh_side(); return
+        if category == 'Edukasaun' and not query:
+            # 1.1.28: the learning programs by class level (eduka_levels).
+            groups=self.update_level_bar(apps)
+            if self.edu_level:
+                groups=[(k, a) for k, a in groups if k == self.edu_level]
+            if groups:
+                self.add_level_sections(groups, category, high_contrast, orca_enabled)
+                if hits:
+                    self.add_settings_hits(hits, high_contrast, orca_enabled)
+                self.stack_layout.addStretch(); self.refresh_side(); return
+        self.add_app_tiles(apps, category, high_contrast, orca_enabled)
+        if hits:
+            self.add_settings_hits(hits, high_contrast, orca_enabled)
+        self.stack_layout.addStretch(); self.refresh_side()
+
+    def add_app_tiles(self, apps, category, high_contrast=False, orca_enabled=False, start=0):
+        """Tiles (Grid) or rows (List) of programs; returns the next color
+        position, so sections one after the other keep changing colors."""
         if self.layout_mode=='Grid':
             grid=QGridLayout(); grid.setContentsMargins(0,0,0,0); self.stack_layout.addLayout(grid)
             # Tiles keep one size and one gap and start in the top-left corner;
@@ -1326,18 +1451,85 @@ class EdukaMenu(QWidget):
             grid.setHorizontalSpacing(gap); grid.setVerticalSpacing(gap); grid.setAlignment(Qt.AlignTop|Qt.AlignLeft)
             grid.setColumnStretch(cols, 1)
             for i,app in enumerate(apps):
-                pos=(i % cols) + (i // cols) * 3
+                pos=start + (i % cols) + (i // cols) * 3
                 accent=app_highlight_color(app, category, pos)
                 b=AppButton(app, accent); b._color_pos=pos; b.setIconSize(QSize(48,48)); b.setFixedSize(FX['tile'],112)
                 b.set_accessibility_mode(high_contrast, orca_enabled)
                 grid.addWidget(b,i//cols,i%cols, Qt.AlignTop|Qt.AlignLeft)
-        else:
-            for i,app in enumerate(apps):
-                accent=app_highlight_color(app, category, i)
-                item=AppListItem(app, accent); item._color_pos=i; item.set_accessibility_mode(high_contrast, orca_enabled); self.stack_layout.addWidget(item)
-        if hits:
-            self.add_settings_hits(hits, high_contrast, orca_enabled)
-        self.stack_layout.addStretch(); self.refresh_side()
+            return start + len(apps) + 3
+        for i,app in enumerate(apps):
+            accent=app_highlight_color(app, category, start+i)
+            item=AppListItem(app, accent); item._color_pos=start+i; item.set_accessibility_mode(high_contrast, orca_enabled); self.stack_layout.addWidget(item)
+        return start + len(apps)
+
+    def add_level_sections(self, groups, category, high_contrast=False, orca_enabled=False):
+        """One titled section per class level (a program can be in several)."""
+        import eduka_levels
+        pos=0
+        for n, (key, apps) in enumerate(groups):
+            head=QWidget(); head.setAttribute(Qt.WA_TranslucentBackground)
+            hl=QHBoxLayout(head); hl.setContentsMargins(2, 10 if n else 0, 2, 0); hl.setSpacing(8)
+            icon=QLabel(); icon.setPixmap(get_icon(*eduka_levels.icon_names(key)).pixmap(22, 22)); hl.addWidget(icon)
+            title=QLabel(_(eduka_levels.full_name(key))); title.setObjectName('sectionTitle'); title.setWordWrap(True)
+            hl.addWidget(title, 1)
+            count=QLabel(_(f'{len(apps)} programs') if len(apps) != 1 else _('1 program')); count.setObjectName('mutedSmall')
+            hl.addWidget(count)
+            head.setAccessibleName(_(eduka_levels.full_name(key)))
+            self.stack_layout.addWidget(head)
+            pos=self.add_app_tiles(apps, category, high_contrast, orca_enabled, pos)
+
+    def update_level_bar(self, apps):
+        """The class level chips above the Edukasaun programs (1.1.28);
+        apps=None hides them. Returns [(level, apps)]."""
+        if apps is None:
+            if self.level_bar.isVisible(): self.level_bar.hide()
+            return []
+        import eduka_levels
+        groups=eduka_levels.group_by_level(apps)
+        keys=[k for k, _a in groups]
+        if self.edu_level and self.edu_level not in keys:
+            self.edu_level=''
+        if keys != self._level_keys:
+            while self.level_flow.count():
+                item=self.level_flow.takeAt(0)
+                if item.widget(): item.widget().deleteLater()
+            self._level_buttons={}
+            for key in [''] + keys:
+                full=_(eduka_levels.full_name(key)) if key else _('All levels')
+                b=QPushButton(_(eduka_levels.short_name(key)) if key else _('All levels'))
+                b.setObjectName('levelChip'); b.setCheckable(True); b.setCursor(Qt.PointingHandCursor)
+                b.setFocusPolicy(Qt.StrongFocus); b.setAccessibleName(full)
+                if key:
+                    b.setToolTip(full); b.setIcon(get_icon(*eduka_levels.icon_names(key))); b.setIconSize(QSize(16, 16))
+                b.clicked.connect(lambda _c=False, k=key: self.choose_level(k))
+                b.installEventFilter(self)
+                self.level_flow.addWidget(b); self._level_buttons[key]=b
+            self._level_keys=keys
+        for key, b in self._level_buttons.items():
+            b.setChecked(key == self.edu_level)
+        qss=self.level_chip_qss()
+        if self.level_bar.styleSheet() != qss:
+            self.level_bar.setStyleSheet(qss)
+        self.level_bar.setVisible(len(keys) > 1)
+        return groups
+
+    def choose_level(self, key):
+        self.edu_level=key or ''
+        self.desktop_cfg['edu_level']=self.edu_level
+        registry_update('desktop', {'edu_level': self.edu_level})
+        try: save_desktop_config(self.desktop_cfg)
+        except Exception: pass
+        self.refresh_timer.start(10)
+
+    def level_chip_qss(self):
+        acc=QColor(theme_accent() or '#1e88e5'); r, g, b=acc.red(), acc.green(), acc.blue()
+        dark=bool(UI.get('dark') or UI.get('trans'))
+        text='#f2f2f2' if dark else '#1f2d3a'
+        return (f"QPushButton#levelChip{{border-radius:13px;padding:5px 12px;font-weight:700;font-size:12px;"
+                f"background:rgba({r},{g},{b},{46 if dark else 24});border:1px solid rgba({r},{g},{b},{130 if dark else 80});color:{text};}}"
+                f"QPushButton#levelChip:hover{{background:rgba({r},{g},{b},{90 if dark else 50});}}"
+                f"QPushButton#levelChip:focus{{border:2px solid rgb({r},{g},{b});}}"
+                f"QPushButton#levelChip:checked{{background:rgb({r},{g},{b});color:#ffffff;border:1px solid rgb({r},{g},{b});}}")
 
     def settings_hits(self, query):
         """Pages of Eduka-Settings that match the search (0.11 Pre-Stable)."""
@@ -1369,6 +1561,29 @@ class EdukaMenu(QWidget):
         self._loading_apps = False
         self.refresh_apps()
         registry_update('apps', {'loaded_in_menu': len(self.apps), 'version': VERSION})
+        self.start_icon_warmup()
+
+    def start_icon_warmup(self):
+        """Render the icons of all programs a few at a time while the menu
+        is closed (1.1.28): the first look at "All" or a search then shows
+        the tiles at once, also on old computers."""
+        self._warm_queue=[a.get('icon') for a in self.apps if a.get('icon')]
+        if not hasattr(self, '_warm_timer'):
+            self._warm_timer=QTimer(self); self._warm_timer.setInterval(25); self._warm_timer.timeout.connect(self._warm_icons)
+        self._warm_timer.start()
+
+    def _warm_icons(self):
+        if self.isVisible():
+            return                      # never compete with the open menu
+        for _i in range(3):
+            if not self._warm_queue:
+                self._warm_timer.stop(); return
+            name=self._warm_queue.pop(0)
+            try:
+                ic=get_icon(name)
+                ic.pixmap(48, 48); ic.pixmap(34, 34)
+            except Exception:
+                pass
 
     def resizeEvent(self,e):
         super().resizeEvent(e)
@@ -1402,7 +1617,7 @@ class EdukaMenu(QWidget):
         self.panel_cfg=read_panel_config(); self.desktop_cfg=read_desktop_config()
         self._show_guard_until = time.time() + 0.35
         self._reactivated = False
-        self.position(); self.apply_compact(); self.apply_visual_settings(); self.show(); self.raise_(); self.activateWindow(); QTimer.singleShot(0, self.fit_categories)
+        self.position(); self.apply_compact(); self.apply_visual_settings(force=False); self.show(); self.raise_(); self.activateWindow(); QTimer.singleShot(0, self.fit_categories)
         # A short, soft fade-in (0.11), like the popups of Eduka-Panel: the
         # compositor changes only the window opacity (cheap). Eduka-Low-Theme
         # opens at once.
@@ -1411,16 +1626,25 @@ class EdukaMenu(QWidget):
         QTimer.singleShot(30, self.raise_)
         # Typing right after opening the menu searches, like other start menus.
         QTimer.singleShot(40, lambda: self.search.setFocus(Qt.PopupFocusReason))
-        (RUNTIME_DIR/'menu.pid').write_text(str(os.getpid()))
-        registry_update('menu', {'visible': True, 'show_time': now, 'internal_name': 'Eduka-Desktop', 'version': VERSION})
+        # Bookkeeping after the window is on the screen (1.1.28).
+        QTimer.singleShot(250, lambda t=now: self.note_visible(True, t))
         if not self.apps: QTimer.singleShot(10, self.ensure_apps_loaded)
+
+    def note_visible(self, visible, stamp):
+        try:
+            if visible and self.isVisible():
+                (RUNTIME_DIR/'menu.pid').write_text(str(os.getpid()))
+            registry_update('menu', {'visible': bool(visible and self.isVisible()), ('show_time' if visible else 'hide_time'): stamp,
+                                     'internal_name': 'Eduka-Desktop', 'version': VERSION})
+        except Exception:
+            pass
 
     def hide_menu(self, force=False):
         now=time.time()
         if (not self.isVisible()) and not force: return
         self._last_toggle_time=now
-        registry_update('menu', {'visible': False, 'hide_time': now, 'internal_name': 'Eduka-Desktop', 'version': VERSION})
         self.hide()
+        QTimer.singleShot(250, lambda t=now: self.note_visible(False, t))
         QTimer.singleShot(0, self.recolor)
         if self.search.text():
             # Start the next opening from the full category view.
@@ -1510,8 +1734,8 @@ class EdukaMenu(QWidget):
             self.hide_menu(force=True)
         if getattr(self, 'quick', None) is None:
             self.quick=eduka_quick.QuickPie()
-        if self.quick.isVisible():
-            self.quick.close_pie(); return
+        if self.quick.isVisible() and not self.quick.closing:
+            self.quick.close_pie(); return      # its key again closes it, never starts a slice
         self.quick.popup(QCursor.pos())
 
     def reload_style(self, reset=False):

@@ -42,9 +42,43 @@ if [ -n "$2" ] && dpkg --compare-versions "$2" lt-nl 0.10.0~beta3; then
     fi
 fi
 
+# --- 1.1.28: SDDM is the only login screen --------------------------------
+# Versions before 1.1.28 could configure LightDM from Eduka-Settings. Remove
+# what they wrote (greeter settings, automatic login, pictures) and, when
+# Eduka-Settings had switched the computer to LightDM, switch back to SDDM.
+if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.1.28; then
+    rm -f /etc/lightdm/lightdm.conf.d/50-eduka-settings.conf /etc/lightdm/lightdm.conf.d/50-eduka-autologin.conf \
+          /etc/lightdm/lightdm.conf.d/90-eduka-live-autologin.conf \
+          /etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/90-eduka-settings.conf
+    if grep -qs 'Edukasaun login (slick-greeter)' /etc/lightdm/slick-greeter.conf; then
+        rm -f /etc/lightdm/slick-greeter.conf
+    fi
+    if grep -qs '"display_manager": *"lightdm"' /etc/edukasaun-desktop/lightdm.json && [ -x /usr/bin/sddm ]; then
+        echo /usr/bin/sddm > /etc/X11/default-display-manager
+        if command -v debconf-set-selections >/dev/null 2>&1; then
+            echo "shared shared/default-x-display-manager select sddm" | debconf-set-selections >/dev/null 2>&1 || true
+        fi
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            systemctl enable --force sddm.service >/dev/null 2>&1 || true
+        elif [ -f /usr/lib/systemd/system/sddm.service ]; then
+            ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+        fi
+    fi
+    rm -f /etc/edukasaun-desktop/lightdm.json
+    rm -rf /usr/share/Edukasaun/LightDM
+    lightdm_home=$(getent passwd lightdm 2>/dev/null | cut -d: -f6)
+    case "$lightdm_home" in
+        /var/lib/*)
+            if grep -qs 'Eduka-Settings' "$lightdm_home/.config/gtk-3.0/gtk.css"; then
+                rm -f "$lightdm_home/.config/gtk-3.0/gtk.css"
+            fi
+            ;;
+    esac
+fi
+
 # --- Login screen: only Eduka-Desktop -----------------------------------
-# Hide the other session entries (LXQt, Openbox, labwc, ...) from SDDM,
-# LightDM and other greeters with dpkg-divert: the files are moved, not
+# Hide the other session entries (LXQt, Openbox, labwc, ...) from SDDM and
+# other login screens with dpkg-divert: the files are moved, not
 # deleted, the programs stay installed (openbox/xfwm4 still run as the window
 # manager inside Eduka-Desktop), and removing this package restores them.
 hidden_dir=/usr/share/edukasaun-desktop/hidden-sessions

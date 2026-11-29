@@ -11,8 +11,7 @@
   pseudo terminal, so a standard account can change them as well.
 
 Pictures: AccountsService keeps one picture per account in
-/var/lib/AccountsService/icons. SDDM (Eduka's theme), slick-greeter and
-lightdm-gtk-greeter read it there; ~/.face and ~/.face.icon get the same
+/var/lib/AccountsService/icons. SDDM (Eduka's theme) reads it there; ~/.face and ~/.face.icon get the same
 picture for programs that read those, so every place shows the same face.
 """
 import grp, json, os, pwd, re, select, shutil, subprocess, time, unicodedata

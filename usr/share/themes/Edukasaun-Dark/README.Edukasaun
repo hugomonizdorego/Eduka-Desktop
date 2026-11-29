@@ -1,4 +1,11 @@
-Edukasaun-Dark is the Orchis GTK theme (https://github.com/vinceliuice/Orchis-theme,
-teal accent, dark colors, standard size) by vinceliuice, built with its install.sh
-and renamed for Edukasaun OS. Licensed under the GNU GPL version 3 (see COPYING).
-The openbox-3 theme was written for Edukasaun OS with the same colors.
+Edukasaun-Dark - window borders of Edukasaun Desktop Suite: dark gray with a teal accent (Edukasaun-Dark).
+
+The Openbox (openbox-3) and xfwm4 borders are drawn by tools/gen-wm-themes.py
+(GPL-3.0-or-later) with fixed colors, so the buttons stay clear without an
+XSETTINGS daemon.
+
+Since Edukasaun Desktop Suite 1.1.28 the Eduka themes are Qt/LXQt themes:
+Eduka-Desktop, Eduka-Panel, Eduka-Settings and every Qt or LXQt program take
+their colors from the LXQt palette (~/.config/lxqt/lxqt.conf, Fusion style)
+that Eduka-Settings writes. No GTK theme is installed any more; GTK programs
+use their standard Adwaita look, light or dark with the theme.

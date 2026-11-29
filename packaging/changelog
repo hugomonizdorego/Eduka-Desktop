@@ -1,3 +1,9 @@
+edukasaun-desktop-menu (1.1.28) trixie; urgency=medium
+
+  * Edukasaun Desktop Suite 1.1.28 (draft entry, completed at release).
+
+ -- Edukasaun OS <dev@edukasaun.org>  Sun, 29 Nov 2026 12:00:00 +0000
+
 edukasaun-desktop-menu (0.11.0~rc4) trixie; urgency=medium
 
   * 0.11 Pre-Stable: the last step before 0.11 stable. Every program was

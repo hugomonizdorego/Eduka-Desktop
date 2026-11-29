@@ -5,10 +5,9 @@
 
 The idea comes from Gnome-Pie by Simon Schneegans (GPL-3.0-or-later,
 https://schneegans.github.io/gnome-pie): a circle of programs appears where
-the mouse is; pointing in a direction chooses a slice and a click (or
-releasing the button after dragging) starts it. A slice can open a smaller
-pie (a group). This is a new Python/Qt program written for Eduka; no Gnome-Pie
-code is used.
+the mouse is; pointing in a direction chooses a slice and a click on it
+starts it. A slice can open a smaller pie (a group). This is a new Python/Qt
+program written for Eduka; no Gnome-Pie code is used.
 
 It runs inside the resident Eduka-Desktop daemon (eduka-menu --daemon), so it
 appears at once: the command eduka-quick (Super+Q) asks the daemon to show
@@ -20,6 +19,11 @@ can be moved by holding and dragging (it opens there again), its size
 follows the screen and the number of slices (4 - 12), and free slices are
 filled with the programs used most. Eduka-Desktop's right-click menu adds
 programs to it.
+
+1.1.28: only a click on a slice (pressed and released on the same slice),
+Enter or a number key starts a program. Closing it - Esc, its key again, a
+click outside or on the center - never starts anything. The Edukasaun slice
+holds every learning program, sorted by class level (eduka_levels).
 """
 import configparser, json, math, os, re, shutil, time
 from pathlib import Path
@@ -59,13 +63,16 @@ DEFAULT_PROGRAMS = (
 )
 
 
+EDUKASAUN_SLICE = {'type': 'category', 'category': 'Edukasaun', 'name': 'Edukasaun', 'icon': 'applications-education'}
+
+
 def default_slices():
     slices = []
     for ids in DEFAULT_PROGRAMS:
         slices.append({'type': 'app', 'ids': list(ids)})
     slices.append({'type': 'action', 'action': 'screenshot'})
     slices.append({'type': 'action', 'action': 'settings'})
-    slices.append({'type': 'category', 'category': 'Edukasaun', 'name': 'Learning', 'icon': 'applications-education'})
+    slices.append(EDUKASAUN_SLICE.copy())
     return slices
 
 
@@ -90,6 +97,18 @@ def read_config():
     data.setdefault('auto_fill', True)
     if not isinstance(data.get('slices'), list) or not data['slices']:
         data['slices'] = default_slices()
+    data['slices'] = [s for s in data['slices'] if isinstance(s, dict)]
+    for s in data['slices']:
+        # Before 1.1.28 the Edukasaun slice was called "Learning".
+        if s.get('type') == 'category' and s.get('category') == 'Edukasaun' and s.get('name') in (None, '', 'Learning'):
+            s['name'] = 'Edukasaun'
+    if not data.get('edukasaun_slice'):
+        # 1.1.28: every learning program in one slice; added once, so a
+        # user who removes it later keeps it removed.
+        data['edukasaun_slice'] = True
+        if not any(s.get('type') == 'category' and s.get('category') == 'Edukasaun' for s in data['slices']):
+            at = max(0, min(len(data['slices']), data['count'] - 1))
+            data['slices'].insert(at, EDUKASAUN_SLICE.copy())
     return data
 
 
@@ -196,14 +215,50 @@ def find_app(slice_):
     return None
 
 
-def category_apps(category, limit=8):
-    """The first programs of an Eduka-Desktop category (as the menu sorts them)."""
+def category_apps(category, limit=None):
+    """The programs of an Eduka-Desktop category (as the menu sorts them)."""
     from eduka_common import filter_apps
     apps_by_id()
     try:
-        return filter_apps(_APPS['list'], category)[:limit]
+        apps = filter_apps(_APPS['list'], category)
     except Exception:
         return []
+    return apps[:limit] if limit else apps
+
+
+def _app_slices(apps):
+    return [{'type': 'app', 'ids': [a.get('desktop_id')]} for a in apps if a.get('desktop_id')]
+
+
+def paged(items):
+    """At most MAX_SLICES slices: the rest goes into a "More" slice, which
+    opens the next ones (so every program of a group can be reached)."""
+    if len(items) <= MAX_SLICES:
+        return list(items)
+    head = list(items[:MAX_SLICES - 1])
+    head.append({'type': 'group', 'name': 'More', 'icon': 'go-next', 'more': True, 'items': paged(items[MAX_SLICES - 1:])})
+    return head
+
+
+def category_items(category):
+    """The slices of a category group. Edukasaun: all learning programs;
+    with more than fit in one pie, one slice per class level."""
+    apps = category_apps(category)
+    if not apps:
+        return []
+    if category == 'Edukasaun' and len(apps) > MAX_SLICES:
+        try:
+            import eduka_levels
+            out = []
+            for key, level_apps in eduka_levels.group_by_level(apps):
+                icon, fallbacks = eduka_levels.icon_names(key)
+                out.append({'type': 'group', 'name': eduka_levels.short_name(key), 'icon': icon, 'icons': fallbacks,
+                            'level': key, 'items': paged(_app_slices(level_apps))})
+            if out:
+                return paged(out)
+        except Exception:
+            pass
+    return paged(_app_slices(apps))
 
 
 def categories():
@@ -226,14 +281,16 @@ def resolve(slice_):
         name, icon, _hint = ACTIONS[slice_['action']]
         return (_(name), icon, 'action', slice_['action'])
     elif kind == 'category':
-        apps = category_apps(str(slice_.get('category', '')))
-        if apps:
-            items = [{'type': 'app', 'ids': [a.get('desktop_id')]} for a in apps]
+        items = category_items(str(slice_.get('category', '')))
+        if items:
             return (_(slice_.get('name') or slice_.get('category')), slice_.get('icon') or 'applications-other', 'group', items)
     elif kind == 'group':
         items = [s for s in slice_.get('items', []) if isinstance(s, dict)]
         if items:
-            return (str(slice_.get('name') or _('Group')), slice_.get('icon') or 'folder', 'group', items)
+            name = slice_.get('name') or 'Group'
+            # Names made by Eduka-Quick itself (More, class levels) are translated.
+            name = _(name) if (slice_.get('more') or slice_.get('level')) else str(name)
+            return (name, slice_.get('icon') or 'folder', 'group', items)
     return None
 
 
@@ -425,7 +482,9 @@ class QuickPie(QWidget):
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setAccessibleName('Eduka-Quick')
-        self.stack = []          # earlier slice lists while a group is open
+        self.stack = []          # (slices, title) of the pies behind an open group
+        self.slices = []         # the slices shown now (as in quick.json)
+        self.title = ''          # the name of the open group
         self.items = []          # [(name, icon, kind, payload, QPixmap)]
         self.pops = []           # how far each slice stands out (0 - 1)
         self.active = -1
@@ -441,7 +500,7 @@ class QuickPie(QWidget):
         self.hold_timer = QTimer(self); self.hold_timer.setSingleShot(True); self.hold_timer.setInterval(420)
         self.hold_timer.timeout.connect(self._start_drag)
         self.launch_fx = None
-        self.press = None; self.dragging = False; self.drag_offset = QPoint()
+        self.press = None; self.press_slice = -1; self.dragging = False; self.drag_offset = QPoint()
         self.translucent = preview or (compositor_running() and self.cfg.get('look') != 'solid')
         if self.translucent:
             self.setAttribute(Qt.WA_TranslucentBackground)
@@ -468,14 +527,16 @@ class QuickPie(QWidget):
             self.setMask(QRegion(QRectF(m, m, size - 2 * m, size - 2 * m).toRect(), QRegion.Ellipse))
 
     # -- content
-    def load(self, slices=None):
+    def load(self, slices=None, title=''):
         self.cfg = read_config()
         slices = slices if slices is not None else effective_slices(self.cfg)
+        self.slices = list(slices); self.title = title
         items = []
         for s in slices:
             r = resolve(s)
             if r:
-                pix = get_icon(r[1], 'application-x-executable').pixmap(QSize(96, 96))
+                fallbacks = [f for f in (s.get('icons') or []) if isinstance(f, str)] + ['application-x-executable']
+                pix = get_icon(r[1], fallbacks).pixmap(QSize(96, 96))
                 items.append(r + (pix,))
         self.items = items[:MAX_SLICES]
         self.pops = [0.0] * len(self.items)
@@ -502,7 +563,7 @@ class QuickPie(QWidget):
         else:
             center = cursor
         self.place(center, area)
-        self.closing = False; self.press = None; self.dragging = False; self.launch_fx = None
+        self.closing = False; self.press = None; self.press_slice = -1; self.dragging = False; self.launch_fx = None
         self.progress = 0.0
         self.show(); self.raise_(); self.activateWindow(); self.setFocus()
         self.anim.stop(); self.anim.setEasingCurve(QEasingCurve.OutBack); self.anim.setDuration(230)
@@ -545,9 +606,17 @@ class QuickPie(QWidget):
         dist = math.hypot(dx, dy)
         if not self.items or dist < self.geo.get('r_center', 58) + 4:
             return -1
+        # Outside the ring is not a slice: a click there only closes.
+        if dist > self.geo.get('r_out', 150) + self.geo.get('pop', 9) + 4:
+            return -1
         n = len(self.items)
         a = (math.degrees(math.atan2(dy, dx)) + 90) % 360
         return int((a + 180.0 / n) // (360.0 / n)) % n
+
+    def in_pie(self, point):
+        """On the visible pie: the center or the ring of slices."""
+        c = self.center()
+        return math.hypot(point.x() - c.x(), point.y() - c.y()) <= self.geo.get('r_out', 150) + self.geo.get('pop', 9) + 4
 
     def in_center(self, point):
         c = self.center()
@@ -599,12 +668,17 @@ class QuickPie(QWidget):
         self._pick(e.pos())
 
     def mousePressEvent(self, e):
-        if not self.rect().contains(e.pos()) and not self.preview:
+        if self.closing:
+            return
+        if not self.in_pie(e.pos()) and not self.preview:
+            # A click outside the pie only closes it (1.1.28: before, the
+            # release of that click could start the slice in its direction).
+            self.press = None; self.press_slice = -1
             self.close_pie(); return
         if e.button() == Qt.RightButton:
-            self.back_or_close(); return
+            self.press = None; self.back_or_close(); return
         if e.button() == Qt.LeftButton:
-            self.press = e.pos(); self.hold_timer.start()
+            self.press = e.pos(); self.press_slice = self.slice_at(e.pos()); self.hold_timer.start()
 
     def mouseReleaseEvent(self, e):
         if e.button() != Qt.LeftButton:
@@ -612,21 +686,46 @@ class QuickPie(QWidget):
         self.hold_timer.stop()
         if self.dragging:
             self._end_drag(); self.press = None; self._pick(e.pos()); return
-        self.press = None
+        press, pressed = self.press, self.press_slice
+        self.press = None; self.press_slice = -1
+        if press is None or self.closing:
+            return              # not a click on the pie (e.g. the one that opened it)
         i = self.slice_at(e.pos())
-        if i >= 0:
-            self.activate(i)
-        elif self.in_center(e.pos()):
+        if i >= 0 and i == pressed:
+            self.activate(i)    # pressed and released on the same slice
+        elif i < 0 and pressed < 0 and self.in_center(e.pos()) and self.in_center(press):
             self.back_or_close()
+
+    def _is_hotkey(self, e):
+        """The key that opens Eduka-Quick, pressed again while it is open:
+        it closes (the pie holds the keyboard, so the desktop never sees it)."""
+        try:
+            from PyQt5.QtGui import QKeySequence
+            seq = QKeySequence(str(self.cfg.get('hotkey') or HOTKEYS[0][0]).replace('Control', 'Ctrl'))
+            want = seq[0] if seq.count() else 0
+        except Exception:
+            return False
+        mods = int(e.modifiers()) & int(Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier)
+        return bool(want) and (mods | e.key()) == want
 
     def keyPressEvent(self, e):
         k = e.key(); n = len(self.items)
+        if self.closing:
+            return
+        if self._is_hotkey(e):
+            self.close_pie(); return
+        if e.isAutoRepeat() and k not in (Qt.Key_Right, Qt.Key_Down, Qt.Key_Left, Qt.Key_Up, Qt.Key_Tab, Qt.Key_Backtab):
+            return              # a held key never starts or closes anything
+        # Ctrl, Alt or Super with a key (another shortcut) never starts a program.
+        modified = bool(e.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
         if k in (Qt.Key_Escape, Qt.Key_Backspace):
             self.back_or_close()
         elif k in (Qt.Key_Right, Qt.Key_Down, Qt.Key_Tab) and n:
             self.active = (self.active + 1) % n if self.active >= 0 else 0; self._announce()
         elif k in (Qt.Key_Left, Qt.Key_Up, Qt.Key_Backtab) and n:
             self.active = (self.active - 1) % n if self.active >= 0 else n - 1; self._announce()
+        elif modified:
+            return
         elif k in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space) and self.active >= 0:
             self.activate(self.active)
         elif Qt.Key_1 <= k <= Qt.Key_9 and k - Qt.Key_1 < n:
@@ -641,24 +740,22 @@ class QuickPie(QWidget):
     def back_or_close(self):
         if self.stack:
             center = self.geometry().center()
-            self.load(self.stack.pop()); self.place(center)
+            slices, title = self.stack.pop()
+            self.load(slices, title); self.place(center)
             self.progress = 0.6
             self.anim.stop(); self.anim.setStartValue(0.6); self.anim.setEndValue(1.0); self.anim.start()
         else:
             self.close_pie()
 
     def activate(self, i):
-        if self.preview or not (0 <= i < len(self.items)):
+        if self.preview or self.closing or not (0 <= i < len(self.items)):
             return
         name, _icon, kind, payload, _pix = self.items[i]
         if kind == 'group':
-            current = []
-            for it in self.items:
-                if it[2] == 'app': current.append({'type': 'app', 'ids': [it[3].get('desktop_id')]})
-                elif it[2] == 'action': current.append({'type': 'action', 'action': it[3]})
+            # The whole pie behind it (groups too) comes back with Esc.
             center = self.geometry().center()
-            self.stack.append(current)
-            self.load(payload); self.place(center)
+            self.stack.append((self.slices, self.title))
+            self.load(payload, name); self.place(center)
             self.progress = 0.5
             self.anim.stop(); self.anim.setStartValue(0.5); self.anim.setEndValue(1.0); self.anim.start()
             self._pick(self.mapFromGlobal(QCursor.pos()))
@@ -781,8 +878,10 @@ class QuickPie(QWidget):
             sub = _('Group') if kind == 'group' else (_('Action') if kind == 'action' else _('Program'))
         elif self.dragging:
             name, sub = _('Moving'), _('Let go to place it')
+        elif self.stack:
+            name, sub = _('Back'), self.title or _('Group')
         else:
-            name = _('Back') if self.stack else 'Eduka-Quick'
+            name = 'Eduka-Quick'
             sub = _('Hold and drag to move')
         f = QFont(self.font()); f.setBold(True); f.setPointSizeF(max(8.0, 10.0 * sf)); p.setFont(f)
         p.setPen(ink)

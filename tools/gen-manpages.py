@@ -57,7 +57,7 @@ PAGES = {
          'notifications, windows, workspaces and hot corners, screenshots and screen recording, the display and '
          'graphics cards, sound (devices, tests, clear sound with EasyEffects, quality and fixes), keyboard, mouse, '
          'touchpad, touch screen and pen tablets, user accounts, language, date and time, accessibility (vision, '
-         'hearing, screen reader), Parental Control, privacy, the SDDM and LightDM login screens, fingerprints, '
+         'hearing, screen reader), Parental Control, privacy, the SDDM login screen, fingerprints, '
          'memory, drivers and firmware, and maintenance tasks. It opens on an overview of all settings with a search box; '
          'pages about the same thing share one entry with tabs. Changes to other accounts, Parental Control, the '
          'login screens and fingerprint login ask for an administrator password (pkexec).',
@@ -65,19 +65,20 @@ PAGES = {
         [('--page PAGE', 'Open one page or tab: overview, appearance, fonts, effects, wallpaper, desktopicons, '
           'desktop, quick, panel, clock, notifications, windows, workspaces, capture, display, sound, soundfx, '
           'soundfix, keyboard, shortcuts, mouse, touchpad, touchscreen, users, general, datetime, accessibility, '
-          'hearing, screenreader, parental, privacy, login, lightdm, fingerprint, maintenance or memory.')],
+          'hearing, screenreader, parental, privacy, login, fingerprint, maintenance or memory.')],
         [('~/.config/eduka-desktop/', 'settings of this account'),
          ('/etc/edukasaun-desktop/parental.json', 'Parental Control settings (system-wide)'),
          ('/etc/edukasaun-desktop/hidden-users', 'accounts hidden on the login screens'),
-         ('/etc/edukasaun-desktop/lightdm.json', 'LightDM login screen settings'),
          ('/usr/share/sddm/themes/edukasaun/theme.conf.user', 'SDDM login screen settings')],
         ['eduka-panel', 'eduka-menu', 'eduka-quick', 'eduka-panel-reset', 'eduka-compositor', 'pkexec']),
     'eduka-quick': (
         'Eduka-Quick, the round quick launcher of Eduka-Desktop',
         ['[**--settings**]'],
         ['**eduka-quick** shows Eduka-Quick where the mouse is: a circle of programs, actions and groups. Point in '
-         'a direction and click, or press, drag and release; a group opens a smaller circle. Keys: the arrows, '
-         '1 to 9, Enter; Esc closes or goes back. Running it again while the circle is open closes it.',
+         'a direction and click; a group opens a smaller circle. Only a click on a slice (pressed and released on '
+         'it), Enter or a number starts something: Esc, the key again or a click outside or on the center only '
+         'close it. Keys: the arrows, 1 to 9, Enter; Esc closes or goes back. The Edukasaun slice holds every '
+         'learning program, by class level when there are many.',
          'The circle is drawn by the resident Eduka-Desktop daemon (**eduka-menu --daemon**), so it appears at '
          'once; the command starts the daemon when it does not run. Super+Q opens it (lxqt-globalkeys); the key, '
          'the slices and the options are chosen in Eduka-Settings → Eduka-Quick. The idea comes from Gnome-Pie '
@@ -86,6 +87,21 @@ PAGES = {
         [('~/.config/eduka-desktop/desktop/quick.json', 'on or off, key, options and slices'),
          ('~/.config/lxqt/globalkeyshortcuts.conf', 'the key (entry "Eduka-Quick")')],
         ['eduka-menu', 'eduka-settings', 'lxqt-globalkeysd']),
+    'eduka-uninstall': (
+        'uninstall a program shown in Eduka-Desktop',
+        ['*FILE.desktop* | *DESKTOP-ID*'],
+        ['**eduka-uninstall** removes the program of a menu entry; Eduka-Desktop runs it from the right-click menu '
+         '(Uninstall…). It shows what would be removed and asks first. A Debian package is checked and removed by '
+         '/usr/lib/edukasaun-desktop/eduka-uninstall-apply through **pkexec** (an administrator password is '
+         'needed); packages of the system (Essential, required or important packages, Edukasaun Desktop Suite '
+         'and what it needs, the session, window manager, login screen, Qt, sound, network, drivers, kernel) are '
+         'refused, and when apt would remove one of them nothing is removed. Programs that only a removed '
+         'metapackage (lxqt, task-*) held stay installed. Flatpak and Snap programs are removed with their own '
+         'tools; for a launcher in ~/.local/share/applications only the launcher goes. Files and settings in '
+         'the home folder always stay.'],
+        [],
+        [('/usr/lib/edukasaun-desktop/eduka-uninstall-apply', 'checks (--check, any user) and removes (--remove, root)')],
+        ['eduka-menu', 'apt-get', 'pkexec']),
     'eduka-shortcut': (
         'run an action of the keyboard shortcuts of Eduka-Desktop',
         ['*ACTION*', '**--list**'],

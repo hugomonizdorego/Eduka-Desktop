@@ -56,7 +56,7 @@ case "$1" in
         restore_lxqt_modules
         # Login screen files written by Eduka-Settings and the live session;
         # useless without the theme and the Eduka-Desktop session.
-        rm -f /etc/sddm.conf.d/zz-eduka-live-autologin.conf /etc/lightdm/lightdm.conf.d/90-eduka-live-autologin.conf \
+        rm -f /etc/sddm.conf.d/zz-eduka-live-autologin.conf \
             /usr/share/sddm/themes/edukasaun/theme.conf.user /etc/sddm.conf.d/20-eduka-autologin.conf \
             /etc/sddm.conf.d/zz-edukasaun-theme.conf
         rmdir --ignore-fail-on-non-empty /usr/share/sddm/themes/edukasaun 2>/dev/null || true

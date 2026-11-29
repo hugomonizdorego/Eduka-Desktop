@@ -1,10 +1,8 @@
 [Desktop Entry]
 Type=X-GNOME-Metatheme
 Name=Edukasaun-Dark
-Comment=Edukasaun OS dark theme, based on the Orchis theme (teal, dark) by vinceliuice, GPL-3.0
+Comment=Window borders (Openbox, xfwm4) of the Edukasaun-Dark theme of Edukasaun Desktop Suite
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Edukasaun-Dark
-MetacityTheme=Edukasaun-Dark
 ButtonLayout=:minimize,maximize,close

@@ -2495,7 +2495,7 @@ class ActionCenter(PopupFrame):
                 safe_popen(['nmcli','radio','all','off'])
                 if st.get('bt_on'): safe_popen(['bluetoothctl','power','off'])
         elif key == 'display':
-            self.launch('lxqt-config-monitor'); return
+            self.launch('eduka-settings --page display'); return
         elif key == 'dnd':
             save_panel_state(dnd=not dnd_enabled()); self.set_tile('dnd', dnd_enabled(), True, self.tiles['dnd'].toolTip())
             self.panel.update_notification_badge(); return
@@ -2506,7 +2506,8 @@ class ActionCenter(PopupFrame):
         QTimer.singleShot(700, self.panel.update_status_icons)
 
     def tile_settings(self, key):
-        cmd={'network':'nm-connection-editor','airplane':'nm-connection-editor','bluetooth':'blueman-manager','display':'eduka-settings --page display','settings':'lxqt-config','dnd':'eduka-settings --page notifications'}.get(key)
+        # 1.1.28: every setting opens its page of Eduka-Settings, the one place for settings.
+        cmd={'network':'eduka-settings --page network','airplane':'eduka-settings --page network','bluetooth':'eduka-settings --page bluetooth','display':'eduka-settings --page display','settings':'eduka-settings','dnd':'eduka-settings --page notifications'}.get(key)
         if cmd: self.launch(cmd)
 
     def toggle_mute(self, on):
@@ -3053,7 +3054,7 @@ class NetworkPopup(PopupFrame):
         self.message=QLabel(''); self.message.setObjectName('popHint'); self.message.setWordWrap(True); self.message.hide(); self.v.addWidget(self.message)
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         refresh=link_row('Refresh', 'view-refresh'); refresh.clicked.connect(self.scan); self.v.addWidget(refresh)
-        conns=link_row('Network Connections', 'preferences-system-network'); conns.clicked.connect(lambda: (self.close(), launch_app('nm-connection-editor'))); self.v.addWidget(conns)
+        conns=link_row('Network Settings', 'preferences-system-network'); conns.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page network'))); self.v.addWidget(conns)
         self.worker=None; self.scan()
 
     @staticmethod
@@ -3399,7 +3400,7 @@ class BatteryPopup(PopupFrame):
                 b.clicked.connect(lambda _=False, n=name: self.set_profile(n)); self.v.addWidget(b); self.profile_buttons[name]=b
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         settings=link_row('Power Settings', 'preferences-system-power-management')
-        settings.clicked.connect(lambda: (self.close(), launch_app('lxqt-config-powermanagement'))); self.v.addWidget(settings)
+        settings.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page power'))); self.v.addWidget(settings)
 
     @staticmethod
     def status_text(info):
@@ -3461,8 +3462,7 @@ class BluetoothPopup(PopupFrame):
         self.message=QLabel(''); self.message.setObjectName('popHint'); self.message.setWordWrap(True); self.message.hide(); self.v.addWidget(self.message)
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         self.search=link_row('Search for devices', 'edit-find'); self.search.clicked.connect(lambda: self.refresh(scan=True)); self.v.addWidget(self.search)
-        if shutil.which('blueman-manager'):
-            more=link_row('Bluetooth Settings', 'preferences-system-bluetooth'); more.clicked.connect(lambda: (self.close(), launch_app('blueman-manager'))); self.v.addWidget(more)
+        more=link_row('Bluetooth Settings', 'preferences-system-bluetooth'); more.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page bluetooth'))); self.v.addWidget(more)
         self.refresh()
 
     def note(self, text, error=False):
@@ -3895,15 +3895,16 @@ class EdukaPanel(QWidget):
         self.layout=QBoxLayout(QBoxLayout.LeftToRight, self.bg); self.layout.setContentsMargins(10,3,10,3); self.layout.setSpacing(7)
         self.bg.setContextMenuPolicy(Qt.CustomContextMenu); self.bg.customContextMenuRequested.connect(self.panel_context)
         self.start=QPushButton(); self.start.setObjectName('startButton'); self.start.setAccessibleName('Edukasaun application menu'); self.start.clicked.connect(self.toggle_menu); self.start.setContextMenuPolicy(Qt.CustomContextMenu); self.start.customContextMenuRequested.connect(self.start_context); self.layout.addWidget(self.start)
-        for kind, name, icon, cmd in [('files','File Manager','system-file-manager','pcmanfm-qt'),('terminal','Terminal','utilities-terminal','qterminal')]:
-            b=QPushButton(); b.setToolTip(name); b.setAccessibleName(name); b.setObjectName('launcherButton'); b.setIcon(get_icon(icon)); b.clicked.connect(lambda _,c=cmd: launch_app(c))
+        # 1.1.28: the user's own file manager and terminal (Default Programs).
+        for kind, name, icon, run in [('files','File Manager','system-file-manager',lambda: open_folder()),('terminal','Terminal','utilities-terminal',lambda: open_terminal())]:
+            b=QPushButton(); b.setToolTip(name); b.setAccessibleName(name); b.setObjectName('launcherButton'); b.setIcon(get_icon(icon)); b.clicked.connect(lambda _,r=run: r())
             b.setContextMenuPolicy(Qt.CustomContextMenu)
             b.customContextMenuRequested.connect(lambda pos,k=kind,w=b: self.launcher_context(k,w,pos))
             self.quick_launchers[kind]=b; self.layout.addWidget(b)
         self.task_area=QWidget(); self.task_area.setObjectName('taskArea'); self.task_area.setStyleSheet('QWidget#taskArea{background:transparent;}'); self.task_area.setMinimumWidth(80); self.task_area.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed); self.task_area.setContextMenuPolicy(Qt.CustomContextMenu); self.task_area.customContextMenuRequested.connect(self.panel_context); self.task_layout=QBoxLayout(QBoxLayout.LeftToRight, self.task_area); self.task_layout.setContentsMargins(0,0,0,0); self.task_layout.setSpacing(6); self.task_layout.setAlignment(Qt.AlignLeft | Qt.AlignVCenter); self.layout.addWidget(self.task_area,1)
         self.net=QPushButton(); self.net.setObjectName('trayButton'); self.net.clicked.connect(self.network_popup); self.net.setContextMenuPolicy(Qt.CustomContextMenu); self.net.customContextMenuRequested.connect(self.network_context)
         self.bt=QPushButton(); self.bt.setObjectName('trayButton'); self.bt.clicked.connect(self.bluetooth_popup); self.bt.setContextMenuPolicy(Qt.CustomContextMenu); self.bt.customContextMenuRequested.connect(self.bluetooth_context)
-        self.printer=QPushButton(); self.printer.setObjectName('trayButton'); self.printer.clicked.connect(lambda: launch_app('system-config-printer')); self.printer.setContextMenuPolicy(Qt.CustomContextMenu); self.printer.customContextMenuRequested.connect(self.printer_context)
+        self.printer=QPushButton(); self.printer.setObjectName('trayButton'); self.printer.clicked.connect(lambda: launch_app('eduka-settings --page printers')); self.printer.setContextMenuPolicy(Qt.CustomContextMenu); self.printer.customContextMenuRequested.connect(self.printer_context)
         self.battery=QPushButton(); self.battery.setObjectName('batteryButton'); self.battery.clicked.connect(self.battery_popup); self.battery.setContextMenuPolicy(Qt.CustomContextMenu); self.battery.customContextMenuRequested.connect(self.battery_context)
         self.vol=QPushButton(); self.vol.setObjectName('trayButton'); self.vol.clicked.connect(self.volume_popup); self.vol.setContextMenuPolicy(Qt.CustomContextMenu); self.vol.customContextMenuRequested.connect(self.volume_context)
         self.eus=QPushButton(); self.eus.setObjectName('updateButton'); self.eus.setVisible(False); self.eus.clicked.connect(self.open_eus); self.eus.setContextMenuPolicy(Qt.CustomContextMenu); self.eus.customContextMenuRequested.connect(self.eus_context)
@@ -4622,15 +4623,15 @@ class EdukaPanel(QWidget):
         """Context menu for the permanent File Manager and Terminal launchers."""
         m=self._context_menu_style(RoundedMenu(self))
         if kind == 'files':
-            executable='pcmanfm-qt'
-            m.addAction(get_icon('system-file-manager'), 'Open File Manager', lambda: launch_app(executable))
-            m.addAction(get_icon('user-home'), 'Open Home Folder', lambda: safe_popen([executable, str(Path.home())]))
-            m.addAction(get_icon('user-desktop'), 'Open Desktop Folder', lambda: safe_popen([executable, str(desktop_folder())]))
+            executable=default_file_manager() or 'pcmanfm-qt'
+            m.addAction(get_icon('system-file-manager'), 'Open File Manager', lambda: open_folder())
+            m.addAction(get_icon('user-home'), 'Open Home Folder', lambda: open_folder(Path.home()))
+            m.addAction(get_icon('user-desktop'), 'Open Desktop Folder', lambda: open_folder(desktop_folder()))
         else:
-            executable='qterminal'
-            m.addAction(get_icon('utilities-terminal'), 'Open Terminal', lambda: launch_app(executable))
-            m.addAction(get_icon('window-new'), 'Open New Terminal Window', lambda: launch_app(executable))
-            m.addAction(get_icon('user-home'), 'Open Terminal in Home', lambda: safe_popen([executable, '--workdir', str(Path.home())]))
+            executable=default_terminal() or 'qterminal'
+            m.addAction(get_icon('utilities-terminal'), 'Open Terminal', lambda: open_terminal())
+            m.addAction(get_icon('window-new'), 'Open New Terminal Window', lambda: open_terminal())
+            m.addAction(get_icon('user-home'), 'Open Terminal in Home', lambda: open_terminal(Path.home()))
         app=self._app_for_executable(executable)
         if app:
             m.addSeparator()
@@ -5375,7 +5376,7 @@ class EdukaPanel(QWidget):
     def network_context(self, pos):
         m=RoundedMenu(self)
         m.addAction(get_icon('network-wireless'), 'Show Networks', self.network_popup)
-        m.addAction(get_icon('preferences-system-network'), 'Network Settings', lambda: launch_app('nm-connection-editor'))
+        m.addAction(get_icon('preferences-system-network'), 'Network Settings', lambda: launch_app('eduka-settings --page network'))
         m.addAction(get_icon('view-refresh'), 'Refresh Network Status', self.update_status_icons)
         self._show_context(m, self.net, pos)
 
@@ -5386,10 +5387,9 @@ class EdukaPanel(QWidget):
         m.addAction(get_icon('bluetooth'), 'Bluetooth Devices', self.bluetooth_popup)
         m.addAction(get_icon('system-shutdown' if on else 'bluetooth'), 'Turn Bluetooth Off' if on else 'Turn Bluetooth On', lambda: self.set_bluetooth(not on))
         m.addSeparator()
-        for cmd, icon, label in (('blueman-manager', 'preferences-system-bluetooth', 'Bluetooth Manager'), ('blueman-sendto', 'document-send', 'Send Files to Device…'),
-                                 ('blueman-adapters', 'preferences-system', 'Adapter Settings'), ('blueman-services', 'preferences-system-network', 'Local Services')):
-            if shutil.which(cmd):
-                m.addAction(get_icon(icon, 'bluetooth'), label, lambda c=cmd: launch_app(c))
+        m.addAction(get_icon('preferences-system-bluetooth', 'bluetooth'), 'Bluetooth Settings', lambda: launch_app('eduka-settings --page bluetooth'))
+        if shutil.which('blueman-sendto'):
+            m.addAction(get_icon('document-send', 'bluetooth'), 'Send Files to Device…', lambda: launch_app('blueman-sendto'))
         self._show_context(m, self.bt, pos)
 
     def set_bluetooth(self, on):
@@ -5399,7 +5399,7 @@ class EdukaPanel(QWidget):
 
     def printer_context(self, pos):
         m=RoundedMenu(self)
-        m.addAction(get_icon('printer'), 'Printers', lambda: launch_app('system-config-printer'))
+        m.addAction(get_icon('printer'), 'Printers', lambda: launch_app('eduka-settings --page printers'))
         m.addAction(get_icon('view-refresh'), 'Refresh Printer Status', self.update_status_icons)
         self._show_context(m, self.printer, pos)
 
@@ -5412,12 +5412,12 @@ class EdukaPanel(QWidget):
             act.triggered.connect(lambda _=False, k=key: (save_panel_config({'battery_display': k}), self.current_cfg.update(battery_display=k), self.apply_status(self.last_status or {})))
         m.addSeparator()
         m.addAction(get_icon('battery'), 'Battery Information', self.battery_popup)
-        m.addAction(get_icon('preferences-system-power-management'), 'Power Settings', lambda: launch_app('lxqt-config-powermanagement'))
+        m.addAction(get_icon('preferences-system-power-management'), 'Power Settings', lambda: launch_app('eduka-settings --page power'))
         self._show_context(m, self.battery, pos)
 
     def volume_context(self, pos):
         m=RoundedMenu(self)
-        m.addAction(get_icon('audio-volume-high'), 'Volume Control', lambda: launch_app('pavucontrol-qt'))
+        m.addAction(get_icon('audio-volume-high'), 'Sound Settings', lambda: launch_app('eduka-settings --page sound'))
         m.addAction(get_icon('audio-volume-muted'), 'Mute / Unmute', lambda: (safe_popen(['pactl','set-sink-mute','@DEFAULT_SINK@','toggle']), self.update_status_icons()))
         self._show_context(m, self.vol, pos)
 
@@ -5425,7 +5425,7 @@ class EdukaPanel(QWidget):
         m=RoundedMenu(self)
         m.addAction(get_icon('preferences-system-notifications'), 'Notifications', self.notification_popup)
         clear=m.addAction(get_icon('edit-clear-all','edit-clear'), 'Clear All Notifications', self.notifications.clear); clear.setEnabled(bool(self.notifications.items))
-        m.addAction(get_icon('preferences-system'), 'Notification Settings', lambda: launch_app('lxqt-config-notificationd'))
+        m.addAction(get_icon('preferences-system'), 'Notification Settings', lambda: launch_app('eduka-settings --page notifications'))
         self._show_context(m, self.notif, pos)
 
     def open_eus(self):
@@ -5467,8 +5467,8 @@ class EdukaPanel(QWidget):
 
     def language_context(self, pos):
         m=RoundedMenu(self)
-        m.addAction(get_icon('preferences-desktop-locale'), 'Language Settings', lambda: launch_app('lxqt-config-locale'))
-        m.addAction(get_icon('input-keyboard'), 'Keyboard Settings', lambda: launch_app('lxqt-config-input'))
+        m.addAction(get_icon('preferences-desktop-locale'), 'Language Settings', lambda: launch_app('eduka-settings --page general'))
+        m.addAction(get_icon('input-keyboard'), 'Keyboard Settings', lambda: launch_app('eduka-settings --page keyboard'))
         self._show_context(m, self.lang, pos)
 
     def clock_context(self, pos):
@@ -5480,7 +5480,7 @@ class EdukaPanel(QWidget):
             act=m.addAction(label); act.setCheckable(True); act.setChecked(bool(cfg.get(key, False)))
             act.toggled.connect(lambda on, k=key: (save_panel_config({k: bool(on)}), self.current_cfg.update({k: bool(on)}), self.update_clock()))
         m.addSeparator()
-        m.addAction(get_icon('preferences-system-time'), 'Date and Time Settings', lambda: launch_app('lxqt-admin-time'))
+        m.addAction(get_icon('preferences-system-time'), 'Date and Time Settings', lambda: launch_app('eduka-settings --page datetime'))
         self._show_context(m, self.clock, pos)
 
     def update_status_icons(self):

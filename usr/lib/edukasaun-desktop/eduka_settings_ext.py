@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """Pages of Eduka-Settings added in 0.11 RC2 (users, fonts, date and time,
-LightDM, Eduka-Quick, the settings overview and the pages taken over from a
-full desktop's system settings).
+Eduka-Quick, the settings overview and the pages taken over from a full
+desktop's system settings). 1.1.28: the login screen is SDDM only.
 
 The pages are methods of the mixin ExtPages, which the Settings window of
 /usr/bin/eduka-settings inherits. The small building blocks of the window
@@ -17,8 +17,8 @@ from PyQt5.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QCheckBox, QCo
                              QDateTimeEdit, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontDialog, QFrame, QGridLayout,
                              QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
                              QPushButton, QRadioButton, QSlider, QToolButton, QVBoxLayout, QSizePolicy,
-                             QColorDialog, QTreeWidget, QTreeWidgetItem, QHeaderView)
-from PyQt5.QtCore import Qt, QSize, QTimer, QRectF, QDateTime, QLocale
+                             QColorDialog, QTreeWidget, QTreeWidgetItem, QHeaderView, QLayout)
+from PyQt5.QtCore import Qt, QSize, QTimer, QRectF, QDateTime, QLocale, QRect, QPoint
 from PyQt5.QtGui import QIcon, QPixmap, QPainter, QPainterPath, QColor, QFont, QImage, QImageReader
 
 from eduka_common import (_, get_icon, theme_accent, safe_popen, CACHE_DIR, MULTI_COLORS)
@@ -79,6 +79,63 @@ TOOLS = {
     '@firewall': (['gufw'], False),
     '@software': (['software-properties-qt', 'software-properties-gtk', 'synaptic-pkexec'], False),
 }
+
+
+class FlowLayout(QLayout):
+    """Widgets in rows that wrap (the tiles of All Settings, 1.1.28)."""
+    def __init__(self, parent=None, spacing=8):
+        super().__init__(parent); self._items = []; self._gap = spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item): self._items.append(item)
+    def count(self): return len(self._items)
+    def itemAt(self, i): return self._items[i] if 0 <= i < len(self._items) else None
+    def takeAt(self, i): return self._items.pop(i) if 0 <= i < len(self._items) else None
+    def expandingDirections(self): return Qt.Orientations(0)
+    def hasHeightForWidth(self): return True
+    def heightForWidth(self, width): return self._place(QRect(0, 0, width, 0), True)
+    def sizeHint(self): return self.minimumSize()
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect); self._place(rect, False)
+
+    def minimumSize(self):
+        size = QSize()
+        for item in self._items:
+            if not item.isEmpty():
+                size = size.expandedTo(item.minimumSize())
+        return size
+
+    def _place(self, rect, test):
+        x, y, line = rect.x(), rect.y(), 0
+        for item in self._items:
+            if item.isEmpty():
+                continue                    # hidden tiles take no place
+            hint = item.sizeHint()
+            if x > rect.x() and x + hint.width() > rect.right() + 1:
+                x = rect.x(); y += line + self._gap; line = 0
+            if not test:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + self._gap; line = max(line, hint.height())
+        return y + line - rect.y()
+
+
+class SettingTile(QPushButton):
+    """A tile of All Settings: icon, name and a short description."""
+    def __init__(self, icon, title, desc):
+        super().__init__()
+        self.setObjectName('settingTile'); self.setCursor(Qt.PointingHandCursor); self.setFixedSize(240, 64)
+        self.setAccessibleName(title); self.setAccessibleDescription(desc); self.setToolTip(desc)
+        lay = QHBoxLayout(self); lay.setContentsMargins(12, 8, 10, 8); lay.setSpacing(12)
+        ic = QLabel(); ic.setPixmap(icon.pixmap(30, 30)); ic.setFixedSize(32, 32); ic.setAttribute(Qt.WA_TransparentForMouseEvents)
+        lay.addWidget(ic)
+        col = QVBoxLayout(); col.setSpacing(1)
+        t = QLabel(title); t.setObjectName('tileTitle'); t.setAttribute(Qt.WA_TransparentForMouseEvents)
+        col.addWidget(t)
+        if desc:
+            d = QLabel(desc); d.setObjectName('tileDesc'); d.setWordWrap(True); d.setAttribute(Qt.WA_TransparentForMouseEvents)
+            col.addWidget(d)
+        col.addStretch(1); lay.addLayout(col, 1)
 
 
 def tool_command(key):
@@ -321,27 +378,6 @@ class AddUserDialog(QDialog):
 
 
 # ---------------------------------------------------------------- pages
-LIGHTDM_HELPER = '/usr/lib/edukasaun-desktop/eduka-lightdm-apply'
-LIGHTDM_STATE = Path('/etc/edukasaun-desktop/lightdm.json')
-LIGHTDM_SEAT = Path('/etc/lightdm/lightdm.conf.d/50-eduka-settings.conf')
-LIGHTDM_AUTOLOGIN = Path('/etc/lightdm/lightdm.conf.d/50-eduka-autologin.conf')
-LIGHTDM_GREETERS = (('slick-greeter', 'Slick greeter', 'Big account names over the background, with the logo in the corner.'),
-                    ('lightdm-gtk-greeter', 'GTK greeter', 'A login card in the middle, like the SDDM login screen.'))
-LOGIN_STYLES = (('follow', 'Follow Eduka-Desktop theme'), ('pastel', 'Pastel'), ('light', 'Light'), ('dark', 'Dark'), ('glass', 'Glass'))
-LOGIN_ACCENTS = {'light': '#00a879', 'dark': '#26a69a', 'glass': '#1e9bd7', 'pastel': '#3b87d4'}
-
-
-def current_display_manager():
-    try:
-        path = Path('/etc/X11/default-display-manager').read_text(encoding='utf-8').strip()
-        return os.path.basename(path)
-    except Exception:
-        for name in ('sddm', 'lightdm'):
-            if Path('/etc/systemd/system/display-manager.service').resolve().name == name + '.service':
-                return name
-    return ''
-
-
 def ini_values(path):
     out = {}
     try:
@@ -941,73 +977,70 @@ class ExtPages:
 
     # ------------------------------------------------------------ overview
     def page_overview(self):
-        from PyQt5.QtWidgets import QListView
-        p = UI.Page('All Settings', 'Every setting of Edukasaun Desktop in one place. Type to search, or choose a tile.')
+        """All Settings (1.1.28): one card per group of the side bar, a tile with
+        a short description for every page, and the search over all of them."""
+        p = UI.Page('All Settings', 'Every setting of Edukasaun Desktop Suite in one place. Type to search, or choose a tile.')
         self.ov_search = QLineEdit(); self.ov_search.setPlaceholderText(_('Search settings')); self.ov_search.setClearButtonEnabled(True)
-        self.ov_search.setAccessibleName(_('Search settings')); self.ov_search.setMinimumHeight(36)
+        self.ov_search.setAccessibleName(_('Search settings')); self.ov_search.setMinimumHeight(36); self.ov_search.setObjectName('ovSearch')
+        self.ov_search.addAction(get_icon('edit-find', 'system-search'), QLineEdit.LeadingPosition)
         self.ov_search.textChanged.connect(self.filter_overview)
         p.v.addWidget(self.ov_search)
-        self.ov_sections = []
+        index = {}
         for title, entries in SETTINGS_SECTIONS:
-            items = []
-            for key, name, icon, words in entries:
+            for key, name, icon, words, *desc in entries:
+                index[key] = (name, icon, words, desc[0] if desc else '', title)
+        titles = {'PERSONALIZE': 'Personalize', 'EDUKA DESKTOP': 'Eduka Desktop', 'NETWORK & DEVICES': 'Network & Devices',
+                  'SYSTEM': 'System'}
+        self.ov_sections = []
+        groups = [(titles.get(g, g.title()), [(k, n, i) for _nk, _nn, _ni, subs in e for k, n, i, _b in subs])
+                  for g, e in getattr(self, 'nav_groups', []) if g]
+        tools = [(k, index[k][0], index[k][1]) for t, es in SETTINGS_SECTIONS if t == 'Advanced tools'
+                 for k, *_r in es if tool_command(k)]
+        if tools:
+            groups.append(('Advanced tools', tools))
+        for gi, (title, items) in enumerate(groups):
+            card = p.v if gi == 0 else p.new_card()
+            head = QLabel(_(title)); head.setObjectName('overviewGroup'); card.addWidget(head)
+            box = QWidget(); box.setObjectName('tileBox'); flow = FlowLayout(box, 10)
+            tiles = []
+            for key, name, icon in items:
+                _n, icon2, words, desc, _t = index.get(key, (name, icon, '', '', title))
+                if key == 'quick':
+                    ic = quick_icon(32)
+                elif hasattr(self, 'sub_icon') and not key.startswith('@'):
+                    ic = self.sub_icon(key, icon or icon2)
+                else:
+                    ic = get_icon(icon or icon2, 'preferences-system')
                 if key.startswith('@'):
-                    if not tool_command(key): continue
-                elif key not in self.page_nav and key not in ('overview',):
-                    # pages are made after the overview: check by name later
-                    pass
-                items.append((key, name, icon, words))
-            if not items: continue
-            head = QLabel(_(title)); head.setObjectName('cardTitle')
-            lst = QListWidget(); lst.setObjectName('overviewList'); lst.setViewMode(QListView.ListMode); lst.setFlow(QListView.LeftToRight)
-            lst.setWrapping(True); lst.setResizeMode(QListView.Adjust); lst.setGridSize(QSize(196, 46)); lst.setIconSize(QSize(28, 28))
-            lst.setUniformItemSizes(True); lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); lst.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            lst.setFrameShape(QFrame.NoFrame); lst.setAccessibleName(_(title)); lst.setMouseTracking(True)
-            lst.setSelectionMode(QAbstractItemView.SingleSelection); lst.setCursor(Qt.PointingHandCursor)
-            for key, name, icon, words in items:
-                ic = quick_icon(28) if key == 'quick' else (self.sub_icon(key, icon) if hasattr(self, 'sub_icon') else get_icon(icon))
-                if not icon and key != 'quick': ic = get_icon('preferences-system')
-                it = QListWidgetItem(ic, _(name)); it.setData(Qt.UserRole, key)
-                it.setData(Qt.UserRole + 1, ' '.join([name, _(name), words, _(title), title]).casefold())
-                tool = tool_command(key) if key.startswith('@') else ''
-                it.setToolTip(_('Opens {tool}').replace('{tool}', tool) if tool else _(name))
-                it.setSizeHint(QSize(190, 42)); lst.addItem(it)
-            lst.itemActivated.connect(self.open_overview_item); lst.itemClicked.connect(self.open_overview_item)
-            p.v.addWidget(head); p.v.addWidget(lst)
-            self.ov_sections.append((head, lst))
-        p.v.addWidget(UI.hint_label('Tiles with a tool of LXQt or Debian open that tool; it is shown only when it is installed.'))
-        self._ov_timer = QTimer(self); self._ov_timer.setSingleShot(True); self._ov_timer.setInterval(0)
-        self._ov_timer.timeout.connect(self.size_overview)
-        p.installEventFilter(self); self._ov_page = p
-        QTimer.singleShot(0, self.size_overview)
+                    desc = desc + ' (' + str(tool_command(key)) + ')'
+                tile = SettingTile(ic, _(name), _(desc) if desc else '')
+                tile.clicked.connect(lambda _c=False, k=key: self.open_overview_key(k))
+                tile.words = ' '.join([name, _(name), words, desc, _(desc) if desc else '', title, _(title)]).casefold()
+                flow.addWidget(tile); tiles.append(tile)
+            card.addWidget(box)
+            self.ov_sections.append((head, box, tiles, card))
+        self.ov_empty = UI.hint_label('No setting was found. Try another word.'); self.ov_empty.hide(); p.v.addWidget(self.ov_empty)
         return p.finish()
-
-    def eventFilter(self, obj, event):
-        from PyQt5.QtCore import QEvent
-        if obj is getattr(self, '_ov_page', None) and event.type() in (QEvent.Resize, QEvent.Show):
-            self._ov_timer.start()
-        return super().eventFilter(obj, event)
-
-    def size_overview(self):
-        """Each section is as tall as its rows of tiles (no inner scrolling)."""
-        import math
-        for head, lst in getattr(self, 'ov_sections', []):
-            shown = sum(1 for i in range(lst.count()) if not lst.item(i).isHidden())
-            cols = max(1, (lst.viewport().width() or lst.width()) // lst.gridSize().width())
-            rows = math.ceil(shown / cols) if shown else 0
-            lst.setFixedHeight(rows * lst.gridSize().height() + (6 if rows else 0))
-            head.setVisible(shown > 0); lst.setVisible(shown > 0)
 
     def filter_overview(self, text):
         q = text.strip().casefold()
-        for _head, lst in self.ov_sections:
-            for i in range(lst.count()):
-                it = lst.item(i)
-                it.setHidden(bool(q) and not all(w in it.data(Qt.UserRole + 1) for w in q.split()))
-        self.size_overview()
+        words = [w for w in re.split(r'\s+', q) if w]
+        found = 0
+        for head, box, tiles, _card in self.ov_sections:
+            shown = 0
+            for tile in tiles:
+                ok = all(w in tile.words for w in words)
+                tile.setVisible(ok); shown += ok
+            head.setVisible(shown > 0); box.setVisible(shown > 0)
+            parent = box.parentWidget()
+            if parent is not None and parent.objectName() == 'card':
+                parent.setVisible(shown > 0)
+            found += shown
+        self.ov_empty.setVisible(bool(words) and not found)
+        if hasattr(self, 'nav_search') and self.nav_search.text() != text:
+            self.nav_search.blockSignals(True); self.nav_search.setText(text); self.nav_search.blockSignals(False)
 
-    def open_overview_item(self, item):
-        key = item.data(Qt.UserRole)
+    def open_overview_key(self, key):
         if key.startswith('@'):
             cmd = tool_command(key)
             if cmd and safe_popen([cmd]):
@@ -2022,318 +2055,6 @@ class ExtPages:
         else:
             self.show_status(_('The voice could not be saved.'), error=True)
 
-    # ------------------------------------------------------------ LightDM
-    def page_lightdm(self):
-        p = UI.Page('LightDM', 'SDDM is the login screen of Edukasaun OS. LightDM with slick-greeter or '
-                               'lightdm-gtk-greeter is an optional third-party login screen: install it first, then '
-                               'it can be chosen here. Both greeters get the Edukasaun look of the SDDM login screen.')
-        self.ldm_state = UI.hint_label(''); p.v.addWidget(self.ldm_state)
-        dm_row = QHBoxLayout(); dm_row.setSpacing(8)
-        self.ldm_use_lightdm = QPushButton(get_icon('system-reboot', 'view-refresh'), ' ' + _('Use LightDM at the next start'))
-        self.ldm_use_sddm = QPushButton(get_icon('system-reboot', 'view-refresh'), ' ' + _('Use SDDM at the next start'))
-        self.ldm_use_lightdm.clicked.connect(lambda: self.switch_display_manager('lightdm'))
-        self.ldm_use_sddm.clicked.connect(lambda: self.switch_display_manager('sddm'))
-        dm_row.addWidget(self.ldm_use_lightdm); dm_row.addWidget(self.ldm_use_sddm); dm_row.addStretch(1)
-        p.v.addLayout(dm_row)
-
-        # 0.11 RC3: the greeters are third-party programs (Debian packages),
-        # not part of Edukasaun OS: each one can be chosen once it is installed.
-        g = p.new_card('Third-party greeters (optional)')
-        self.ldm_greeter_buttons = {}; self.ldm_greeter_status = {}; self.ldm_greeter_install = {}
-        for key, name, hint in LIGHTDM_GREETERS:
-            row = QHBoxLayout(); row.setSpacing(8)
-            r = QRadioButton(f'{_(name)} ({key})'); r.setAccessibleDescription(_(hint))
-            state = QLabel(''); state.setObjectName('stateChip')
-            inst = QPushButton(get_icon('system-software-install', 'list-add'), ' ' + _('Install…'))
-            inst.setToolTip(_('Opens a terminal that installs LightDM and this greeter (asks for your password)'))
-            inst.clicked.connect(lambda _c=False, k=key: self.install_lightdm_greeter(k))
-            row.addWidget(r); row.addWidget(state); row.addStretch(1); row.addWidget(inst)
-            g.addLayout(row); g.addWidget(UI.hint_label(hint))
-            self.ldm_greeter_buttons[key] = r; self.ldm_greeter_status[key] = state; self.ldm_greeter_install[key] = inst
-        g.addWidget(UI.hint_label('While LightDM is installed, its own question "Default display manager" may come up '
-                                  'in the terminal: choose sddm to keep the Edukasaun login screen for now.'))
-
-        c = p.new_card('Look')
-        f = UI.form()
-        self.ldm_style = QComboBox(); self.ldm_style.setAccessibleName('Style')
-        for key, label in LOGIN_STYLES: self.ldm_style.addItem(_(label), key)
-        f.addRow('Style', self.ldm_style)
-        self.ldm_accent_value = '#3b87d4'
-        self.ldm_accent = QPushButton(''); self.ldm_accent.setObjectName('swatch'); self.ldm_accent.setAccessibleName('Accent color')
-        self.ldm_accent.setToolTip(_('Accent color of the login button')); self.ldm_accent.clicked.connect(self.pick_lightdm_accent)
-        arow = QHBoxLayout(); arow.addWidget(self.ldm_accent); arow.addStretch(1); f.addRow('Accent color', arow)
-        self.ldm_clock = QCheckBox('Show the clock'); self.ldm_host = QCheckBox('Show the computer name')
-        self.ldm_clock_format = QComboBox(); self.ldm_clock_format.addItem(_('24 hours (14:30)'), '24h'); self.ldm_clock_format.addItem(_('12 hours (2:30 PM)'), '12h')
-        crow = QHBoxLayout(); crow.addWidget(self.ldm_clock); crow.addWidget(self.ldm_clock_format); crow.addStretch(1)
-        cbox = QVBoxLayout(); cbox.setSpacing(6); cbox.addLayout(crow); cbox.addWidget(self.ldm_host)
-        f.addRow('Clock', cbox)
-        self.ldm_bg_thumb = QLabel(); self.ldm_bg_thumb.setObjectName('thumb'); self.ldm_bg_thumb.setFixedSize(160, 90); self.ldm_bg_thumb.setAlignment(Qt.AlignCenter)
-        bgb = QVBoxLayout(); bgb.setSpacing(6)
-        for text, handler in (('Choose picture…', self.choose_lightdm_background), ('Same as the SDDM login screen', lambda: self.set_lightdm_background('sddm')),
-                              ('Style gradient', lambda: self.set_lightdm_background('reset'))):
-            b = QPushButton(_(text)); b.clicked.connect(handler); bgb.addWidget(b)
-        brow = QHBoxLayout(); brow.addWidget(self.ldm_bg_thumb); brow.addLayout(bgb); brow.addStretch(1)
-        f.addRow('Background', brow)
-        self.ldm_logo_thumb = QLabel(); self.ldm_logo_thumb.setObjectName('thumb'); self.ldm_logo_thumb.setFixedSize(72, 72); self.ldm_logo_thumb.setAlignment(Qt.AlignCenter)
-        lgb = QVBoxLayout(); lgb.setSpacing(6)
-        for text, handler in (('Choose logo…', self.choose_lightdm_logo), ('Same as the SDDM login screen', lambda: self.set_lightdm_logo('sddm')),
-                              ('Edukasaun logo', lambda: self.set_lightdm_logo('reset'))):
-            b = QPushButton(_(text)); b.clicked.connect(handler); lgb.addWidget(b)
-        lrow = QHBoxLayout(); lrow.addWidget(self.ldm_logo_thumb); lrow.addLayout(lgb); lrow.addStretch(1)
-        f.addRow('Logo', lrow)
-        c.addLayout(f)
-        same = QPushButton(get_icon('edit-copy'), ' ' + _('Same look as SDDM')); same.clicked.connect(self.copy_sddm_look)
-        same.setToolTip(_('Copy the style, accent, clock, background and logo of the SDDM login screen'))
-        srow = QHBoxLayout(); srow.addStretch(1); srow.addWidget(same); c.addLayout(srow)
-
-        s = p.new_card('Sign-in')
-        fs = UI.form()
-        self.ldm_hide = QCheckBox('Hide the list of accounts (everyone types their name)')
-        self.ldm_manual = QCheckBox('Allow typing a name that is not in the list')
-        self.ldm_guest = QCheckBox('Guest account (a fresh account that is emptied after logging out)')
-        box = QVBoxLayout(); box.setSpacing(6)
-        for w in (self.ldm_hide, self.ldm_manual, self.ldm_guest): box.addWidget(w)
-        fs.addRow('Accounts', box)
-        self.ldm_autologin = QCheckBox('Log in automatically as'); self.ldm_autologin_user = QComboBox()
-        self.ldm_autologin_user.setMinimumWidth(150)
-        auto = QHBoxLayout(); auto.addWidget(self.ldm_autologin); auto.addWidget(self.ldm_autologin_user); auto.addStretch(1)
-        fs.addRow('Automatic login', auto)
-        fs.addRow('', UI.hint_label('Accounts hidden in Users are not listed by LightDM either. Automatic login '
-                                    'always asks for an administrator password.'))
-        s.addLayout(fs)
-        actions = QHBoxLayout(); actions.addStretch(1)
-        self.ldm_save = QPushButton(get_icon('document-save'), ' ' + _('Save LightDM settings')); self.ldm_save.setObjectName('primary')
-        self.ldm_save.clicked.connect(self.save_lightdm)
-        actions.addWidget(self.ldm_save); s.addLayout(actions)
-        self.ldm_style.currentIndexChanged.connect(lambda *_a: self.ldm_accent.setEnabled(self.ldm_style.currentData() != 'follow'))
-        self.ldm_clock.toggled.connect(self.ldm_clock_format.setEnabled)
-        self.ldm_autologin.toggled.connect(self.ldm_autologin_user.setEnabled)
-        self._ldm_background = ''; self._ldm_logo = ''; self._ldm_logo_small = ''
-        self.load_lightdm()
-        return p.finish()
-
-    def lightdm_installed(self):
-        return os.path.exists('/usr/sbin/lightdm')
-
-    def install_lightdm_greeter(self, key):
-        """Install LightDM and a greeter in a terminal window (apt asks for
-        the password there; nothing is installed behind the user's back).
-        The page is read again when the terminal closes."""
-        if key not in {k for k, _n, _h in LIGHTDM_GREETERS}:
-            return
-        from eduka_common import terminal_command
-        if not shutil.which('apt-get'):
-            self.show_status(_('This computer has no apt-get: install lightdm and {name} with its package manager.').replace('{name}', key), error=True)
-            return
-        script = ('echo "Installing LightDM and %s (third-party login screen)..."; echo; '
-                  'sudo apt-get install lightdm %s; echo; '
-                  'printf "Press Enter to close this window. "; read _answer' % (key, key))
-        try:
-            proc = subprocess.Popen(terminal_command(['sh', '-c', script]), stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL, start_new_session=True)
-        except Exception as e:
-            self.show_status(_('Could not open a terminal: ') + str(e), error=True); return
-        self.show_status(_('Installing {name} in the terminal…').replace('{name}', key))
-        timer = QTimer(self); timer.setInterval(1500)
-        def check():
-            if proc.poll() is None:
-                return
-            timer.stop(); timer.deleteLater()
-            self.load_lightdm()
-            ok = os.path.exists(f'/usr/share/xgreeters/{key}.desktop') and self.lightdm_installed()
-            self.show_status(_('{name} is installed and can be chosen.').replace('{name}', key) if ok
-                             else _('{name} was not installed.').replace('{name}', key), error=not ok)
-        timer.timeout.connect(check); timer.start()
-
-    def load_lightdm(self):
-        state = {}
-        try:
-            state = json.loads(LIGHTDM_STATE.read_text(encoding='utf-8'))
-        except Exception:
-            pass
-        seat = ini_values(LIGHTDM_SEAT)
-        installed = self.lightdm_installed()
-        greeters = [k for k, _n, _h in LIGHTDM_GREETERS if os.path.exists(f'/usr/share/xgreeters/{k}.desktop')]
-        dm = current_display_manager()
-        names = {'sddm': 'SDDM', 'lightdm': 'LightDM'}
-        lines = [_('Display manager: {dm}.').replace('{dm}', names.get(dm, dm or _('unknown')))]
-        if not installed:
-            lines.append(_('LightDM is not installed: press Install… next to a greeter below.'))
-        elif not greeters:
-            lines.append(_('No greeter for LightDM is installed: press Install… next to one below.'))
-        else:
-            lines.append(_('Installed greeters: {list}.').replace('{list}', ', '.join(greeters)))
-        self.ldm_state.setText(' '.join(lines))
-        self.ldm_use_lightdm.setVisible(installed and bool(greeters) and dm != 'lightdm')
-        self.ldm_use_sddm.setVisible(dm == 'lightdm' and os.path.exists('/usr/bin/sddm'))
-        chosen = seat.get('greeter-session') or state.get('greeter') or (greeters[0] if greeters else '')
-        for key, r in self.ldm_greeter_buttons.items():
-            ready = installed and key in greeters
-            r.setEnabled(ready); r.setChecked(ready and key == chosen)
-            chip = self.ldm_greeter_status.get(key)
-            if chip is not None:
-                chip.setText(_('Installed') if ready else _('Not installed'))
-                chip.setProperty('ok', ready); chip.style().unpolish(chip); chip.style().polish(chip)
-            if key in self.ldm_greeter_install:
-                self.ldm_greeter_install[key].setVisible(not ready)
-        follow = state.get('follow', True)
-        style = 'follow' if follow else state.get('style', 'pastel')
-        self.ldm_style.setCurrentIndex(max(0, self.ldm_style.findData(style)))
-        self.ldm_accent.setEnabled(style != 'follow')
-        self.set_lightdm_accent(state.get('accent', LOGIN_ACCENTS.get(state.get('style', 'pastel'), '#3b87d4')))
-        self.ldm_clock.setChecked(bool(state.get('show_clock', True)))
-        self.ldm_clock_format.setCurrentIndex(max(0, self.ldm_clock_format.findData(state.get('clock_format', '24h'))))
-        self.ldm_clock_format.setEnabled(self.ldm_clock.isChecked())
-        self.ldm_host.setChecked(bool(state.get('show_hostname', True)))
-        self.ldm_hide.setChecked(seat.get('greeter-hide-users', 'false') == 'true')
-        self.ldm_manual.setChecked(seat.get('greeter-show-manual-login', 'true') == 'true')
-        guest_ok = os.path.exists('/usr/sbin/guest-account')
-        self.ldm_guest.setEnabled(guest_ok); self.ldm_guest.setChecked(guest_ok and seat.get('allow-guest', 'false') == 'true')
-        self.ldm_guest.setToolTip('' if guest_ok else _('LightDM of this system has no guest account support.'))
-        users = self.human_users() if hasattr(self, 'human_users') else []
-        self.ldm_autologin_user.clear(); self.ldm_autologin_user.addItems(users)
-        auto = ini_values(LIGHTDM_AUTOLOGIN).get('autologin-user', '')
-        self._ldm_auto_now = auto
-        self.ldm_autologin.setChecked(bool(auto)); self.ldm_autologin_user.setEnabled(bool(auto))
-        if auto: self.ldm_autologin_user.setCurrentText(auto)
-        self._ldm_bg_kind = state.get('background', 'style'); self._ldm_logo_kind = state.get('logo', 'default')
-        self.update_lightdm_thumbs()
-        for w in (self.ldm_style, self.ldm_accent, self.ldm_clock, self.ldm_hide, self.ldm_manual, self.ldm_autologin, self.ldm_save):
-            w.setEnabled(installed and w.isEnabled())
-        self.ldm_save.setEnabled(installed and bool(greeters))
-
-    def lightdm_style(self):
-        style = self.ldm_style.currentData()
-        if style == 'follow':
-            from eduka_common import read_desktop_config, normalize_theme_style, THEME_DARK, THEME_TRANSPARENT, THEME_LIQUID, THEME_PASTEL
-            theme = normalize_theme_style(read_desktop_config().get('theme_style'))
-            style = {THEME_DARK: 'dark', THEME_TRANSPARENT: 'dark', THEME_LIQUID: 'glass', THEME_PASTEL: 'pastel'}.get(theme, 'light')
-            return style, LOGIN_ACCENTS[style]
-        return style, self.ldm_accent_value
-
-    def update_lightdm_thumbs(self):
-        style, _accent = self.lightdm_style()
-        bg = self._ldm_background
-        if not bg or bg in ('reset', 'sddm'):
-            kind = {'reset': 'style', 'sddm': 'sddm'}.get(bg, self._ldm_bg_kind)
-            bg = {'own': '/usr/share/Edukasaun/LightDM/Default.png', 'sddm': '/usr/share/Edukasaun/SDDM/Default.png'}.get(kind, '')
-            if not os.path.exists(bg):
-                bg = f'/usr/share/edukasaun-desktop/login/{style}.png'
-        pix = QPixmap(bg)
-        self.ldm_bg_thumb.setPixmap(pix.scaled(160, 90, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation) if not pix.isNull() else QPixmap())
-        logo = self._ldm_logo
-        if not logo or logo in ('reset', 'sddm'):
-            kind = {'reset': 'default', 'sddm': 'sddm'}.get(logo, self._ldm_logo_kind)
-            logo = {'own': '/usr/share/Edukasaun/LightDM/Logo.png', 'sddm': '/usr/share/Edukasaun/SDDM/Logo.png'}.get(kind, '')
-            if not os.path.exists(logo):
-                logo = next((p for p in ('/usr/share/Edukasaun/Logo/Edukasaun Logo.png', '/usr/share/sddm/themes/edukasaun/logo.png') if os.path.exists(p)), '')
-        pix = QPixmap(logo)
-        self.ldm_logo_thumb.setPixmap(pix.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation) if not pix.isNull() else QPixmap())
-
-    def pick_lightdm_accent(self):
-        color = QColorDialog.getColor(QColor(self.ldm_accent_value), self, _('Accent color'))
-        if color.isValid(): self.set_lightdm_accent(color.name())
-
-    def set_lightdm_accent(self, value):
-        self.ldm_accent_value = value
-        self.ldm_accent.setStyleSheet(f'QPushButton#swatch{{background:{value};border:2px solid rgba(255,255,255,200);}}')
-
-    def choose_lightdm_background(self):
-        path, _f = QFileDialog.getOpenFileName(self, _('Login background'), str(Path.home()/'Pictures'), _('Pictures (*.png *.jpg *.jpeg *.webp *.bmp)'))
-        if path: self.set_lightdm_background(path)
-
-    def set_lightdm_background(self, value):
-        self._ldm_background = value; self.update_lightdm_thumbs()
-
-    def choose_lightdm_logo(self):
-        path, _f = QFileDialog.getOpenFileName(self, _('Login logo'), str(Path.home()/'Pictures'), _('Pictures (*.png *.jpg *.jpeg *.webp *.bmp)'))
-        if path: self.set_lightdm_logo(path)
-
-    def set_lightdm_logo(self, value):
-        """A chosen logo also gets a small copy for slick-greeter, made here
-        (as the user), so the root helper never decodes a picture."""
-        self._ldm_logo = value; self._ldm_logo_small = ''
-        source = value if value not in ('reset', 'sddm') else ('/usr/share/Edukasaun/SDDM/Logo.png' if value == 'sddm' else '')
-        if value == 'sddm' and not os.path.exists(source):
-            source = next((p for p in ('/usr/share/Edukasaun/Logo/Edukasaun Logo.png', '/usr/share/sddm/themes/edukasaun/logo.png') if os.path.exists(p)), '')
-        if source:
-            img = QImage(source)
-            if not img.isNull():
-                out = CACHE_DIR/'ui'/'lightdm-logo-small.png'; out.parent.mkdir(parents=True, exist_ok=True)
-                img.scaledToHeight(min(112, img.height()), Qt.SmoothTransformation).save(str(out), 'PNG')
-                os.chmod(out, 0o600); self._ldm_logo_small = str(out)
-        self.update_lightdm_thumbs()
-
-    def copy_sddm_look(self):
-        """The same look as the SDDM login screen: style, accent, clock,
-        background and logo."""
-        cfg = {}
-        for name in ('theme.conf', 'theme.conf.user'):
-            cfg.update(ini_values(f'/usr/share/sddm/themes/edukasaun/{name}'))
-        try:
-            from eduka_common import read_menu_config
-            follow = bool(read_menu_config().get('sddm_follow', True))
-        except Exception:
-            follow = False
-        style = 'follow' if follow else cfg.get('style', 'pastel')
-        self.ldm_style.setCurrentIndex(max(0, self.ldm_style.findData(style)))
-        if re.fullmatch(r'#[0-9a-fA-F]{6}', cfg.get('accent', '')): self.set_lightdm_accent(cfg['accent'])
-        self.ldm_clock.setChecked(cfg.get('showClock', 'true').lower() != 'false')
-        self.set_lightdm_background('sddm'); self.set_lightdm_logo('sddm')
-        self.show_status(_('The look of the SDDM login screen is ready; press Save LightDM settings.'))
-
-    def run_lightdm_helper(self, mode, request):
-        try:
-            out = subprocess.run(['pkexec', LIGHTDM_HELPER, mode], input=json.dumps(request), capture_output=True, text=True, timeout=180)
-        except Exception as exc:
-            return False, str(exc)
-        if out.returncode == 0:
-            return True, ''
-        if out.returncode in (126, 127):
-            return False, _('the administrator password was not given')
-        reason = (out.stderr or out.stdout).strip().splitlines()
-        return False, reason[-1] if reason else _('unknown error')
-
-    def save_lightdm(self):
-        if not shutil.which('pkexec') or not os.path.exists(LIGHTDM_HELPER):
-            self.show_status(_('LightDM can only be changed on Edukasaun OS (pkexec missing).'), error=True); return
-        style, accent = self.lightdm_style()
-        look = {'style': style, 'accent': accent, 'show_clock': self.ldm_clock.isChecked(),
-                'clock_format': self.ldm_clock_format.currentData(), 'show_hostname': self.ldm_host.isChecked(),
-                'background': self._ldm_background, 'logo': self._ldm_logo, 'logo_small': self._ldm_logo_small,
-                'follow': self.ldm_style.currentData() == 'follow'}
-        greeter = next((k for k, r in self.ldm_greeter_buttons.items() if r.isChecked() and r.isEnabled()), '')
-        seat = {'greeter': greeter, 'hide_users': self.ldm_hide.isChecked(), 'manual_login': self.ldm_manual.isChecked(),
-                'guest': self.ldm_guest.isChecked()}
-        auto = self.ldm_autologin_user.currentText() if self.ldm_autologin.isChecked() else ''
-        self.ldm_save.setEnabled(False)
-        def work():
-            ok, why = self.run_lightdm_helper('--look', look)
-            if not ok: return False, _('Look not saved: ') + why
-            ok, why = self.run_lightdm_helper('--seat', seat)
-            if not ok: return False, _('Sign-in options not saved: ') + why
-            if auto != self._ldm_auto_now:
-                ok, why = self.run_lightdm_helper('--autologin', {'autologin_user': auto})
-                if not ok: return False, _('Automatic login not changed: ') + why
-            return True, _('LightDM login screen saved; it is used at the next login.')
-        def done(result, error):
-            ok, text = result if result and not error else (False, str(error))
-            self.ldm_save.setEnabled(True)
-            self._ldm_background = ''; self._ldm_logo = ''; self._ldm_logo_small = ''
-            self.load_lightdm(); self.show_status(text, error=not ok)
-        run_in_background(self, work, done)
-
-    def switch_display_manager(self, dm):
-        name = {'sddm': 'SDDM', 'lightdm': 'LightDM'}[dm]
-        if QMessageBox.question(self, _('Display manager'), _('Use {dm} for the login screen from the next start of the computer?').replace('{dm}', name),
-                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
-            return
-        def done(result, error):
-            ok, why = result if result and not error else (False, str(error))
-            self.load_lightdm()
-            self.show_status(_('{dm} is used from the next start.').replace('{dm}', name) if ok else _('Not changed: ') + why, error=not ok)
-        run_in_background(self, lambda: self.run_lightdm_helper('--display-manager', {'display_manager': dm}), done)
-
     # ------------------------------------------------------------ fonts
     def page_fonts(self):
         import eduka_fonts as ef
@@ -2524,7 +2245,7 @@ class ExtPages:
         p.v.addLayout(body)
         p.v.addWidget(UI.hint_label('Changing another account asks for an administrator password. Your own picture, '
                                     'name and password can be changed without one. Pictures are used by the login '
-                                    'screen (SDDM and LightDM) and by Eduka-Desktop.'))
+                                    'screen (SDDM) and by Eduka-Desktop.'))
         self.users_list.currentRowChanged.connect(self.show_user)
         self._users = []
         QTimer.singleShot(0, self.reload_users)

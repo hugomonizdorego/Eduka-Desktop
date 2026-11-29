@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 import os, sys, json, glob, configparser, subprocess, shlex, time, re, shutil, fcntl
+import copy as _copy
 from pathlib import Path
 from PyQt5.QtGui import QIcon, QPainterPath, QRegion
 from PyQt5.QtCore import QSize, Qt, QObject, QEvent, QRectF
@@ -23,11 +24,11 @@ def exit_now(code=0):
         pass
     os._exit(int(code or 0) if isinstance(code, int) else 0)
 
-VERSION = "0.11 Pre-Stable"
-# Debian package version: the Pre-Stable release of 0.11 is package
-# 0.11.0~rc4 ("~" sorts before the final 0.11.0 and after 0.11.0~rc3; a
-# "~prestable" suffix would sort before ~rc3).
-DEB_VERSION = "0.11.0~rc4"
+# Edukasaun Desktop Suite 1.1.28: the version number alone, without words
+# like alpha, RC or stable. The package version is the same (it sorts after
+# 0.11.0~rc4, the last test release).
+VERSION = "1.1.28"
+DEB_VERSION = "1.1.28"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"
@@ -1058,16 +1059,19 @@ def repair_qt_palette():
     return True
 DESKTOP_DARK_THEME = 'Edukasaun-Dark'
 # Eduka theme -> (GTK theme, prefer dark, Qt palette, window border theme)
+# 1.1.28: the Eduka themes are Qt/LXQt themes. Qt and LXQt programs get the
+# Eduka colors (LXQt palette, Fusion) and the window borders; no GTK theme is
+# installed any more, GTK programs use the Adwaita that comes with GTK, light
+# or dark with the theme (no GTK theme of an older version is left to break).
+GTK_FALLBACK = 'Adwaita'
 SYSTEM_THEMES = {
-    # 0.9.25: every Eduka theme brings its own GTK theme, Qt colors and
-    # window borders, so no window or dialog keeps an old look.
-    THEME_PASTEL: ('Eduka-Pastel', False, PASTEL_PALETTE, 'Eduka-Pastel'),
-    THEME_DEFAULT: ('Eduka-Default', False, LIGHT_PALETTE, 'Eduka-Default'),
-    THEME_LIQUID: ('Eduka-Liquid', False, LIQUID_PALETTE, 'Eduka-Liquid'),
-    THEME_DARK: ('Edukasaun-Dark', True, DARK_PALETTE, 'Edukasaun-Dark'),
-    THEME_TRANSPARENT: ('Edukasaun-Dark', True, TRANS_PALETTE, 'Eduka-Transparan'),
-    THEME_LOW: ('Eduka-Low', False, LOW_PALETTE, 'Eduka-Low'),
-    THEME_MULTI: ('Eduka-MultiColor', False, MULTI_PALETTE, 'Eduka-MultiColor'),
+    THEME_PASTEL: (GTK_FALLBACK, False, PASTEL_PALETTE, 'Eduka-Pastel'),
+    THEME_DEFAULT: (GTK_FALLBACK, False, LIGHT_PALETTE, 'Eduka-Default'),
+    THEME_LIQUID: (GTK_FALLBACK, False, LIQUID_PALETTE, 'Eduka-Liquid'),
+    THEME_DARK: (GTK_FALLBACK, True, DARK_PALETTE, 'Edukasaun-Dark'),
+    THEME_TRANSPARENT: (GTK_FALLBACK, True, TRANS_PALETTE, 'Eduka-Transparan'),
+    THEME_LOW: (GTK_FALLBACK, False, LOW_PALETTE, 'Eduka-Low'),
+    THEME_MULTI: (GTK_FALLBACK, False, MULTI_PALETTE, 'Eduka-MultiColor'),
 }
 
 def _home(*parts):
@@ -1231,10 +1235,11 @@ def _link_gtk4_theme(name, dark=False):
 def apply_desktop_theme(theme=None):
     """Make the whole desktop follow the Eduka theme.
 
-    Every Eduka theme switches GTK applications (GTK 2/3/4), Qt applications
-    (LXQt palette with Fusion, the LXQt theme) and the window borders (xfwm4
-    or Openbox) to its bundled theme. The user's previous choices are saved
-    the first time and restored for a theme that has no system part.
+    Every Eduka theme switches Qt and LXQt applications (LXQt palette with
+    Fusion, the LXQt theme) and the window borders (Openbox or xfwm4) to its
+    colors; GTK applications get Adwaita, light or dark (1.1.28). The user's
+    previous choices are saved the first time and restored for a theme that
+    has no system part.
     """
     theme=normalize_theme_style(theme if theme is not None else read_desktop_config().get('theme_style'))
     lxqt=_home('.config','lxqt','lxqt.conf')
@@ -1264,9 +1269,13 @@ def apply_desktop_theme(theme=None):
                     _set_ini_value(path, 'Settings', key, value)
         old2=gtk2.read_text(encoding='utf-8', errors='ignore') if gtk2.exists() else ''
         lines=[l for l in old2.splitlines() if not l.strip().startswith('gtk-theme-name')]
-        lines.append(f'gtk-theme-name="{gtk_name}"')
-        if '\n'.join(lines)+'\n' != old2:
+        # GTK 2 has no built-in Adwaita: name it only when it is installed.
+        if Path('/usr/share/themes', gtk_name, 'gtk-2.0').is_dir():
+            lines.append(f'gtk-theme-name="{gtk_name}"')
+        if lines and '\n'.join(lines)+'\n' != old2:
             gtk2.write_text('\n'.join(lines)+'\n', encoding='utf-8')
+        elif not lines and gtk2.exists() and old2.strip():
+            gtk2.write_text('', encoding='utf-8')
         palette=dict(palette)
         accent=custom_accent() if theme != THEME_MULTI else ''
         if accent:
@@ -2524,7 +2533,7 @@ def _application_dirs():
 
 DESKTOP_DIRS = _application_dirs()
 # Bumped when the application list changes its form: old caches are rebuilt.
-APP_REGISTRY_FORMAT = 5
+APP_REGISTRY_FORMAT = 6      # 1.1.28: LXQt settings tools hidden
 HIDE_IDS = {
     'edukasaun-desktop.desktop','eduka-menu-settings.desktop','eduka-settings.desktop',
     'eduka-menu.desktop','eduka-panel.desktop','eduka-about.desktop',
@@ -2534,6 +2543,17 @@ HIDE_IDS = {
     'lxqt-leave.desktop','lxqt-logout.desktop','lxqt-lockscreen.desktop','lxqt-reboot.desktop',
     'lxqt-shutdown.desktop','lxqt-suspend.desktop','lxqt-hibernate.desktop','lxqt-about.desktop',
     'lxqt-panel.desktop',
+    # 1.1.28: Eduka-Settings is the one place for settings. The settings tools
+    # of LXQt (and the GTK ones Eduka replaces) are not shown in the menu;
+    # Eduka-Settings → All Settings → Advanced tools still opens them.
+    'lxqt-config.desktop','lxqt-config-appearance.desktop','lxqt-config-brightness.desktop',
+    'lxqt-config-file-associations.desktop','lxqt-config-globalkeyshortcuts.desktop','lxqt-config-input.desktop',
+    'lxqt-config-locale.desktop','lxqt-config-monitor.desktop','lxqt-config-notificationd.desktop',
+    'lxqt-config-powermanagement.desktop','lxqt-config-session.desktop','lxqt-admin-time.desktop',
+    'lxqt-admin-user.desktop','lxqt-runner.desktop','pcmanfm-qt-desktop-pref.desktop','obconf-qt.desktop',
+    'xfwm4-settings.desktop','xfwm4-tweaks-settings.desktop','xfwm4-workspace-settings.desktop',
+    'nm-connection-editor.desktop','blueman-manager.desktop','blueman-adapters.desktop',
+    'system-config-printer.desktop','pavucontrol-qt.desktop','pavucontrol.desktop',
 }
 INTERNAL_EXEC_MARKERS = (
     'eduka-menu', 'eduka-panel', 'eduka-about', 'eduka-app-registry', 'eduka-app-cache',
@@ -2541,8 +2561,16 @@ INTERNAL_EXEC_MARKERS = (
 )
 INTERNAL_APP_NAMES = {'edukasaun desktop','eduka desktop','eduka-desktop','eduka menu','eduka-menu','eduka panel','eduka-panel'}
 
+_DIRS_CHECKED = [0.0]
+
 def ensure_dirs():
-    # 0.8.0 alpha migration: keep user settings from old Edukasaun Desktop settings
+    # Checked at most every 30 seconds (1.1.28): it ran for every settings
+    # read, a dozen times per opening of Eduka-Desktop.
+    now=time.monotonic()
+    if now - _DIRS_CHECKED[0] < 30 and RUNTIME_DIR.is_dir() and BASE_CONFIG.is_dir():
+        return
+    _DIRS_CHECKED[0]=now
+    # 0.8.0 migration: keep user settings from old Edukasaun Desktop settings
     # but store all new runtime/config/cache data under the internal Eduka-Desktop name.
     try:
         if LEGACY_BASE_CONFIG.exists() and not BASE_CONFIG.exists():
@@ -2560,15 +2588,31 @@ def ensure_dirs():
         except OSError:
             pass     # a full disk or a broken folder: reading still works
 
+_JSON_CACHE = {}
+
 def read_json(path, default):
-    ensure_dirs(); path=Path(path)
-    if not path.exists(): write_json(path, default); return dict(default)
+    """A settings file merged over its defaults. The parsed file is kept
+    until the file changes (its time and size), so the many reads of one
+    opening of Eduka-Desktop or the panel cost a stat each (1.1.28)."""
+    path=Path(path)
     try:
-        with path.open(encoding='utf-8') as f: data=json.load(f)
-        if not isinstance(data, dict): raise ValueError('bad json')
-    except Exception:
-        data=dict(default); write_json(path,data)
-    merged=dict(default); merged.update(data); return merged
+        st=path.stat()
+    except OSError:
+        ensure_dirs(); write_json(path, default); return _copy.deepcopy(dict(default))
+    # The inode too: settings are replaced by a rename, also within one
+    # clock tick of a file system with coarse times.
+    key=str(path); stamp=(st.st_mtime_ns, st.st_size, st.st_ino, st.st_ctime_ns)
+    hit=_JSON_CACHE.get(key)
+    if hit is not None and hit[0] == stamp:
+        data=_copy.deepcopy(hit[1])
+    else:
+        try:
+            with path.open(encoding='utf-8') as f: data=json.load(f)
+            if not isinstance(data, dict): raise ValueError('bad json')
+            _JSON_CACHE[key]=(stamp, _copy.deepcopy(data))
+        except Exception:
+            data=dict(default); write_json(path,data)
+    merged=_copy.deepcopy(dict(default)); merged.update(data); return merged
 
 def write_json(path, data):
     # A temporary file of this process and thread (Pre-Stable): Eduka-Panel
@@ -3036,62 +3080,78 @@ def icon_theme_setup(force=False):
     if selected and selected != old:
         QIcon.setThemeName(selected)
         try:
-            _ICON_OBJECT_CACHE.clear()
+            _ICON_OBJECT_CACHE.clear(); _ICON_FILE_CACHE.clear()
         except Exception:
             pass
         registry_update('appearance', {'icon_theme': selected, 'previous_icon_theme': old, 'updated_at': time.time()})
     return selected or old
 
 
-_ICON_INDEX = {'roots': None, 'files': {}}
+# Icon files outside what QIcon.fromTheme finds (1.1.28): a direct look in
+# the size and context folders of each theme, remembered per name. The old
+# index walked every icon folder (about half a million files with Papirus)
+# when a program started, which took seconds on a fast computer and much
+# longer on an old one with a hard disk: Eduka-Desktop opened slowly.
+_ICON_FILE_CACHE = {}
+_ICON_DIR_CACHE = {}
+_ICON_EXTS = ('.svg', '.png', '.xpm')
+_ICON_SIZE_ORDER = ('scalable', 'symbolic', '512x512', '256x256', '128x128', '96x96', '64x64', '48x48', '32x32',
+                    '24x24', '22x22', '16x16', '512', '256', '128', '96', '64', '48', '32', '24', '22', '16')
 
-def _icon_index(roots):
-    """{name: [(root number, path)]} of every icon file below the roots.
-    Built once per set of icon themes (a recursive glob per lookup took
-    seconds and froze Eduka-Panel when the Action Center opened)."""
-    key=tuple(str(r) for r in roots)
-    if _ICON_INDEX['roots'] != key:
-        files={}
-        for i, root in enumerate(roots):
-            seen_dirs=set()
-            for dirpath, dirs, names in os.walk(str(root), followlinks=True):
-                # Linked folders (Papirus "@2x") are followed once: a link
-                # back to a parent folder must not loop forever.
-                try:
-                    st=os.stat(dirpath); ident=(st.st_dev, st.st_ino)
-                except OSError:
-                    dirs[:]=[]; continue
-                if ident in seen_dirs:
-                    dirs[:]=[]; continue
-                seen_dirs.add(ident)
-                for fname in names:
-                    stem, ext=os.path.splitext(fname)
-                    if ext in ('.svg', '.png', '.xpm'):
-                        files.setdefault(stem, []).append((i, os.path.join(dirpath, fname)))
-        _ICON_INDEX.update(roots=key, files=files)
-    return _ICON_INDEX['files']
+def _icon_dirs(root):
+    """The folders of a theme that hold icons: [size/context, context/size, …],
+    listed once per theme (two directory listings, not a walk)."""
+    key=str(root)
+    dirs=_ICON_DIR_CACHE.get(key)
+    if dirs is not None:
+        return dirs
+    dirs=[]
+    try:
+        first=sorted(e.name for e in os.scandir(key) if e.is_dir())
+    except OSError:
+        first=[]
+    order={n: i for i, n in enumerate(_ICON_SIZE_ORDER)}
+    for a in sorted(first, key=lambda n: (order.get(n, len(order)), n)):
+        try:
+            second=sorted(e.name for e in os.scandir(os.path.join(key, a)) if e.is_dir())
+        except OSError:
+            second=[]
+        if second:
+            dirs.extend(os.path.join(key, a, b) for b in second)
+        dirs.append(os.path.join(key, a))
+    _ICON_DIR_CACHE[key]=dirs
+    return dirs
 
 def _find_icon_file(name):
     if not name: return None
     name=str(name).strip()
-    if os.path.exists(name): return name
+    if os.path.isabs(name) and os.path.exists(name): return name
     base=os.path.splitext(os.path.basename(name))[0]
-    roots=[]
-    for theme in _theme_candidates():
-        for root in [Path('/usr/share/icons')/theme, Path('/usr/local/share/icons')/theme, Path.home()/'.icons'/theme, Path.home()/'.local/share/icons'/theme]:
-            if root.exists(): roots.append(root)
+    if base in _ICON_FILE_CACHE:
+        return _ICON_FILE_CACHE[base]
+    found=None
     for root in [Path('/usr/share/pixmaps'), ASSET_DIR]:
-        if root.exists(): roots.append(root)
-    found=_icon_index(roots).get(base)
+        for ext in _ICON_EXTS:
+            path=root/(base+ext)
+            if path.exists():
+                found=str(path); break
+        if found: break
     if not found:
-        return None
-    ext_rank={'.svg': 0, '.png': 1, '.xpm': 2}
-    preferred=['scalable','128x128','96x96','64x64','48x48','32x32','24x24','22x22','16x16']
-    for pref in preferred:
-        hits=[(i, ext_rank.get(os.path.splitext(path)[1], 3), path) for i, path in found if f'/{pref}/' in path]
-        if hits:
-            return min(hits)[2]
-    return min((i, ext_rank.get(os.path.splitext(path)[1], 3), path) for i, path in found)[2]
+        seen=set()
+        for theme in _theme_candidates():
+            for root in [Path('/usr/share/icons')/theme, Path('/usr/local/share/icons')/theme, Path.home()/'.icons'/theme, Path.home()/'.local/share/icons'/theme]:
+                if str(root) in seen or not root.is_dir(): continue
+                seen.add(str(root))
+                for folder in _icon_dirs(root):
+                    for ext in _ICON_EXTS:
+                        path=os.path.join(folder, base+ext)
+                        if os.path.exists(path):
+                            found=path; break
+                    if found: break
+                if found: break
+            if found: break
+    _ICON_FILE_CACHE[base]=found
+    return found
 
 ICON_ALIASES = {
     'view-app-grid': ['view-app-grid','applications-all','application-menu','start-here'],
@@ -3191,15 +3251,104 @@ def open_website(url=EDUKASAUN_WEBSITE):
         return False
     return safe_popen(['xdg-open', url])
 
+# 1.1.28: Eduka-Desktop is not tied to the programs that come with LXQt. The
+# terminal and the file manager are the user's defaults (Debian alternatives
+# and xdg-mime), so FeatherPad, LXImage-Qt, QTerminal and others can be
+# replaced by any other program.
+TERMINALS = ('x-terminal-emulator', 'qterminal', 'konsole', 'xfce4-terminal', 'lxterminal', 'mate-terminal',
+             'gnome-terminal', 'tilix', 'terminator', 'alacritty', 'kitty', 'xterm')
+FILE_MANAGERS = ('pcmanfm-qt', 'dolphin', 'thunar', 'nemo', 'caja', 'nautilus', 'pcmanfm')
+
+def _desktop_program(desktop_id):
+    """The program of a .desktop file (its Exec), if it is installed."""
+    if not desktop_id or not re.match(r'^[A-Za-z0-9_.+-]+\.desktop$', str(desktop_id)):
+        return ''
+    for d in DESKTOP_DIRS:
+        f=Path(d)/desktop_id
+        if f.is_file():
+            try:
+                exe=next((l.split('=', 1)[1] for l in f.read_text(encoding='utf-8', errors='ignore').splitlines()
+                          if l.startswith('Exec=')), '')
+                prog=shlex.split(exe)[0] if exe else ''
+            except (ValueError, IndexError, OSError):
+                prog=''
+            return shutil.which(prog) or '' if prog else ''
+    return ''
+
+def default_terminal():
+    """The terminal program to open: the one chosen in Eduka-Settings →
+    Default Programs, then the system's choice."""
+    try:
+        chosen=_desktop_program(peek_desktop_config().get('terminal'))
+    except Exception:
+        chosen=''
+    if chosen:
+        return chosen
+    for term in TERMINALS:
+        path=shutil.which(term)
+        if path:
+            return path
+    return ''
+
+def default_file_manager():
+    """The file manager for folders: the default for inode/directory, else
+    the first one installed."""
+    try:
+        out=subprocess.run(['xdg-mime', 'query', 'default', 'inode/directory'], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, text=True, timeout=3).stdout.strip()
+    except Exception:
+        out=''
+    if out.endswith('.desktop'):
+        for d in DESKTOP_DIRS:
+            f=Path(d)/out
+            if f.is_file():
+                try:
+                    exe=next((l.split('=', 1)[1] for l in f.read_text(encoding='utf-8', errors='ignore').splitlines()
+                              if l.startswith('Exec=')), '')
+                    prog=shlex.split(exe)[0] if exe else ''
+                except (ValueError, IndexError):
+                    prog=''
+                if prog and shutil.which(prog) and os.path.basename(prog) not in ('xdg-open', 'eduka-menu'):
+                    return shutil.which(prog)
+                break
+    for fm in FILE_MANAGERS:
+        path=shutil.which(fm)
+        if path:
+            return path
+    return ''
+
+def open_folder(path=None):
+    """Show a folder in the user's file manager."""
+    path=str(path or Path.home())
+    fm=default_file_manager()
+    if fm:
+        return safe_popen([fm, path])
+    return safe_popen(['xdg-open', path])
+
+def open_terminal(workdir=None):
+    term=default_terminal()
+    if not term:
+        return False
+    try:
+        subprocess.Popen([term], cwd=str(workdir or Path.home()), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True, env=child_env())
+        return True
+    except Exception:
+        return False
+
 def terminal_command(args):
     """Run a Terminal=true application (htop, vim, …) inside a terminal
     window; without one it would run invisibly."""
-    for term in ('x-terminal-emulator', 'qterminal', 'xterm'):
+    first=default_terminal()
+    for term in ([first] if first else []) + list(TERMINALS):
         path=shutil.which(term)
         if not path:
             continue
-        if 'qterminal' in os.path.basename(os.path.realpath(path)):
+        real=os.path.basename(os.path.realpath(path))
+        if 'qterminal' in real:
             return [path, '-e', shlex.join(args)]   # qterminal takes one command line
+        if real.startswith(('gnome-terminal', 'kgx')):
+            return [path, '--', *args]
         return [path, '-e', *args]
     return list(args)
 

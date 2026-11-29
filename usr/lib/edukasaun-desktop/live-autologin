@@ -7,10 +7,9 @@
 set -u
 CMDLINE="${EDUKA_CMDLINE_FILE:-/proc/cmdline}"  # override for tests
 SDDM_FILE=/etc/sddm.conf.d/zz-eduka-live-autologin.conf
-LIGHTDM_FILE=/etc/lightdm/lightdm.conf.d/90-eduka-live-autologin.conf
 
 if ! grep -qw "boot=live" "$CMDLINE" 2>/dev/null; then
-    rm -f "$SDDM_FILE" "$LIGHTDM_FILE"
+    rm -f "$SDDM_FILE"
     # Installed system: the installer created the owner's account. The
     # standard live account edukasaun/edukasaun (copied from the live image)
     # is locked and hidden from the login screen; its files are kept.
@@ -25,11 +24,8 @@ if ! grep -qw "boot=live" "$CMDLINE" 2>/dev/null; then
             if grep -qs '^User=edukasaun$' /etc/sddm.conf.d/20-eduka-autologin.conf; then
                 rm -f /etc/sddm.conf.d/20-eduka-autologin.conf
             fi
-            if grep -qs '^autologin-user=edukasaun$' /etc/lightdm/lightdm.conf.d/50-eduka-autologin.conf; then
-                rm -f /etc/lightdm/lightdm.conf.d/50-eduka-autologin.conf
-            fi
-            # LightDM (slick-greeter, lightdm-gtk-greeter) and Eduka-Settings
-            # read AccountsService: the live account is a system account there.
+            # Eduka-Settings and other programs read AccountsService: the
+            # live account is a system account there.
             ASFILE="${EDUKA_ACCOUNTS_DIR:-/var/lib/AccountsService/users}/edukasaun"
             if [ -d "$(dirname "$ASFILE")" ] && ! grep -qs '^SystemAccount=true$' "$ASFILE"; then
                 if [ -f "$ASFILE" ]; then
@@ -100,16 +96,5 @@ if [ -f "$MAIN_CONF" ] && grep -q '^\[Autologin\]' "$MAIN_CONF"; then
         END { finish() }
     ' "$MAIN_CONF" > "$tmp" && cat "$tmp" > "$MAIN_CONF"
     rm -f "$tmp"
-fi
-
-if [ -d /etc/lightdm ]; then
-    mkdir -p /etc/lightdm/lightdm.conf.d
-    cat > "$LIGHTDM_FILE" <<CONF
-# Written at boot by eduka-live-autologin.service (live session only).
-[Seat:*]
-autologin-user=$user
-autologin-user-timeout=0
-autologin-session=edukasaun-desktop
-CONF
 fi
 exit 0

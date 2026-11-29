@@ -1,10 +1,8 @@
 [Desktop Entry]
 Type=X-GNOME-Metatheme
 Name=Eduka-Pastel
-Comment=Edukasaun OS pastel theme (the soft blue of the Edukasaun OS logo), based on the Orchis theme by vinceliuice, GPL-3.0
+Comment=Window borders (Openbox, xfwm4) of the Eduka-Pastel theme of Edukasaun Desktop Suite
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Eduka-Pastel
-MetacityTheme=Eduka-Pastel
 ButtonLayout=:minimize,maximize,close

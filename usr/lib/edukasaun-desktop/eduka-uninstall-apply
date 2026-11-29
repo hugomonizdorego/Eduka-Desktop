@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
+"""Uninstall one program (a Debian package) for Eduka-Desktop (1.1.28).
+
+  eduka-uninstall-apply --check PACKAGE    what would be removed, as JSON;
+                                           any user may ask (apt simulates)
+  eduka-uninstall-apply --remove PACKAGE   remove it; root only, through
+                                           pkexec (org.edukasaun.desktop.uninstall)
+
+The package name is checked and the package must be installed. System
+packages are refused: Essential, required and important packages,
+Edukasaun Desktop Suite and everything it depends on, and the parts of the
+system it runs on (session, window manager, login screen, Qt, sound,
+network, drivers, kernel and boot loader). apt simulates the removal first;
+when that would also take away a protected package, nothing is removed.
+
+Programs that only came with a metapackage (lxqt, lxqt-core, task-*) stay:
+when a removal takes such a metapackage away, the other packages it held are
+marked as installed by hand first, so "apt autoremove" later does not remove
+LXQt. The user's files and settings are kept (no purge).
+"""
+import json, os, re, subprocess, sys
+
+NAME = re.compile(r'^[a-z0-9][a-z0-9+.-]{0,99}(:[a-z0-9-]{1,20})?$')
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'LANG': 'C', 'DEBIAN_FRONTEND': 'noninteractive',
+       'APT_LISTCHANGES_FRONTEND': 'none'}
+SELF = 'edukasaun-desktop-menu'      # the package of Edukasaun Desktop Suite
+PROTECTED = {
+    SELF, 'apt', 'dpkg', 'sudo', 'pkexec', 'polkitd', 'policykit-1', 'dbus', 'dbus-bin', 'dbus-daemon', 'dbus-x11',
+    'dbus-user-session', 'systemd', 'systemd-sysv', 'udev', 'login', 'passwd', 'adduser', 'base-files', 'bash',
+    'coreutils', 'network-manager', 'wpasupplicant', 'bluez', 'sddm', 'xorg', 'xinit', 'xwayland', 'openbox',
+    'xfwm4', 'picom', 'pcmanfm-qt', 'lxqt-session', 'lxqt-policykit', 'lxqt-globalkeys',
+    'lxqt-qtplugin', 'lxqt-config', 'lxqt-notificationd', 'lxqt-system-theme', 'lxqt-themes', 'lxqt-sudo',
+    'lxqt-powermanagement', 'xdg-utils', 'xdg-user-dirs', 'xdotool', 'wmctrl', 'hicolor-icon-theme',
+    'papirus-icon-theme', 'adwaita-icon-theme', 'orca', 'at-spi2-core', 'pipewire', 'pipewire-pulse',
+    'wireplumber', 'pulseaudio', 'alsa-utils', 'alsa-ucm-conf', 'udisks2', 'upower', 'accountsservice',
+    'python3', 'python3-minimal', 'python3-pyqt5', 'python3-dbus', 'linux-firmware', 'grub-common', 'shim-signed',
+    'initramfs-tools', 'cryptsetup', 'lvm2', 'mdadm', 'zram-tools', 'earlyoom', 'fprintd', 'libpam-fprintd',
+}
+PROTECTED_PREFIXES = ('edukasaun', 'eduka-', 'linux-image', 'linux-generic', 'linux-modules', 'linux-headers',
+                      'linux-signed', 'firmware-', 'grub-', 'grub2', 'shim-', 'systemd-boot', 'xserver-xorg',
+                      'x11-', 'libqt5', 'qt5-', 'qtwayland5', 'python3-pyqt5', 'python3.', 'libpython3',
+                      'pipewire-', 'libpam-', 'network-manager-', 'sddm-theme-edukasaun')
+METAPACKAGES = {'lxqt', 'lxqt-core', 'lxqt-full', 'lubuntu-desktop', 'kubuntu-desktop'}
+NOT_INSTALLED, PROTECTED_CODE, APT_FAILED, BAD_INPUT, NOT_ROOT = 4, 3, 5, 2, 6
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kw)
+
+
+def base(name):
+    return name.split(':', 1)[0]
+
+
+def query(names, fields):
+    """dpkg-query fields of installed packages: {name: [values]}."""
+    if not names:
+        return {}
+    fmt = '${Package}\\t' + '\\t'.join('${' + f + '}' for f in fields) + '\\n'
+    out = run(['dpkg-query', '-W', '-f=' + fmt, '--'] + sorted(set(names))).stdout
+    found = {}
+    for line in out.splitlines():
+        parts = line.split('\t')
+        if len(parts) == len(fields) + 1:
+            found[parts[0]] = parts[1:]
+    return found
+
+
+def installed(name):
+    info = query([name], ['db:Status-Abbrev'])
+    return bool(info) and info.get(base(name), [''])[0].startswith('ii')
+
+
+def dependency_names(text):
+    """Package names in a Depends/Recommends field (alternatives too)."""
+    out = set()
+    for part in re.split(r'[,|]', text or ''):
+        part = part.strip().split(' ', 1)[0].split('(', 1)[0].strip()
+        if part:
+            out.add(base(part))
+    return out
+
+
+def protected_set():
+    names = set(PROTECTED)
+    info = query([SELF], ['Depends', 'Pre-Depends'])
+    if SELF in info:
+        names |= dependency_names(', '.join(info[SELF]))
+    return names
+
+
+def is_protected(name, protected, details):
+    n = base(name)
+    if n in protected or n.startswith(PROTECTED_PREFIXES):
+        return True
+    essential, priority = details.get(n, ['', ''])[:2]
+    return essential.strip() == 'yes' or priority.strip() in ('required', 'important')
+
+
+def simulate(name):
+    """The packages apt would remove (without the version)."""
+    res = run(['apt-get', '-s', '-o', 'Debug::NoLocking=1', 'remove', '--', name])
+    if res.returncode != 0:
+        raise RuntimeError((res.stderr or res.stdout).strip().splitlines()[-1:] or ['apt-get failed'])
+    return [base(m.group(1)) for m in re.finditer(r'^Remv (\S+)', res.stdout, re.M)]
+
+
+def check(name):
+    if not NAME.match(name or ''):
+        return BAD_INPUT, {'ok': False, 'reason': 'bad-name'}
+    if not installed(name):
+        return NOT_INSTALLED, {'ok': False, 'reason': 'not-installed', 'package': name}
+    try:
+        removes = simulate(name)
+    except RuntimeError as e:
+        return APT_FAILED, {'ok': False, 'reason': 'apt', 'message': ' '.join(e.args[0])}
+    if base(name) not in removes:
+        removes.insert(0, base(name))
+    protected = protected_set()
+    details = query(removes, ['Essential', 'Priority', 'Section'])
+    blocked = [r for r in removes if is_protected(r, protected, details)]
+    metas = [r for r in removes if r in METAPACKAGES or r.startswith('task-') or
+             details.get(r, ['', '', ''])[2].strip() == 'metapackages']
+    result = {'ok': not blocked, 'package': base(name), 'removes': removes, 'protected': blocked, 'metapackages': metas}
+    if blocked:
+        result['reason'] = 'protected'
+        return PROTECTED_CODE, result
+    return 0, result
+
+
+def keep_metapackage_parts(metas, removes):
+    """Mark what the removed metapackages held as installed by hand."""
+    held = set()
+    info = query(metas, ['Depends', 'Recommends'])
+    for fields in info.values():
+        held |= dependency_names(', '.join(fields))
+    held -= set(removes)
+    keep = [n for n, (status,) in query(sorted(held), ['db:Status-Abbrev']).items() if status.startswith('ii')]
+    if keep:
+        run(['apt-mark', 'manual', '--'] + keep)
+    return keep
+
+
+def remove(name):
+    if os.geteuid() != 0:
+        print('eduka-uninstall-apply: --remove must run as root (pkexec)', file=sys.stderr)
+        return NOT_ROOT
+    code, result = check(name)
+    if code != 0:
+        print(json.dumps(result), file=sys.stderr)
+        return code
+    if result['metapackages']:
+        kept = keep_metapackage_parts(result['metapackages'], result['removes'])
+        if kept:
+            print(f'Kept {len(kept)} packages of {", ".join(result["metapackages"])}', flush=True)
+    proc = subprocess.Popen(['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=120', 'remove', '--', name],
+                            env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    for line in proc.stdout:
+        line = line.strip()
+        if line:
+            print(line, flush=True)
+    proc.wait()
+    if proc.returncode != 0 or installed(name):
+        return APT_FAILED
+    return 0
+
+
+def main(argv):
+    if len(argv) != 3 or argv[1] not in ('--check', '--remove'):
+        print(__doc__.strip(), file=sys.stderr)
+        return BAD_INPUT
+    name = argv[2].strip().lower()
+    if not NAME.match(name):
+        print('eduka-uninstall-apply: not a package name', file=sys.stderr)
+        return BAD_INPUT
+    if argv[1] == '--check':
+        code, result = check(name)
+        print(json.dumps(result))
+        return code
+    return remove(name)
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

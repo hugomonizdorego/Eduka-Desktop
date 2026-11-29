@@ -45,6 +45,7 @@ SHORTCUTS = (
     ('desktop-prev', ('Control+Meta+Left',), 'Previous workspace', 'Windows'),
     ('desktop-next', ('Control+Meta+Right',), 'Next workspace', 'Windows'),
     ('files', ('Meta+E',), 'File manager', 'Programs'),
+    ('terminal', ('Control+Alt+T',), 'Terminal (the one chosen in Default Programs)', 'Programs'),
     ('settings', ('Meta+I',), 'Eduka-Settings', 'Programs'),
     ('action-center', ('Meta+A',), 'Action Center (quick settings)', 'Programs'),
     ('notifications', ('Meta+N',), 'Notifications', 'Programs'),
@@ -88,7 +89,6 @@ BUILT_IN = (
     ('Super+Space', 'Next keyboard layout (when chosen on the Keyboard page)', 'Start'),
     ('Alt+Tab', 'Switch between windows (window manager)', 'Windows'),
     ('Alt+F4', 'Close the window (window manager)', 'Windows'),
-    ('Ctrl+Alt+T', 'Terminal (LXQt)', 'Programs'),
     ('Ctrl+Alt+E', 'File manager (LXQt)', 'Programs'),
     ('Ctrl+Alt+I', 'Web browser (LXQt)', 'Programs'),
     ('Ctrl+Alt+L', 'Lock the screen (LXQt)', 'Programs'),
@@ -375,10 +375,32 @@ def section_key(header):
     return name.replace('%2B', '+').replace('%2b', '+')
 
 
+TERMINAL_PROGRAMS = ('qterminal', 'x-terminal-emulator', 'xterm', 'konsole', 'xfce4-terminal', 'lxterminal')
+
+
+def _chosen_terminal():
+    try:
+        from eduka_common import default_terminal, peek_desktop_config
+        if peek_desktop_config().get('terminal'):
+            return os.path.basename(default_terminal())
+    except Exception:
+        pass
+    return ''
+
+
 def dead_in_eduka(values):
     """An action of a program that never runs in Eduka-Desktop: lxqt-panel
-    (replaced by Eduka-Panel; its menu and volume keys did nothing) or a
-    missing lxqt-runner. Eduka may take such a key; the entry is turned off."""
+    (replaced by Eduka-Panel; its menu and volume keys did nothing), a
+    missing lxqt-runner, a program that is not installed any more (1.1.28:
+    LXQt's Ctrl+Alt+T after QTerminal was uninstalled) or LXQt's terminal
+    while another one is chosen in Eduka-Settings → Default Programs.
+    Eduka may take such a key; the entry is turned off."""
+    exe = (values.get('Exec', '').replace(',', ' ').split() or [''])[0]
+    if exe and not values.get('path') and not values.get('service'):
+        if not shutil.which(exe):
+            return True
+        chosen = _chosen_terminal()
+        return os.path.basename(exe) in TERMINAL_PROGRAMS and bool(chosen) and chosen != os.path.basename(exe)
     path = values.get('path', '')
     if not path or values.get('service'):
         return False

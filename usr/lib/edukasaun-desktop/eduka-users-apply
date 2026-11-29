@@ -30,9 +30,9 @@ and the last administrator always stays an administrator.
 
 Hidden accounts are listed in /etc/edukasaun-desktop/hidden-users; SDDM gets
 them in /etc/sddm.conf.d/40-eduka-hidden-users.conf (together with the live
-account that live-autologin hides) and LightDM through AccountsService
-(SystemAccount=true). Pictures go through AccountsService, so SDDM,
-slick-greeter and lightdm-gtk-greeter all show the same one.
+account that live-autologin hides) and other programs through
+AccountsService (SystemAccount=true). Pictures go through AccountsService,
+so the SDDM login screen and Eduka-Settings show the same one.
 """
 import grp, json, os, pwd, re, shutil, stat, subprocess, sys, tempfile
 
@@ -48,7 +48,6 @@ HIDDEN_FILE = '/etc/edukasaun-desktop/hidden-users'
 SDDM_HIDDEN = '/etc/sddm.conf.d/40-eduka-hidden-users.conf'
 SDDM_LIVE_HIDDEN = '/etc/sddm.conf.d/30-eduka-hide-live-user.conf'
 SDDM_AUTOLOGIN = '/etc/sddm.conf.d/20-eduka-autologin.conf'
-LIGHTDM_AUTOLOGIN = '/etc/lightdm/lightdm.conf.d/50-eduka-autologin.conf'
 AS_USERS = '/var/lib/AccountsService/users'
 AS_ICONS = '/var/lib/AccountsService/icons'
 DEFAULT_MARKER = '/var/lib/edukasaun-desktop/default-user'
@@ -274,7 +273,7 @@ def set_avatar(entry, image, uid):
 
 # ------------------------------------------------------------------ autologin entries
 def autologin_files():
-    return [p for p in (SDDM_AUTOLOGIN, LIGHTDM_AUTOLOGIN) if os.path.exists(p)]
+    return [p for p in (SDDM_AUTOLOGIN,) if os.path.exists(p)]
 
 
 def drop_autologin(name):

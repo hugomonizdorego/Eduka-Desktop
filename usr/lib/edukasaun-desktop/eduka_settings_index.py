@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The pages of Eduka-Settings and their search words (0.11 Pre-Stable).
+"""The pages of Eduka-Settings and their search words.
 
 Eduka-Settings → All Settings shows these tiles, and the search box of
 Eduka-Desktop finds the same pages ("sound", "mouse", "workspace" ...), so a
@@ -10,67 +10,118 @@ loads it quickly.
 """
 import re
 
-# The overview of Eduka-Settings (RC2), like the system settings of a full
-# desktop: Eduka pages by their key, other tools ('@...') by the first of
-# their commands that is installed. Tools that are missing are not shown.
+# The pages of Eduka-Settings (1.1.28): the same groups as its side bar, one
+# entry per page or tab, each with a short description, then the tools of
+# LXQt and Debian ('@...', shown only when installed, opened by the first
+# of their commands). (key, title, icon, search words, description)
 SETTINGS_SECTIONS = [
-    ('Appearance', [
-        ('appearance', 'Themes', 'preferences-desktop-theme', 'theme style dark light colors accent'),
-        ('wallpaper', 'Backgrounds', 'preferences-desktop-wallpaper', 'wallpaper picture background'),
-        ('fonts', 'Font Selection', 'preferences-desktop-font', 'fonts letters text size scaling hinting'),
-        ('effects', 'Effects', 'applications-graphics', 'effects animation compositor transparency'),
-        ('desktopicons', 'Desktop', 'user-desktop', 'desktop icons home trash computer'),
+    ('Personalize', [
+        ('appearance', 'Theme', 'preferences-desktop-theme', 'theme style dark light colors accent icons cursor pointer',
+         'Colors, light or dark, icons and the mouse pointer'),
+        ('fonts', 'Fonts', 'preferences-desktop-font', 'fonts letters text size scaling hinting',
+         'Letters of menus, windows and documents'),
+        ('effects', 'Effects', 'applications-graphics', 'effects animation compositor transparency glass',
+         'Animations and see-through glass'),
+        ('wallpaper', 'Wallpaper', 'preferences-desktop-wallpaper', 'wallpaper picture background slideshow',
+         'The picture behind the windows'),
+        ('desktopicons', 'Desktop Icons', 'user-desktop', 'desktop icons home trash computer',
+         'Icons on the desktop'),
     ]),
-    ('Eduka', [
-        ('desktop', 'Eduka-Desktop', 'start-here', 'menu start applications tiles'),
-        ('quick', 'Eduka-Quick', '', 'pie quick launcher round hotkey'),
-        ('panel', 'Eduka-Panel', 'preferences-desktop', 'panel taskbar start button'),
-        ('clock', 'Clock', 'preferences-system-time', 'clock weather action center'),
-        ('notifications', 'Notifications', 'preferences-system-notifications', 'notifications messages do not disturb'),
-        ('windows', 'Windows', 'preferences-system-windows', 'focus follows mouse middle click paste clipboard history force close'),
-        ('workspaces', 'Workspaces & Corners', 'preferences-desktop', 'workspaces virtual desktops hot corners'),
-        ('capture', 'Screenshots & Video', 'camera-photo', 'screenshot screen recording video record'),
+    ('Eduka Desktop', [
+        ('desktop', 'Eduka-Desktop', 'start-here', 'menu start applications tiles categories',
+         'The start menu: size, layout and first category'),
+        ('quick', 'Eduka-Quick', '', 'pie quick launcher round hotkey super q',
+         'The round quick launcher (Super+Q)'),
+        ('panel', 'Eduka-Panel', 'preferences-desktop', 'panel taskbar start button position',
+         'Task bar, start button and where the panel is'),
+        ('clock', 'Clock & Weather', 'preferences-system-time', 'clock weather action center calendar',
+         'Clock style and the weather'),
+        ('notifications', 'Notifications', 'preferences-system-notifications', 'notifications messages do not disturb popup',
+         'Messages of programs and Do not disturb'),
+        ('windows', 'Windows', 'preferences-system-windows', 'windows focus follows mouse middle click paste clipboard history force close window manager openbox xfwm4',
+         'Window manager, focus, clipboard and Force Close'),
+        ('workspaces', 'Workspaces & Corners', 'preferences-desktop', 'workspaces virtual desktops hot corners',
+         'Workspaces and the hot corners of the screen'),
+        ('capture', 'Screenshots & Recording', 'camera-photo', 'screenshot screen recording video record',
+         'Pictures and videos of the screen'),
     ]),
-    ('Preferences', [
-        ('accessibility', 'Accessibility', 'preferences-desktop-accessibility', 'vision contrast large text pointer'),
-        ('users', 'Account details', 'user-info', 'account picture avatar name password'),
-        ('datetime', 'Date & Time', 'preferences-system-time', 'date time zone clock ntp sync'),
-        ('general', 'Languages', 'preferences-desktop-locale', 'language tetun indonesia portugues startup'),
-        ('@input', 'Input Method', 'fcitx', 'input method ime ibus fcitx'),
-        ('parental', 'Parental Control', 'preferences-system-parental-controls', 'parental time limit children break'),
-        ('@startup', 'Startup Applications', 'preferences-system-session', 'startup autostart session'),
-        ('@defaults', 'Preferred Applications', 'preferences-desktop-default-applications', 'default applications file associations browser'),
-        ('privacy', 'Privacy', 'preferences-system-privacy', 'privacy recent files history thumbnails trash'),
-        ('screenreader', 'Screen Reader', 'orca', 'orca screen reader voice speech'),
-        ('@screensaver', 'Screensaver', 'preferences-desktop-screensaver', 'screensaver lock idle'),
-        ('@windows', 'Windows', 'preferences-system-windows', 'windows window manager openbox xfwm4 borders'),
+    ('Network & Devices', [
+        ('network', 'Wi-Fi & Network', 'preferences-system-network', 'network wifi wireless wired ethernet cable internet ip dns airplane hotspot connection',
+         'Wi-Fi, cable, saved networks and airplane mode'),
+        ('bluetooth', 'Bluetooth', 'preferences-system-bluetooth', 'bluetooth wireless headphones speaker earphones mouse keyboard pair',
+         'Pair and connect headphones, speakers and more'),
+        ('display', 'Display', 'preferences-desktop-display', 'display monitor screen resolution projector scale size brightness graphics',
+         'Screens, resolution, size and graphics cards'),
+        ('power', 'Power & Battery', 'preferences-system-power-management', 'power battery charge suspend sleep lid screen off energy profile saver',
+         'Battery, power mode, screen off and sleep'),
+        ('sound', 'Sound', 'audio-volume-high', 'sound volume speakers headphones microphone test hdmi',
+         'Speakers, headphones, microphone and tests'),
+        ('soundfx', 'Clear Sound', 'audio-x-generic', 'easyeffects equalizer voice music noise clear sound presets',
+         'Clearer voices and music'),
+        ('soundfix', 'Sound Quality & Fixes', 'preferences-desktop-sound', 'crackling no sound fix pipewire pulseaudio firmware',
+         'Crackling, no sound and other fixes'),
+        ('printers', 'Printers', 'printer', 'printers printing print queue jobs test page',
+         'Printers, test page and print jobs'),
+        ('keyboard', 'Keyboard', 'input-keyboard', 'keyboard layout language num lock repeat',
+         'Layouts, Num Lock and typing'),
+        ('shortcuts', 'Keyboard Shortcuts', 'preferences-desktop-keyboard-shortcuts', 'shortcuts hotkeys keys windows super',
+         'Every shortcut of the desktop'),
+        ('mouse', 'Mouse', 'input-mouse', 'mouse pointer speed double click buttons',
+         'Pointer speed, buttons and double-click'),
+        ('touchpad', 'Touchpad', 'input-touchpad', 'touchpad tap scroll gestures palm',
+         'Tapping, scrolling and gestures'),
+        ('touchscreen', 'Touch Screen', 'input-tablet', 'touch screen tablet pen on-screen keyboard',
+         'Touch screens, pens and the on-screen keyboard'),
     ]),
-    ('Hardware', [
-        ('@bluetooth', 'Bluetooth', 'bluetooth', 'bluetooth wireless devices'),
-        ('@disks', 'Disks', 'drive-harddisk', 'disks drives partitions usb'),
-        ('display', 'Display', 'preferences-desktop-display', 'display monitor screen resolution projector scale size'),
-        ('@display', 'Screens and Resolution', 'video-display', 'monitor resolution arrange screens projector'),
-        ('keyboard', 'Keyboard', 'input-keyboard', 'keyboard layout num lock'),
-        ('shortcuts', 'Keyboard Shortcuts', 'preferences-desktop-keyboard-shortcuts', 'shortcuts hotkeys keys windows super'),
-        ('mouse', 'Mouse and Touchpad', 'input-mouse', 'mouse touchpad pointer speed gestures'),
-        ('touchscreen', 'Touch Screen', 'input-tablet', 'touch screen tablet on-screen keyboard'),
-        ('@network', 'Network', 'preferences-system-network', 'network wifi wired vpn internet'),
-        ('@power', 'Power Management', 'preferences-system-power-management', 'power battery suspend sleep'),
-        ('@printers', 'Printers', 'printer', 'printers printing scanner'),
-        ('sound', 'Sound', 'audio-volume-high', 'sound volume speakers headphones microphone test hdmi bluetooth'),
-        ('soundfx', 'Clear Sound', 'audio-x-generic', 'easyeffects equalizer voice music noise clear sound presets'),
-        ('soundfix', 'Sound Quality & Fixes', 'preferences-desktop-sound', 'crackling no sound fix pipewire pulseaudio firmware'),
-        ('@sysinfo', 'System Information', 'computer', 'system information about version memory'),
+    ('System', [
+        ('users', 'Users', 'system-users', 'users accounts administrator picture avatar name password',
+         'Accounts, pictures, names and passwords'),
+        ('login', 'Login Screen', 'system-users', 'login screen sddm autologin automatic',
+         'The SDDM login screen and automatic login'),
+        ('fingerprint', 'Fingerprint', 'fingerprint', 'fingerprint login reader',
+         'Log in with a finger'),
+        ('general', 'Language & Startup', 'preferences-desktop-locale', 'language tetun indonesia portugues english startup',
+         'Language of the desktop and what starts with it'),
+        ('datetime', 'Date & Time', 'preferences-system-time', 'date time zone clock ntp sync',
+         'Time zone and the clock of the computer'),
+        ('apps', 'Default Programs', 'preferences-desktop-default-applications', 'default programs applications open with browser email text editor image viewer video music pdf terminal file manager',
+         'Which program opens web pages, pictures, music...'),
+        ('accessibility', 'Vision', 'preferences-desktop-accessibility', 'accessibility vision contrast large text pointer zoom',
+         'Bigger, clearer and easier to see'),
+        ('hearing', 'Hearing', 'audio-volume-high', 'accessibility hearing deaf visual bell captions',
+         'Sounds shown on the screen'),
+        ('screenreader', 'Screen Reader', 'orca', 'orca screen reader voice speech blind',
+         'Orca reads the screen aloud'),
+        ('parental', 'Parental Control', 'preferences-system-parental-controls', 'parental time limit children break',
+         'Time limits and breaks for children'),
+        ('privacy', 'Privacy', 'preferences-system-privacy', 'privacy recent files history thumbnails trash',
+         'What the computer remembers'),
+        ('memory', 'Performance', 'utilities-system-monitor', 'memory ram zram earlyoom slow freeze performance old computer effects hardware',
+         'Memory, speed and effects for this computer'),
+        ('maintenance', 'Maintenance', 'applications-system', 'maintenance repair reset drivers firmware defaults',
+         'Repair, reset, drivers and firmware'),
     ]),
-    ('Administration', [
-        ('fingerprint', 'Fingerprints', 'fingerprint', 'fingerprint login reader'),
-        ('@firewall', 'Firewall', 'gufw', 'firewall security ports'),
-        ('login', 'Login Window', 'system-users', 'login screen sddm autologin'),
-        ('lightdm', 'LightDM', 'system-users', 'lightdm greeter slick login'),
-        ('@software', 'Software Sources', 'software-properties', 'software sources repositories apt updates'),
-        ('maintenance', 'System Maintenance', 'applications-system', 'maintenance repair reset'),
-        ('memory', 'Memory', 'utilities-system-monitor', 'memory ram zram earlyoom slow freeze'),
-        ('users', 'Users and Groups', 'system-users', 'users accounts administrator groups'),
+    ('Advanced tools', [
+        ('@startup', 'Startup Programs', 'preferences-system-session', 'startup autostart session',
+         'Programs that start with the session (LXQt)'),
+        ('@input', 'Input Method', 'fcitx', 'input method ime ibus fcitx chinese japanese',
+         'Typing in other scripts'),
+        ('@network', 'Network Connections', 'preferences-system-network', 'network vpn advanced connections',
+         'Every option of a connection, VPN'),
+        ('@bluetooth', 'Bluetooth Manager', 'bluetooth', 'bluetooth advanced send files',
+         'Pairing with a code, sending files'),
+        ('@printers', 'Printer Setup', 'printer', 'printers add driver',
+         'Add printers and choose drivers'),
+        ('@power', 'Power Management (LXQt)', 'preferences-system-power-management', 'power lid idle battery actions',
+         'Lid, idle and low battery actions'),
+        ('@disks', 'Disks', 'drive-harddisk', 'disks drives partitions usb format',
+         'Partitions and drives'),
+        ('@firewall', 'Firewall', 'gufw', 'firewall security ports',
+         'Allow or block network ports'),
+        ('@software', 'Software Sources', 'software-properties', 'software sources repositories apt updates',
+         'Where programs and updates come from'),
+        ('@sysinfo', 'About Edukasaun', 'help-about', 'system information about version',
+         'Version, credits and licenses'),
     ]),
 ]
 
@@ -85,7 +136,7 @@ def search(query, translate=None, limit=4):
     found = []
     seen = set()
     for order, (group, entries) in enumerate(SETTINGS_SECTIONS):
-        for key, title, icon, extra in entries:
+        for key, title, icon, extra, *_desc in entries:
             if key.startswith('@') or key in seen:
                 continue
             names = title.lower()

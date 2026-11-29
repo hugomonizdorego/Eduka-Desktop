@@ -318,8 +318,13 @@ def force_close():
 
 
 def files():
-    tool = first(('pcmanfm-qt', 'thunar', 'nautilus', 'caja', 'nemo', 'dolphin'))
-    start([tool] if tool else ['xdg-open', str(Path.home())]) or start(['xdg-open', str(Path.home())])
+    """Super+E: the user's own file manager (Eduka-Settings → Default Programs)."""
+    try:
+        from eduka_common import default_file_manager
+        tool = default_file_manager()
+    except Exception:
+        tool = first(('pcmanfm-qt', 'thunar', 'nautilus', 'caja', 'nemo', 'dolphin'))
+    start([tool, str(Path.home())] if tool else ['xdg-open', str(Path.home())]) or start(['xdg-open', str(Path.home())])
 
 
 def task_manager():
@@ -410,11 +415,12 @@ ACTIONS = {
     'desktop-prev': lambda: workspace(-1),
     'desktop-next': lambda: workspace(1),
     'files': files,
+    'terminal': lambda: __import__('eduka_common').open_terminal(),
     'browser': lambda: start(['xdg-open', 'about:blank']) if not shutil.which('x-www-browser') else start(['x-www-browser']),
     'mail': lambda: start([first(('thunderbird', 'evolution', 'claws-mail', 'kmail', 'geary', 'sylpheed'))]),
     'settings': lambda: start(['eduka-settings']),
     'accessibility': lambda: start(['eduka-settings', '--page', 'accessibility']),
-    'display': lambda: start([first(('lxqt-config-monitor', 'arandr', 'xfce4-display-settings'))]) or start(['eduka-settings', '--page', 'display']),
+    'display': lambda: start(['eduka-settings', '--page', 'display']),
     'action-center': lambda: tell_panel('action-center') or start(['eduka-settings']),
     'notifications': lambda: tell_panel('notifications'),
     'emoji': lambda: start([first(('emote', 'gnome-characters', 'kcharselect', 'gucharmap'))]),
