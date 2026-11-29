@@ -141,6 +141,8 @@ ROWS_1128 = [
 ('Right click: add, rename or remove', 'Botão direito: adicionar, mudar o nome ou remover', 'Klik kanan: tambah, ganti nama atau hapus', "Klik liman-loos: aumenta, muda naran ka hasai"),
 ('Terminal (the one chosen in Default Programs)', 'Terminal (o escolhido em Programas predefinidos)', 'Terminal (yang dipilih di Program Bawaan)', "Terminál (ne'ebé hili iha Programa padraun)"),
 ('Calculator', 'Calculadora', 'Kalkulator', "Kalkuladora"),
+('The lightest, also for very old computers (recommended)', 'O mais leve, também para computadores muito antigos (recomendado)', 'Paling ringan, juga untuk komputer yang sangat lama (disarankan)', "Kmaan liu hotu, mós ba komputadór tuan tebes (rekomenda)"),
+('Light, with its own compositor', 'Leve, com o seu próprio compositor', 'Ringan, dengan compositor sendiri', "Kmaan, ho nia kompozitór rasik"),
 # ---------------------------------------------------------------- Eduka-Settings: window, side bar and All Settings
 ('Find a setting', 'Procurar uma definição', 'Cari pengaturan', "Buka konfigurasaun ida"),
 ('Every setting of Edukasaun Desktop Suite in one place. Type to search, or choose a tile.',

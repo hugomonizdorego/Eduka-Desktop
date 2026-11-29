@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, novembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'da versão 0.11 Pré-estável. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'da versão 1.1.28. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -24,26 +24,29 @@ SECTIONS = [
         ['**Eduka-Panel**', 'A barra em baixo: botão MENU, barra de tarefas, áreas de trabalho, ícones de estado, notificações e relógio.'],
         ['**Centro de ações**', 'Abre a partir do relógio: calendário e agenda, interruptores rápidos, volume, brilho e botões da sessão.'],
         ['**Eduka-Quick**', 'Um lançador rápido redondo e transparente para os programas mais usados ([[Super+Q]]).'],
-        ['**Eduka-Settings**', 'Uma janela para todas as definições: aspeto, painel, janelas, ecrã, som, teclado, rato, utilizadores e mais.'],
+        ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
-    ('h3', 'Novidades da versão 0.11 Pré-estável'),
+    ('h3', 'Novidades da versão 1.1.28'),
     ('ul', [
-        'O Eduka-Desktop abre com um clique em MENU ou um toque em [[Super]], também com o Centro de ações aberto.',
-        'A pesquisa do Eduka-Desktop também encontra as páginas do Eduka-Settings ("sound", "mouse", "workspace" …).',
-        'Um tema predefinido em azul suave, nas cores do logótipo do Edukasaun OS.',
-        'Uma página **Som** completa: dispositivos, testes, som nítido com o EasyEffects e correções para estalidos ou falta de som.',
-        'Áreas de trabalho, cantos ativos, foco que segue o rato, colar com o botão do meio e histórico da área de transferência ([[Super+V]]).',
-        'Gravação do ecrã com som ([[Super+Alt+R]]) e **Forçar fecho** para programas que deixam de responder.',
-        'Vidro fosco, tocar e arrastar no touchpad, mesas digitalizadoras, a placa gráfica dedicada para jogos e efeitos Compiz opcionais.',
-        'Melhor suporte para sessões Wayland (labwc, KWin) e uma lista dos dispositivos que ainda precisam de controlador.',
+        'A partir desta versão, uma versão é designada apenas pelo seu número: Edukasaun Desktop Suite 1.1.28.',
+        'O Eduka-Desktop abre depressa, também em computadores antigos, e responde de imediato.',
+        'A categoria **Edukasaun** está ordenada pelos níveis de ensino do sistema educativo de Timor-Leste.',
+        'Os programas podem ser **desinstalados** a partir do menu do botão direito; as partes do sistema estão protegidas.',
+        'O Eduka-Quick só inicia um programa quando clica nele, e a nova fatia **Edukasaun** reúne todos os programas de aprendizagem.',
+        'O **Eduka-Settings** é o único lugar para todas as definições, com páginas novas para Wi-Fi e rede, Bluetooth, Energia e '
+        'bateria, Impressoras e Programas predefinidos.',
+        'As áreas de trabalho são adicionadas, renomeadas e removidas com o botão direito no painel; o Centro de ações já não '
+        'precisa de barra de deslocamento.',
+        'Funciona com fluidez em computadores com 2 GB de memória; transparência e efeitos a partir de 4 GB.',
+        'O SDDM é o único ecrã de entrada e os temas são apenas temas Qt e LXQt.',
     ]),
     ('note', 'As imagens deste guia mostram a interface em inglês. O Eduka-Desktop também está traduzido em português, tétum e '
              'indonésio (Eduka-Settings → Idioma e hora).'),
 ]),
 ('login', 'Entrar e sair', [
     ('p', 'No ecrã de entrada escolha a sua conta (ou escreva o nome), escreva a palavra-passe e prima [[Enter]]. Os computadores com '
-          'leitor de impressões digitais também aceitam um dedo, se isso foi ligado em Eduka-Settings → Entrada e impressão digital.'),
+          'leitor de impressões digitais também aceitam um dedo, se isso foi ligado em Eduka-Settings → Utilizadores e entrada → Impressão digital.'),
     ('p', 'O ecrã de entrada só oferece a sessão **Eduka-Desktop**; ela inicia o LXQt com o Eduka-Panel e o Eduka-Desktop. A primeira '
           'entrada de uma conta nova configura o fundo, o tema, o teclado e a escala de ecrã recomendada.'),
     ('h3', 'O ecrã de saída'),
@@ -61,19 +64,40 @@ SECTIONS = [
     ('h3', 'Categorias'),
     ('p', 'A coluna da esquerda lista as categorias. **Edukasaun** reúne os programas para aprender, ciência e jogos; as outras seguem '
           'os grupos habituais: Acessórios, Gráficos, Internet, Escritório, Programação, Som e vídeo, Ferramentas do sistema, Acesso '
-          'universal e Preferências. **Tudo** mostra todos os programas. As categorias vazias ficam escondidas.'),
+          'universal e Preferências. **Tudo** mostra todos os programas. As categorias vazias ficam escondidas. Em **Edukasaun** '
+          'os programas estão ordenados por nível de ensino (ver abaixo).'),
     ('h3', 'Pesquisa'),
     ('p', 'Com o menu aberto, comece simplesmente a escrever. A pesquisa procura em todos os programas, seja qual for a categoria '
-          'escolhida, e entende nomes, descrições e palavras-chave. [[Enter]] inicia o primeiro resultado. A partir da versão 0.11 '
-          'Pré-estável a pesquisa também mostra as **páginas do Eduka-Settings** correspondentes: escreva "sound", "mouse" ou '
+          'escolhida, e entende nomes, descrições e palavras-chave. [[Enter]] inicia o primeiro resultado. '
+          'A pesquisa também mostra as **páginas do Eduka-Settings** correspondentes: escreva "sound", "mouse" ou '
           '"workspace" (ou as palavras na sua língua) e abra a definição diretamente.'),
     ('img', 'menu-search', 'Pesquisa de "sound": as páginas correspondentes do Eduka-Settings.'),
+    ('h3', 'Níveis de ensino na categoria Edukasaun'),
+    ('p', 'Os programas de aprendizagem de **Edukasaun** estão ordenados pelos níveis do sistema educativo de Timor-Leste (Lei de '
+          'Bases da Educação, Lei n.º 14/2008). Cada nível tem o seu título com o número de programas; um programa que serve para '
+          'vários níveis aparece em cada um deles.'),
+    ('table', ['Nível', 'Anos'], [
+        ['Pré-escolar', 'Educação pré-escolar, dos 3 aos 5 anos de idade'],
+        ['1.º ciclo', 'Ensino básico, 1.º ao 4.º ano'],
+        ['2.º ciclo', 'Ensino básico, 5.º e 6.º ano'],
+        ['3.º ciclo', 'Ensino básico, 7.º ao 9.º ano'],
+        ['Secundário', 'Ensino secundário, 10.º ao 12.º ano'],
+        ['Ensino superior', 'Ensino superior e professores'],
+        ['Todas as idades', 'Dicionários, quebra-cabeças e programas para todos'],
+    ]),
+    ('img', 'menu-levels', 'A categoria Edukasaun com os níveis de ensino.'),
+    ('p', 'Os botões por cima dos programas (**Todos os níveis**, **Pré-escolar**, **1.º ciclo** …) mostram só um nível. Os '
+          'programas instalados mais tarde são ordenados sozinhos a partir da sua descrição. Para mudar o nível de um programa, '
+          'clique nele com o botão direito → **Nível de ensino** e marque os níveis; **Automático** devolve a escolha ao '
+          'Eduka-Desktop.'),
+    ('img', 'menu-class-level', 'Botão direito → Nível de ensino (Class level).'),
     ('h3', 'Grelha, Lista e favoritos'),
     ('ul', [
         '**Grelha** mostra mosaicos grandes; **Lista** mostra os nomes com uma descrição curta (boa para leitores de ecrã e ecrãs pequenos).',
         'A coluna **Favoritos**, à direita, guarda os programas que usa mais. Clique com o botão direito num programa → **Adicionar aos favoritos**.',
         '**Informação do sistema** mostra a versão do Edukasaun OS e do ambiente de trabalho.',
-        'Os botões em baixo abrem o Gestor de ficheiros, o Terminal, o Eduka-Settings e o Sobre.',
+        'Os botões em baixo abrem o Gestor de ficheiros, o Terminal (os programas escolhidos em Eduka-Settings → Programas '
+        'predefinidos), o Eduka-Settings e o Sobre.',
         'Em ecrãs pequenos (menos de 900 píxeis de largura) o menu usa um formato mais estreito e mostra os favoritos como uma categoria.',
     ]),
     ('h3', 'O menu do botão direito de um programa'),
@@ -82,7 +106,17 @@ SECTIONS = [
         '**Adicionar aos favoritos**, **Adicionar ao ambiente de trabalho** (um ícone no ambiente de trabalho) e **Fixar na barra de tarefas** (um botão no painel).',
         '**Adicionar ao Eduka-Quick** coloca o programa no lançador rápido redondo.',
         '**Abrir a pasta** mostra onde está o ficheiro do programa.',
+        '**Nível de ensino** (programas da categoria Edukasaun) escolhe os níveis de ensino do programa.',
+        '**Desinstalar…** remove o programa do computador (ver abaixo).',
     ]),
+    ('h3', 'Desinstalar um programa'),
+    ('p', 'Clique num programa com o botão direito → **Desinstalar…**. O Eduka-Desktop verifica primeiro o que seria removido e '
+          'mostra-o; **Desinstalar** pede a palavra-passe de um administrador e remove o programa. Os seus ficheiros e definições '
+          'ficam. Os programas Flatpak e Snap são removidos da mesma forma; um atalho criado por si só sai do menu.'),
+    ('img', 'uninstall', 'Desinstalar: primeiro mostra o que vai ser removido.', 'half'),
+    ('note', 'As partes do sistema não podem ser removidas aqui: a sessão, o gestor de janelas, o ecrã de entrada, o som, a rede, '
+             'os controladores, o núcleo e o próprio Edukasaun Desktop Suite. Remover um programa como o editor de texto ou um '
+             'leitor multimédia nunca retira o LXQt, por isso pode usar outro programa (Eduka-Settings → Programas predefinidos).'),
 ]),
 ('panel', 'Eduka-Panel', [
     ('p', 'O Eduka-Panel é a barra em baixo no ecrã. Da esquerda para a direita mostra o botão MENU, os programas fixados, as janelas '
@@ -99,14 +133,16 @@ SECTIONS = [
     ('h3', 'Áreas de trabalho'),
     ('p', 'Os números **1 2 3 4** são as áreas de trabalho virtuais: ambientes separados para tarefas diferentes, por exemplo uma aula na '
           'área 1 e o navegador na área 2. Clique num número, deslize sobre os números ou prima [[Ctrl+Super+Left]] e '
-          '[[Ctrl+Super+Right]]. O número de áreas de trabalho define-se em Eduka-Settings → Janelas e áreas de trabalho.'),
+          '[[Ctrl+Super+Right]]. O número de áreas de trabalho define-se em Eduka-Settings → Janelas e áreas de trabalho. Clique '
+          'nos números com o botão direito para **adicionar**, **mudar o nome** ou **remover** uma área de trabalho.'),
+    ('img', 'workspace-menu', 'Botão direito nas áreas de trabalho: adicionar, mudar o nome ou remover.', 'half'),
     ('h3', 'Ícones de estado'),
     ('table', ['Ícone', 'Clique', 'Botão direito ou mais'], [
         ['Unidades amovíveis', 'Lista as pens USB e cartões; ejete-os em segurança.', 'Abrir a unidade no gestor de ficheiros.'],
-        ['Rede', 'Redes Wi-Fi e ligação por cabo.', 'Definições de rede.'],
-        ['Bluetooth', 'Ligar ou desligar, emparelhar um dispositivo (só quando o computador tem Bluetooth).', 'Gestor de Bluetooth.'],
+        ['Rede', 'Redes Wi-Fi e ligação por cabo.', 'Eduka-Settings → Wi-Fi e rede.'],
+        ['Bluetooth', 'Ligar ou desligar, emparelhar um dispositivo (só quando o computador tem Bluetooth).', 'Eduka-Settings → Bluetooth; Enviar ficheiros (com o Blueman).'],
         ['Som', 'Volume, dispositivo de saída e o interruptor Som nítido.', 'Deslize para mudar o volume.'],
-        ['Bateria', 'Carga, tempo restante e modo de energia (portáteis).', 'Definições de energia.'],
+        ['Bateria', 'Carga, tempo restante e modo de energia (portáteis).', 'Eduka-Settings → Energia e bateria.'],
         ['Notificações', 'As últimas mensagens; Não incomodar.', 'Definições de notificações.'],
         ['Teclado (US, PT …)', 'Muda a disposição do teclado.', 'Definições do teclado.'],
         ['Relógio', 'Abre o Centro de ações.', 'Estilo e definições do relógio.'],
@@ -133,17 +169,23 @@ SECTIONS = [
         'Barras de **volume e brilho**; a seta ao lado do volume escolhe o dispositivo de saída.',
         '**Bloquear, Terminar sessão, Reiniciar, Desligar** em baixo.',
         'A pega em cima torna o Centro de ações maior ou menor; a seta em cima à direita liga o modo compacto.',
+        'Tudo cabe sem barra de deslocamento; em ecrãs pequenos os cartões aproximam-se e a última notificação fica atrás do '
+        'ícone das notificações.',
     ]),
 ]),
 ('quick', 'Eduka-Quick', [
     ('p', 'Prima [[Super+Q]] para abrir o Eduka-Quick onde está o ponteiro do rato. Mostra num círculo os programas que usa mais. '
-          'Aponte para uma fatia e clique, ou prima o número que ela mostra ([[1]] a [[9]]). [[Esc]] fecha-o.'),
+          'Aponte para uma fatia e clique, ou prima o número que ela mostra ([[1]] a [[9]]). Só um clique numa fatia (ou [[Enter]] '
+          'ou um número) inicia um programa: [[Esc]], [[Super+Q]] outra vez ou um clique fora ou no centro fecham o Eduka-Quick sem '
+          'iniciar nada.'),
     ('img', 'quick', 'O Eduka-Quick, o lançador rápido redondo.', 'half'),
     ('ul', [
+        'A fatia **Edukasaun** reúne todos os programas de aprendizagem; com muitos programas mostra um grupo por nível de ensino.',
         'Mantenha o botão do rato premido no centro transparente e arraste para mover o Eduka-Quick; da próxima vez abre aí.',
         'Clique com o botão direito num programa no Eduka-Desktop → **Adicionar ao Eduka-Quick** para o acrescentar.',
         'Eduka-Settings → Eduka-Quick escolhe o número de fatias (4 a 12), o aspeto e os programas.',
     ]),
+    ('img', 'quick-edukasaun', 'A fatia Edukasaun do Eduka-Quick: todos os programas de aprendizagem.', 'third'),
 ]),
 ('notifications', 'Notificações', [
     ('p', 'Os programas mostram mensagens curtas em baixo à direita, por cima do relógio. Desaparecem sozinhas passados alguns '
@@ -153,24 +195,76 @@ SECTIONS = [
           'aparecer. Eduka-Settings → Eduka-Panel → Notificações define quanto tempo as mensagens ficam e se são guardadas.'),
 ]),
 ('settings', 'Eduka-Settings', [
-    ('p', 'Abra o Eduka-Settings a partir do menu (botão **Definições**), com [[Super+I]] ou com o botão direito num mosaico do Centro de '
-          'ações. A primeira página, **Todas as definições**, mostra todas as definições por grupos, com a sua própria caixa de '
-          'pesquisa. A lista à esquerda leva às páginas; as páginas sobre o mesmo assunto partilham uma entrada com separadores em cima.'),
+    ('p', 'O Eduka-Settings é o único lugar para todas as definições do Edukasaun Desktop Suite. Abra-o a partir do menu (botão '
+          '**Definições**), com [[Super+I]], ou com o botão direito num mosaico do Centro de ações ou num ícone de estado do painel. '
+          'A primeira página, **Todas as definições**, mostra cada definição como um mosaico com uma descrição curta; **Procurar uma '
+          'definição**, no topo da barra lateral, pesquisa em todas. A barra lateral tem quatro grupos; as páginas sobre o mesmo '
+          'assunto partilham uma entrada com separadores em cima.'),
     ('img', 'settings-overview', 'Todas as definições (All Settings), a primeira página do Eduka-Settings.'),
     ('p', 'A maior parte das alterações é usada logo. **Aplicar** ([[Ctrl+S]]) aplica tudo e mantém a janela aberta; **Guardar e fechar** '
           'aplica e fecha. As definições do computador inteiro (outras contas, ecrã de entrada, Controlo parental, impressões '
-          'digitais) pedem a palavra-passe de um administrador. **Repor predefinições**, em baixo à esquerda, repõe as predefinições '
-          'Edukasaun do Eduka-Desktop e do Eduka-Panel (tema, transparência, tamanho, disposição, botão do menu); os favoritos, os '
-          'programas fixados e o ecrã de entrada mantêm-se.'),
+          'digitais) pedem a palavra-passe de um administrador. **Repor as predefinições do Eduka-Desktop…** (Desempenho e '
+          'manutenção → Manutenção) repõe as predefinições Edukasaun do Eduka-Desktop e do Eduka-Panel; os favoritos, os programas '
+          'fixados e o ecrã de entrada mantêm-se.'),
     ('table', ['Grupo', 'Páginas'], [
-        ['PERSONALIZAR', 'Aparência (Tema, Tipos de letra, Efeitos) · Fundo e ícones'],
-        ['AMBIENTE', 'Eduka-Desktop · Eduka-Quick · Eduka-Panel (Painel, Relógio, Notificações) · Janelas e áreas de trabalho'],
-        ['DISPOSITIVOS', 'Ecrã · Som (Som, Som nítido, Qualidade e correções) · Teclado (Teclado, Atalhos) · Rato e toque'],
-        ['SISTEMA', 'Utilizadores · Idioma e hora · Acessibilidade · Controlo parental · Entrada e impressão digital · Manutenção'],
+        ['PERSONALIZAR', 'Aparência (Tema, Tipos de letra, Efeitos) · Fundo e ambiente de trabalho (Fundo, Ícones do ambiente de '
+                         'trabalho)'],
+        ['EDUKA DESKTOP', 'Eduka-Desktop · Eduka-Quick · Eduka-Panel (Painel, Relógio e meteorologia, Notificações) · Janelas e áreas '
+                          'de trabalho (Janelas, Áreas de trabalho e cantos, Capturas e gravação)'],
+        ['REDE E DISPOSITIVOS', 'Rede e Bluetooth (Wi-Fi e rede, Bluetooth) · Ecrã e energia (Ecrã, Energia e bateria) · Som (Som, '
+                                'Som nítido, Qualidade e correções) · Teclado (Teclado, Atalhos) · Rato e toque (Rato, Touchpad, '
+                                'Ecrã tátil) · Impressoras'],
+        ['SISTEMA', 'Utilizadores e entrada (Utilizadores, Ecrã de entrada, Impressão digital) · Idioma e hora · Programas '
+                    'predefinidos · Acessibilidade · Controlo parental (Controlo parental, Privacidade) · Desempenho e manutenção'],
     ]),
+    ('p', 'No fim de Todas as definições, **Ferramentas avançadas** lista as ferramentas do LXQt e do Debian que estão instaladas '
+          '(programas de arranque, método de introdução, ligações de rede, gestor de Bluetooth, configuração de impressoras, discos, '
+          'firewall, fontes de software). Não são precisas no dia a dia e ficam escondidas no menu.'),
+]),
+('network', 'Rede, Bluetooth, energia, impressoras e programas predefinidos', [
+    ('p', 'Estas páginas do Eduka-Settings substituem as ferramentas separadas do LXQt e do GNOME, para que todas as definições '
+          'fiquem num só lugar.'),
+    ('h3', 'Wi-Fi e rede'),
+    ('ul', [
+        'A linha de cima mostra a ligação, o seu endereço, o interruptor do Wi-Fi e o **Modo de avião**.',
+        '**Redes Wi-Fi**: escolha uma rede e prima **Ligar**; uma rede com cadeado pede a palavra-passe uma vez. **Procurar de '
+        'novo** procura redes; **Rede oculta…** liga a uma rede que não mostra o nome.',
+        '**Redes guardadas**: ligar automaticamente ou não, **Endereço…** para um endereço fixo (por exemplo para um servidor da '
+        'escola) e **Esquecer**. Alterar uma rede guardada pode pedir a palavra-passe de um administrador.',
+        '**Mais opções (VPN, proxy)…** abre a ferramenta de ligações de rede quando está instalada.',
+    ]),
+    ('img', 'settings-network', 'Rede e Bluetooth → Wi-Fi e rede.'),
+    ('h3', 'Bluetooth'),
+    ('p', 'Ligue o Bluetooth, coloque o dispositivo em modo de emparelhamento (veja o manual), prima **Procurar dispositivos**, '
+          'escolha-o e prima **Ligar**. Auscultadores, altifalantes, ratos, teclados e telemóveis aparecem como ligados, '
+          'emparelhados ou encontrados; **Remover** esquece um dispositivo. Os dispositivos que mostram um código para escrever '
+          'precisam do Gestor de Bluetooth (Blueman).'),
+    ('img', 'settings-bluetooth', 'Rede e Bluetooth → Bluetooth.'),
+    ('h3', 'Energia e bateria'),
+    ('ul', [
+        'Nos portáteis: a carga, o tempo restante ou até ficar cheia, e a saúde da bateria.',
+        '**Modo de energia**: Poupança de energia (a bateria dura mais), Equilibrado ou Desempenho (quando o power-profiles-daemon '
+        'está instalado).',
+        '**Quando o computador não é usado**: desligar o ecrã, bloquear, suspender ou encerrar após alguns minutos, ligado à '
+        'corrente e na bateria; não enquanto um vídeo ou uma apresentação ocupa o ecrã.',
+        '**Ao fechar a tampa** (portáteis), o **botão de energia** e a **bateria quase vazia**: o que o computador faz.',
+    ]),
+    ('img', 'settings-power', 'Ecrã e energia → Energia e bateria (um computador de secretária sem bateria).'),
+    ('h3', 'Impressoras'),
+    ('p', 'A maioria das impressoras de rede e USB aparece sozinha. Escolha uma impressora para a tornar predefinida, imprimir uma '
+          'página de teste ou cancelar os seus trabalhos. **Adicionar uma impressora…** abre a configuração de impressoras (ou a '
+          'página do CUPS no navegador web).'),
+    ('img', 'settings-printers', 'Impressoras.'),
+    ('h3', 'Programas predefinidos'),
+    ('p', 'Escolha que programa abre páginas web, correio eletrónico, pastas, ficheiros de texto, imagens, vídeos, música e '
+          'documentos PDF, e que terminal abre com [[Ctrl+Alt+T]]. Pode escolher qualquer programa instalado, por isso os '
+          'programas que vêm com o LXQt podem ser removidos ou substituídos à vontade; quando um programa escolhido é '
+          'desinstalado, é usado o seguinte que consegue abrir o ficheiro.'),
+    ('img', 'settings-apps', 'Sistema → Programas predefinidos.'),
 ]),
 ('look', 'Aparência, fundo e tipos de letra', [
-    ('p', '**Aparência → Tema** escolhe um de sete temas. Cada tema também dá estilo aos programas GTK e Qt e às molduras das janelas.'),
+    ('p', '**Aparência → Tema** escolhe um de sete temas. Cada tema dá estilo aos programas Qt e LXQt, às caixas de diálogo, aos '
+          'menus e às molduras das janelas; os programas GTK usam o seu aspeto padrão claro ou escuro.'),
     ('table', ['Tema', 'Para'], [
         ['**Eduka-Pastel** (predefinido)', 'O azul suave do logótipo do Edukasaun OS; claro e amigável para a escola.'],
         ['Eduka-Default-Theme', 'Um aspeto calmo e claro com destaques coloridos.'],
@@ -187,7 +281,7 @@ SECTIONS = [
         '**Ambiente de trabalho desfocado atrás do ecrã de saída**: funciona em qualquer computador.',
         '**Tipos de letra**: as letras do ambiente de trabalho, dos documentos e dos títulos das janelas, o tamanho e a suavização.',
         '**Efeitos**: animações e o compositor (Automático serve para a maioria dos computadores).',
-        '**Fundo e ícones**: imagens de /usr/share/background/Edukasaun ou suas, uma apresentação de imagens, e os ícones do ambiente de trabalho.',
+        '**Fundo e ambiente de trabalho**: imagens de /usr/share/background/Edukasaun ou suas, uma apresentação de imagens, e os ícones do ambiente de trabalho.',
     ]),
 ]),
 ('desktop-panel', 'Definições do Eduka-Desktop, Eduka-Quick e Eduka-Panel', [
@@ -208,7 +302,8 @@ SECTIONS = [
         '**Histórico da área de transferência**: [[Super+V]] lista os textos que copiou. Fica só na memória, nunca no disco; as '
         'palavras-passe copiadas de um gestor de palavras-passe não são guardadas.',
         '**Programas que não respondem**: propor forçar o fecho de um programa que não responde há 1, 2 ou 5 minutos.',
-        '**Gestor de janelas**: xfwm4 (recomendado), Openbox (o mais leve), KWin, Marco ou Compiz (efeitos 3D, instalado à parte). '
+        '**Gestor de janelas**: Openbox (recomendado, o mais leve), xfwm4 (com o seu próprio compositor), KWin, Marco ou Compiz '
+        '(efeitos 3D, instalado à parte). '
         'A escolha é usada a partir da próxima entrada.',
     ]),
     ('img', 'settings-windows', 'Janelas e áreas de trabalho → Janelas.'),
@@ -369,28 +464,42 @@ SECTIONS = [
           'desligar. As alterações pedem a palavra-passe de um administrador. **Privacidade** apaga os ficheiros recentes, as '
           'miniaturas e o lixo.'),
     ('img', 'settings-parental', 'Controlo parental.'),
-    ('h3', 'Entrada e impressão digital'),
-    ('p', 'O aspeto do ecrã de entrada (SDDM, ou LightDM como opção), a entrada automática (pede sempre a palavra-passe de um '
-          'administrador) e a entrada com impressão digital: acrescente um dedo e depois ligue "Usar a impressão digital".'),
+    ('h3', 'Ecrã de entrada e impressão digital'),
+    ('p', 'Utilizadores e entrada → **Ecrã de entrada**: o aspeto do ecrã de entrada SDDM e a entrada automática (pede sempre a '
+          'palavra-passe de um administrador). **Impressão digital**: acrescente um dedo e depois ligue "Usar a impressão digital".'),
 ]),
-('maintenance', 'Manutenção, memória, controladores e firmware', [
+('maintenance', 'Desempenho, manutenção, controladores e firmware', [
     ('ul', [
         '**Reconstruir a lista de aplicações**: depois de instalar ou remover programas.',
         '**Recarregar o Eduka-Desktop** e **Reiniciar o Eduka-Panel**: quando o menu ou o painel parecem errados ou deixam de responder.',
         '**Reparar o tema e a sessão do LXQt**: quando o LXQt pede um gestor de janelas ou o tema parece errado; as definições antigas ficam guardadas como cópia.',
         '**Controladores e firmware**: lista os dispositivos Wi-Fi, de rede, de som, gráficos e Bluetooth que ainda não têm '
         'controlador, com o pacote de firmware a instalar ("Instalar o firmware em falta…"). Reinicie o computador depois.',
-        '**Memória**: poupança de memória, um aviso antes de a memória acabar, os programas que usam mais memória, e o zram e o '
-        'earlyoom, que mantêm fluidos os computadores com 2 a 4 GB de memória.',
+        '**Repor as predefinições do Eduka-Desktop…**: o tema, a transparência, o tamanho, a disposição e o botão do menu voltam '
+        'às predefinições Edukasaun; os favoritos, os programas fixados e o ecrã de entrada mantêm-se.',
     ]),
-    ('img', 'settings-maintenance', 'Manutenção com Controladores e firmware.'),
+    ('img', 'settings-maintenance', 'Desempenho e manutenção → Manutenção.'),
+    ('h3', 'Desempenho'),
+    ('p', 'O Edukasaun Desktop Suite funciona em computadores de 2010 até hoje. **Desempenho** mostra o que este computador '
+          'aguenta: com menos de 4 GB de memória, um só thread de CPU ou sem controlador gráfico é **Leve** — o ambiente de '
+          'trabalho fica opaco e calmo, sem compositor nem animações, e funciona com fluidez com 2 GB. A partir de 4 GB com '
+          'controlador gráfico é **Completo**: a transparência, o vidro e os efeitos são permitidos. "Automático" serve para a '
+          'maioria dos computadores; uma escola pode escolher Leve ou Completo à mão.'),
+    ('ul', [
+        'A memória em uso e os programas que usam mais memória (**Fechar programa**).',
+        '**Poupança de memória** e um aviso antes de a memória acabar.',
+        'O **zram** (memória comprimida) e o **earlyoom** mantêm fluidos os computadores com 2 a 4 GB de memória.',
+    ]),
+    ('img', 'settings-memory', 'Desempenho e manutenção → Desempenho.'),
 ]),
 ('old-pc', 'Computadores antigos, Wayland e Compiz', [
     ('h3', 'Computadores antigos e lentos'),
     ('ul', [
-        'Escolha o **Eduka-Low-Theme** (Aparência → Tema): sem transparência e sem efeitos.',
-        'Use o **Openbox** como gestor de janelas (Janelas e áreas de trabalho → Janelas) e deixe o compositor em Automático.',
-        'Ligue o zram e o earlyoom (Manutenção → Memória); deixe o Som nítido desligado em computadores com 2 GB de memória.',
+        'O Desempenho mostra sozinho **Leve** em computadores com menos de 4 GB de memória: sem compositor, transparência nem animações.',
+        'Escolha o **Eduka-Low-Theme** (Aparência → Tema): plano e opaco.',
+        'Mantenha o **Openbox**, o gestor de janelas do Edukasaun Desktop Suite (Janelas e áreas de trabalho → Janelas), e o '
+        'compositor em Automático.',
+        'Ligue o zram e o earlyoom (Desempenho e manutenção → Desempenho); deixe o Som nítido desligado em computadores com 2 GB de memória.',
         'Grave o ecrã com "15 imagens por segundo" e "Ficheiro pequeno".',
     ]),
     ('h3', 'Wayland'),
@@ -408,15 +517,18 @@ SECTIONS = [
         ['Sem som', 'Som → escolha a saída certa e prima "Testar ambos"; Qualidade e correções → "Verificar o meu som".'],
         ['Som com estalidos', 'Qualidade e correções → "Memória de som maior" e "Manter a placa de som acordada", depois "Aplicar e reiniciar o som".'],
         ['O projetor não tem som', 'Escolha a saída HDMI ou o perfil HDMI da placa.'],
-        ['O Wi-Fi não funciona', 'Manutenção → Controladores e firmware: instale o firmware indicado e reinicie.'],
+        ['O Wi-Fi não funciona', 'Wi-Fi e rede: escolha a rede e prima Ligar. Nenhuma rede na lista: Manutenção → Controladores e firmware, instale o firmware indicado e reinicie.'],
         ['Um programa bloqueou', 'Espere, ou [[Ctrl+Alt+Esc]] → Forçar fecho.'],
+        ['Remover um programa', 'Clique nele com o botão direito no Eduka-Desktop → Desinstalar…'],
         ['O menu ou o painel parecem errados', 'Manutenção → Recarregar o Eduka-Desktop / Reiniciar o Eduka-Panel.'],
         ['Está tudo pequeno ou grande demais', 'Ecrã → Escala, depois termine a sessão e volte a entrar.'],
-        ['O computador está lento', 'Eduka-Low-Theme, Openbox, zram e earlyoom (capítulo "Computadores antigos").'],
+        ['O computador está lento', 'Desempenho: Leve, Eduka-Low-Theme, zram e earlyoom (capítulo "Computadores antigos").'],
         ['Esqueceu a palavra-passe', 'Um administrador muda-a em Utilizadores; com a entrada por impressão digital pode definir uma nova depois de entrar com o dedo.'],
     ]),
-    ('p', 'Sobre o Edukasaun Desktop (menu → Sobre, ou Manutenção → Sobre) mostra a versão e os créditos dos projetos que o Edukasaun '
-          'Desktop usa. Sítio web: www.edukasaunos.tl.'),
-    ('img', 'about', 'Sobre o Edukasaun Desktop.', 'half'),
+    ('p', 'Sobre o Edukasaun Desktop Suite (menu → Sobre, ou Manutenção → Sobre o Edukasaun Desktop Suite) mostra a versão, as '
+          'novidades, os agradecimentos às pessoas e organizações que apoiaram o Edukasaun OS — WAWATA BIEN, Lda, Puru Timor, '
+          'Likisahost e a Fundasaun Desenvolvimento Software Livre (FDSL) — e os créditos dos projetos que usa. Um clique num nome '
+          'abre a sua página. Sítio web: www.edukasaunos.tl.'),
+    ('img2', [('about', 'Sobre o Edukasaun Desktop Suite.'), ('about-thanks', 'Agradecimentos e créditos.')]),
 ]),
 ]

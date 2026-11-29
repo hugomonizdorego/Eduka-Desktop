@@ -1029,6 +1029,9 @@ class ExtPages:
         self.ov_search.addAction(get_icon('edit-find', 'system-search'), QLineEdit.LeadingPosition)
         self.ov_search.textChanged.connect(self.filter_overview)
         p.v.addWidget(self.ov_search)
+        # One search box only (1.1.28): "Find a setting" in the side bar
+        # filters these tiles; this field stays hidden and in step with it.
+        self.ov_search.hide()
         index = {}
         for title, entries in SETTINGS_SECTIONS:
             for key, name, icon, words, *desc in entries:

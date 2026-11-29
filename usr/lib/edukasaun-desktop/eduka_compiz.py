@@ -26,9 +26,10 @@ STATE = CONFIG_HOME/'eduka-desktop'/'desktop'/'compiz.json'
 WRAPPER = '/usr/lib/edukasaun-desktop/eduka-compiz'
 PROFILE = os.environ.get('COMPIZ_CONFIG_PROFILE') or 'Default'
 DEFAULTS_VERSION = 1
+# Openbox first: the window manager of Edukasaun Desktop Suite (1.1.28).
 WINDOW_MANAGERS = (
-    ('xfwm4', 'xfwm4', 'Light, with its own compositor (recommended)'),
-    ('openbox', 'Openbox', 'The lightest, for very old computers'),
+    ('openbox', 'Openbox', 'The lightest, also for very old computers (recommended)'),
+    ('xfwm4', 'xfwm4', 'Light, with its own compositor'),
     ('kwin_x11', 'KWin', 'The window manager of KDE Plasma'),
     ('marco', 'Marco', 'The window manager of MATE'),
     ('compiz', 'Compiz', '3D effects: wobbly windows, the cube, all windows side by side (needs 3D graphics)'),

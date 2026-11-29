@@ -9,7 +9,7 @@ SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick and Edu
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, November 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 0.11 Pre-Stable.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.28.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -24,26 +24,28 @@ SECTIONS = [
         ['**Eduka-Panel**', 'The bar at the bottom: MENU button, taskbar, workspaces, status icons, notifications and the clock.'],
         ['**Action Center**', 'Opens from the clock: calendar and agenda, quick switches, volume, brightness and the session buttons.'],
         ['**Eduka-Quick**', 'A round, see-through quick launcher for the programs used most ([[Super+Q]]).'],
-        ['**Eduka-Settings**', 'One window for every setting: look, panel, windows, display, sound, keyboard, mouse, users and more.'],
+        ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
-    ('h3', 'What is new in 0.11 Pre-Stable'),
+    ('h3', 'What is new in 1.1.28'),
     ('ul', [
-        'Eduka-Desktop opens with one click on MENU or one press of [[Super]], also while the Action Center is open.',
-        'The search of Eduka-Desktop also finds the pages of Eduka-Settings ("sound", "mouse", "workspace" …).',
-        'A soft blue default theme in the colors of the Edukasaun OS logo.',
-        'A complete **Sound** page: devices, tests, clear sound with EasyEffects, and fixes for crackling or missing sound.',
-        'Workspaces, hot corners, focus follows the mouse, middle-click paste and a clipboard history ([[Super+V]]).',
-        'Screen recording with sound ([[Super+Alt+R]]) and **Force Close** for programs that stop answering.',
-        'Frosted glass, touchpad tap-and-drag, pen tablets, the dedicated graphics card for games, optional Compiz effects.',
-        'Better support for Wayland sessions (labwc, KWin) and a list of devices that still need a driver.',
+        'From this version on, a release is named only by its number: Edukasaun Desktop Suite 1.1.28.',
+        'Eduka-Desktop opens fast, also on old computers, and answers at once.',
+        'The **Edukasaun** category is sorted by the class levels of the school system of Timor-Leste.',
+        'Programs can be **uninstalled** from their right-click menu; parts of the system are protected.',
+        'Eduka-Quick starts a program only when you click it, and its new **Edukasaun** slice holds every learning program.',
+        '**Eduka-Settings** is the one place for every setting, with new pages for Wi-Fi & Network, Bluetooth, Power & Battery, '
+        'Printers and Default Programs.',
+        'Workspaces are added, renamed and removed with a right click on the panel; the Action Center no longer needs a scroll bar.',
+        'Smooth on computers with 2 GB of memory; transparency and effects from 4 GB.',
+        'SDDM is the one login screen, and the themes are Qt and LXQt themes only.',
     ]),
     ('note', 'The pictures in this guide show the English interface. Eduka-Desktop is also translated into Tetun, Portuguese '
              'and Indonesian (Eduka-Settings → Language & Time).'),
 ]),
 ('login', 'Logging in and out', [
     ('p', 'At the login screen choose your account (or type your name), type your password and press [[Enter]]. Computers with a '
-          'fingerprint reader can also accept a finger when this was switched on in Eduka-Settings → Login & Fingerprint.'),
+          'fingerprint reader can also accept a finger when this was switched on in Eduka-Settings → Users & Login → Fingerprint.'),
     ('p', 'Only the **Eduka-Desktop** session is offered at the login screen; it starts LXQt with Eduka-Panel and Eduka-Desktop. '
           'The first login of a new account sets up the wallpaper, the theme, the keyboard and the recommended display scale.'),
     ('h3', 'The leave screen'),
@@ -61,18 +63,38 @@ SECTIONS = [
     ('h3', 'Categories'),
     ('p', 'The column on the left lists the categories. **Edukasaun** collects the programs for learning, science and games; '
           'the others follow the usual groups: Accessories, Graphics, Internet, Office, Programming, Sound & Video, System Tools, '
-          'Universal Access and Preferences. **All** shows every program. Empty categories are hidden.'),
+          'Universal Access and Preferences. **All** shows every program. Empty categories are hidden. In **Edukasaun** the '
+          'programs are sorted by class level (see below).'),
     ('h3', 'Search'),
     ('p', 'Just start typing when the menu is open. The search covers every program, whatever category is chosen, and it '
-          'understands names, descriptions and keywords. [[Enter]] starts the first result. From 0.11 Pre-Stable the search also '
+          'understands names, descriptions and keywords. [[Enter]] starts the first result. The search also '
           'lists the matching **pages of Eduka-Settings**: type "sound", "mouse" or "workspace" and open the setting directly.'),
     ('img', 'menu-search', 'Searching for "sound": the matching pages of Eduka-Settings.'),
+    ('h3', 'Class levels in the Edukasaun category'),
+    ('p', 'The learning programs of **Edukasaun** are sorted by the levels of the school system of Timor-Leste (Lei de Bases '
+          'da Educação, Lei n.º 14/2008). Every level has its own heading with the number of programs; a program that suits '
+          'several levels is shown in each of them.'),
+    ('table', ['Level', 'Classes'], [
+        ['Pre-school', 'Pre-school education, ages 3 to 5'],
+        ['1st cycle', 'Basic education, years 1 to 4'],
+        ['2nd cycle', 'Basic education, years 5 and 6'],
+        ['3rd cycle', 'Basic education, years 7 to 9'],
+        ['Secondary', 'Secondary education, years 10 to 12'],
+        ['Higher education', 'Higher education and teachers'],
+        ['All ages', 'Dictionaries, puzzles and programs for everyone'],
+    ]),
+    ('img', 'menu-levels', 'The Edukasaun category with the class levels.'),
+    ('p', 'The buttons above the programs (**All levels**, **Pre-school**, **1st cycle** …) show one level only. Programs that are '
+          'installed later are sorted by themselves from their description. To change the level of a program, right-click it → '
+          '**Class level** and tick the levels; **Automatic** gives the choice back to Eduka-Desktop.'),
+    ('img', 'menu-class-level', 'Right-click → Class level.'),
     ('h3', 'Grid, List and favorites'),
     ('ul', [
         '**Grid** shows big tiles; **List** shows names with a short description (good for screen readers and small screens).',
         'The column **Favorites** on the right keeps the programs you use most. Right-click a program → **Add to Favorites**.',
         '**System Information** shows the version of Edukasaun OS and of the desktop.',
-        'The buttons at the bottom open the File Manager, the Terminal, Eduka-Settings and About.',
+        'The buttons at the bottom open the File Manager, the Terminal (the programs chosen in Eduka-Settings → Default Programs), '
+        'Eduka-Settings and About.',
         'On small screens (under 900 pixels wide) the menu uses a narrower layout and shows the favorites as a category.',
     ]),
     ('h3', 'The right-click menu of a program'),
@@ -81,7 +103,17 @@ SECTIONS = [
         '**Add to Favorites**, **Add to Desktop** (an icon on the desktop) and **Pin to Taskbar** (a button on the panel).',
         '**Add to Eduka-Quick** puts the program into the round quick launcher.',
         '**Open Containing Folder** shows where the program file is.',
+        '**Class level** (programs of the Edukasaun category) chooses the school levels of the program.',
+        '**Uninstall…** removes the program from the computer (see below).',
     ]),
+    ('h3', 'Uninstalling a program'),
+    ('p', 'Right-click a program → **Uninstall…**. Eduka-Desktop first checks what would be removed and shows it; **Uninstall** '
+          'asks for an administrator password and removes the program. Your own files and settings stay. Flatpak and Snap programs '
+          'are removed the same way; a launcher you made yourself is only taken out of the menu.'),
+    ('img', 'uninstall', 'Uninstall: what will be removed is shown first.', 'half'),
+    ('note', 'Parts of the system cannot be removed here: the desktop session, the window manager, the login screen, sound, '
+             'network, drivers, the kernel and Edukasaun Desktop Suite itself. Removing a program such as the text editor or a '
+             'media player never takes LXQt away, so another program can be used instead (Eduka-Settings → Default Programs).'),
 ]),
 ('panel', 'Eduka-Panel', [
     ('p', 'Eduka-Panel is the bar at the bottom of the screen. From left to right it shows the MENU button, the pinned '
@@ -98,14 +130,16 @@ SECTIONS = [
     ('h3', 'Workspaces'),
     ('p', 'The numbers **1 2 3 4** are the virtual workspaces: separate desktops for different tasks, for example a lesson on '
           'workspace 1 and the browser on workspace 2. Click a number, scroll over the numbers, or press [[Ctrl+Super+Left]] and '
-          '[[Ctrl+Super+Right]]. The number of workspaces is set in Eduka-Settings → Windows & Workspaces.'),
+          '[[Ctrl+Super+Right]]. The number of workspaces is set in Eduka-Settings → Windows & Workspaces. Right-click the numbers to '
+          '**add**, **rename** or **remove** a workspace.'),
+    ('img', 'workspace-menu', 'Right-click the workspaces: add, rename or remove.', 'half'),
     ('h3', 'Status icons'),
     ('table', ['Icon', 'Click', 'Right-click or more'], [
         ['Removable drives', 'Lists USB sticks and cards; eject them safely.', 'Open the drive in the file manager.'],
-        ['Network', 'Wi-Fi networks and cable connection.', 'Network settings.'],
-        ['Bluetooth', 'Switch on or off, pair a device (only when the computer has Bluetooth).', 'Bluetooth manager.'],
+        ['Network', 'Wi-Fi networks and cable connection.', 'Eduka-Settings → Wi-Fi & Network.'],
+        ['Bluetooth', 'Switch on or off, pair a device (only when the computer has Bluetooth).', 'Eduka-Settings → Bluetooth; Send Files (with Blueman).'],
         ['Sound', 'Volume, output device and the Clear sound switch.', 'Scroll to change the volume.'],
-        ['Battery', 'Charge, time left and power mode (laptops).', 'Power settings.'],
+        ['Battery', 'Charge, time left and power mode (laptops).', 'Eduka-Settings → Power & Battery.'],
         ['Notifications', 'The latest messages; Do Not Disturb.', 'Notification settings.'],
         ['Keyboard (US, PT …)', 'Switches the keyboard layout.', 'Keyboard settings.'],
         ['Clock', 'Opens the Action Center.', 'Clock style and settings.'],
@@ -132,17 +166,23 @@ SECTIONS = [
         '**Volume and brightness** sliders; the arrow next to the volume chooses the output device.',
         '**Lock, Log Out, Restart, Shut Down** at the bottom.',
         'The grip at the top makes the Action Center smaller or bigger; the arrow at the top right switches the compact mode.',
+        'Everything fits without a scroll bar; on small screens the cards move closer and the latest notification waits behind '
+        'the bell icon.',
     ]),
 ]),
 ('quick', 'Eduka-Quick', [
     ('p', 'Press [[Super+Q]] to open Eduka-Quick where the mouse pointer is. It shows the programs you use most in a circle. '
-          'Point at a slice and click, or press the number shown on it ([[1]] to [[9]]). [[Esc]] closes it.'),
+          'Point at a slice and click, or press the number shown on it ([[1]] to [[9]]). Only a click on a slice (or [[Enter]] or a '
+          'number) starts a program: [[Esc]], [[Super+Q]] again or a click outside or on the center closes Eduka-Quick without '
+          'starting anything.'),
     ('img', 'quick', 'Eduka-Quick, the round quick launcher.', 'half'),
     ('ul', [
+        'The **Edukasaun** slice holds every learning program; with many programs it shows one group per class level.',
         'Hold the mouse button on the clear center and drag to move Eduka-Quick; it opens there next time.',
         'Right-click a program in Eduka-Desktop → **Add to Eduka-Quick** to add it.',
         'Eduka-Settings → Eduka-Quick chooses the number of slices (4 to 12), the look and the programs.',
     ]),
+    ('img', 'quick-edukasaun', 'The Edukasaun slice of Eduka-Quick: every learning program.', 'third'),
 ]),
 ('notifications', 'Notifications', [
     ('p', 'Programs show short messages at the bottom right, above the clock. They disappear by themselves after a few seconds; '
@@ -152,24 +192,69 @@ SECTIONS = [
           'appear. Eduka-Settings → Eduka-Panel → Notifications sets how long messages stay and whether they are kept.'),
 ]),
 ('settings', 'Eduka-Settings', [
-    ('p', 'Open Eduka-Settings from the menu (the **Settings** button), with [[Super+I]], or by right-clicking a tile of the Action '
-          'Center. The first page, **All Settings**, shows every setting in groups with its own search box. The list on the left '
-          'leads to the pages; pages about the same subject share one entry with tabs at the top.'),
+    ('p', 'Eduka-Settings is the one place for every setting of Edukasaun Desktop Suite. Open it from the menu (the **Settings** '
+          'button), with [[Super+I]], or by right-clicking a tile of the Action Center or a status icon of the panel. The first page, '
+          '**All Settings**, shows every setting as a tile with a short description; **Find a setting** at the top of the side bar '
+          'searches all of them. The side bar has four groups; pages about the same subject share one entry with tabs at the top.'),
     ('img', 'settings-overview', 'All Settings, the first page of Eduka-Settings.'),
     ('p', 'Most changes are used at once. **Apply** ([[Ctrl+S]]) applies everything and keeps the window open; **Save & Close** '
           'applies and closes. Settings for the whole computer (other accounts, login screen, Parental Control, fingerprints) '
-          'ask for an administrator password. **Reset to Defaults** at the bottom left restores the Edukasaun defaults of '
-          'Eduka-Desktop and Eduka-Panel (theme, transparency, size, layout, menu button); favorites, pinned programs and the '
-          'login screen are kept.'),
+          'ask for an administrator password. **Reset Eduka-Desktop to the defaults…** (Performance & Maintenance → '
+          'Maintenance) restores the Edukasaun defaults of Eduka-Desktop and Eduka-Panel; favorites, pinned programs and the login '
+          'screen are kept.'),
     ('table', ['Group', 'Pages'], [
-        ['PERSONALIZE', 'Appearance (Theme, Fonts, Effects) · Wallpaper & Icons'],
-        ['DESKTOP', 'Eduka-Desktop · Eduka-Quick · Eduka-Panel (Panel, Clock, Notifications) · Windows & Workspaces'],
-        ['DEVICES', 'Display · Sound (Sound, Clear Sound, Quality & Fixes) · Keyboard (Keyboard, Shortcuts) · Mouse & Touch'],
-        ['SYSTEM', 'Users · Language & Time · Accessibility · Parental Control · Login & Fingerprint · Maintenance'],
+        ['PERSONALIZE', 'Appearance (Theme, Fonts, Effects) · Wallpaper & Desktop (Wallpaper, Desktop Icons)'],
+        ['EDUKA DESKTOP', 'Eduka-Desktop · Eduka-Quick · Eduka-Panel (Panel, Clock & Weather, Notifications) · Windows & Workspaces '
+                          '(Windows, Workspaces & Corners, Screenshots & Recording)'],
+        ['NETWORK & DEVICES', 'Network & Bluetooth (Wi-Fi & Network, Bluetooth) · Display & Power (Display, Power & Battery) · '
+                              'Sound (Sound, Clear Sound, Quality & Fixes) · Keyboard (Keyboard, Shortcuts) · Mouse & Touch '
+                              '(Mouse, Touchpad, Touch Screen) · Printers'],
+        ['SYSTEM', 'Users & Login (Users, Login Screen, Fingerprint) · Language & Time · Default Programs · Accessibility · '
+                   'Parental Control (Parental Control, Privacy) · Performance & Maintenance'],
     ]),
+    ('p', 'At the end of All Settings, **Advanced tools** lists the tools of LXQt and Debian that are installed (startup programs, '
+          'input method, network connections, Bluetooth manager, printer setup, disks, firewall, software sources). They are not '
+          'needed for daily work and are hidden from the menu.'),
+]),
+('network', 'Network, Bluetooth, power, printers and default programs', [
+    ('p', 'These pages of Eduka-Settings replace the separate tools of LXQt and GNOME, so every setting is in one place.'),
+    ('h3', 'Wi-Fi & Network'),
+    ('ul', [
+        'The top line shows the connection, its address, the Wi-Fi switch and **Airplane mode**.',
+        '**Wi-Fi networks**: choose a network and press **Connect**; a network with a lock asks for its password once. '
+        '**Search again** looks for networks; **Hidden network…** connects to a network that does not show its name.',
+        '**Saved networks**: connect automatically or not, **Address…** for a fixed address (for example for a school server) and '
+        '**Forget**. Changing a saved network may ask for an administrator password.',
+        '**More options (VPN, proxy)…** opens the network connections tool when it is installed.',
+    ]),
+    ('img', 'settings-network', 'Network & Bluetooth → Wi-Fi & Network.'),
+    ('h3', 'Bluetooth'),
+    ('p', 'Switch Bluetooth on, put the device in pairing mode (see its manual), press **Search for devices**, choose it and press '
+          '**Connect**. Headphones, speakers, mice, keyboards and phones are listed as connected, paired or found; **Remove** forgets '
+          'a device. Devices that show a code to type in need the Bluetooth Manager (Blueman).'),
+    ('img', 'settings-bluetooth', 'Network & Bluetooth → Bluetooth.'),
+    ('h3', 'Power & Battery'),
+    ('ul', [
+        'On laptops: the charge, the time left or until full, and the battery health.',
+        '**Power mode**: Power saver (longer battery life), Balanced or Performance (when power-profiles-daemon is installed).',
+        '**When the computer is not used**: turn off the screen, lock, sleep or shut down after some minutes, plugged in and on '
+        'battery; not while a video or presentation fills the screen.',
+        '**Closing the lid** (laptops), the **power button** and an **almost empty battery**: what the computer does then.',
+    ]),
+    ('img', 'settings-power', 'Display & Power → Power & Battery (a desktop computer without battery).'),
+    ('h3', 'Printers'),
+    ('p', 'Most network and USB printers appear by themselves. Choose a printer to make it the default, print a test page or '
+          'cancel its print jobs. **Add a printer…** opens the printer setup (or the CUPS page in the web browser).'),
+    ('img', 'settings-printers', 'Printers.'),
+    ('h3', 'Default Programs'),
+    ('p', 'Choose which program opens web pages, email, folders, text files, pictures, videos, music and PDF documents, and which '
+          'terminal opens with [[Ctrl+Alt+T]]. Any installed program can be chosen, so the programs that come with LXQt can be '
+          'removed or replaced freely; when a chosen program is uninstalled, the next one that can open the file is used.'),
+    ('img', 'settings-apps', 'System → Default Programs.'),
 ]),
 ('look', 'Appearance, wallpaper and fonts', [
-    ('p', '**Appearance → Theme** chooses one of seven themes. Each theme also styles the GTK and Qt programs and the window borders.'),
+    ('p', '**Appearance → Theme** chooses one of seven themes. Each theme styles the Qt and LXQt programs, the dialog boxes, the '
+          'menus and the window borders; GTK programs use their standard light or dark look.'),
     ('table', ['Theme', 'For'], [
         ['**Eduka-Pastel** (default)', 'The soft blue of the Edukasaun OS logo; light and friendly for school.'],
         ['Eduka-Default-Theme', 'A calm, clear look with colored highlights.'],
@@ -186,7 +271,7 @@ SECTIONS = [
         '**Blurred desktop behind the leave screen**: works on every computer.',
         '**Fonts**: the fonts of the desktop, documents and window titles, their size and smoothing.',
         '**Effects**: animations and the compositor (Automatic is right for most computers).',
-        '**Wallpaper & Icons**: pictures from /usr/share/background/Edukasaun or your own, a slideshow, and which icons the desktop shows.',
+        '**Wallpaper & Desktop**: pictures from /usr/share/background/Edukasaun or your own, a slideshow, and which icons the desktop shows.',
     ]),
 ]),
 ('desktop-panel', 'Eduka-Desktop, Eduka-Quick and Eduka-Panel settings', [
@@ -206,7 +291,8 @@ SECTIONS = [
         '**Clipboard history**: [[Super+V]] lists the texts you copied. It is kept in memory only, never on the disk; passwords '
         'copied from a password manager are not kept.',
         '**Programs that do not answer**: offer to force close a program that has not answered for 1, 2 or 5 minutes.',
-        '**Window manager**: xfwm4 (recommended), Openbox (the lightest), KWin, Marco or Compiz (3D effects, installed separately). '
+        '**Window manager**: Openbox (recommended, the lightest), xfwm4 (with its own compositor), KWin, Marco or Compiz (3D '
+        'effects, installed separately). '
         'The choice is used from the next login.',
     ]),
     ('img', 'settings-windows', 'Windows & Workspaces → Windows.'),
@@ -366,28 +452,41 @@ SECTIONS = [
           'also without a time limit, and a message before the computer shuts down. Changes need an administrator password. '
           '**Privacy** clears the recent files, thumbnails and the trash.'),
     ('img', 'settings-parental', 'Parental Control.'),
-    ('h3', 'Login & Fingerprint'),
-    ('p', 'The look of the login screen (SDDM, or LightDM as an option), automatic login (always asks for an administrator '
-          'password) and fingerprint login: add a finger, then switch on "Use the fingerprint".'),
+    ('h3', 'Login Screen and Fingerprint'),
+    ('p', 'Users & Login → **Login Screen**: the look of the SDDM login screen and automatic login (always asks for an '
+          'administrator password). **Fingerprint**: add a finger, then switch on "Use the fingerprint".'),
 ]),
-('maintenance', 'Maintenance, memory, drivers and firmware', [
+('maintenance', 'Performance, maintenance, drivers and firmware', [
     ('ul', [
         '**Rebuild application list**: after installing or removing programs.',
         '**Reload Eduka-Desktop** and **Restart Eduka-Panel**: when the menu or the panel looks wrong or stops answering.',
         '**Repair LXQt theme and session**: when LXQt asks for a window manager or the theme looks wrong; the old settings are kept as a backup.',
         '**Drivers and firmware**: lists Wi-Fi, network, sound, graphics and Bluetooth devices that have no driver yet, with the '
         'firmware package to install ("Install the missing firmware…"). Restart the computer afterwards.',
-        '**Memory**: memory saver, a warning before the memory is full, the programs that use the most memory, and zram and '
-        'earlyoom, which keep computers with 2 to 4 GB of memory smooth.',
+        '**Reset Eduka-Desktop to the defaults…**: theme, transparency, size, layout and the menu button go back to the '
+        'Edukasaun defaults; favorites, pinned programs and the login screen are kept.',
     ]),
-    ('img', 'settings-maintenance', 'Maintenance with Drivers and firmware.'),
+    ('img', 'settings-maintenance', 'Performance & Maintenance → Maintenance.'),
+    ('h3', 'Performance'),
+    ('p', 'Edukasaun Desktop Suite runs on computers from 2010 to today. **Performance** shows what this computer can carry: '
+          'with less than 4 GB of memory, one CPU thread or no graphics driver it is **Light** — the desktop stays opaque and calm, '
+          'without compositor and animations, and runs smoothly with 2 GB. From 4 GB with a graphics driver it is **Full**: '
+          'transparency, glass and effects are allowed. "Automatic" is right for most computers; a school can choose Light or '
+          'Full by hand.'),
+    ('ul', [
+        'The memory in use and the programs that use the most memory (**Close program**).',
+        '**Memory saver** and a warning before the memory is full.',
+        '**zram** (compressed memory) and **earlyoom** keep computers with 2 to 4 GB of memory smooth.',
+    ]),
+    ('img', 'settings-memory', 'Performance & Maintenance → Performance.'),
 ]),
 ('old-pc', 'Old computers, Wayland and Compiz', [
     ('h3', 'Old and slow computers'),
     ('ul', [
-        'Choose **Eduka-Low-Theme** (Appearance → Theme): no transparency and no effects.',
-        'Use **Openbox** as window manager (Windows & Workspaces → Windows) and keep the compositor on Automatic.',
-        'Switch on zram and earlyoom (Maintenance → Memory); leave Clear Sound off on computers with 2 GB of memory.',
+        'Performance shows **Light** by itself on computers with less than 4 GB of memory: no compositor, no transparency, no animations.',
+        'Choose **Eduka-Low-Theme** (Appearance → Theme): flat and fully opaque.',
+        'Keep **Openbox**, the window manager of Edukasaun Desktop Suite (Windows & Workspaces → Windows), and the compositor on Automatic.',
+        'Switch on zram and earlyoom (Performance & Maintenance → Performance); leave Clear Sound off on computers with 2 GB of memory.',
         'Record the screen with "15 pictures a second" and "Small file".',
     ]),
     ('h3', 'Wayland'),
@@ -404,15 +503,18 @@ SECTIONS = [
         ['No sound', 'Sound → choose the right output and press "Test both"; Quality & Fixes → "Check my sound".'],
         ['Crackling sound', 'Quality & Fixes → "Bigger sound buffer" and "Keep the sound card awake", then "Apply and restart the sound".'],
         ['No sound on the projector', 'Choose the HDMI output or the HDMI profile of the card.'],
-        ['Wi-Fi does not work', 'Maintenance → Drivers and firmware: install the firmware that is named, then restart.'],
+        ['Wi-Fi does not work', 'Wi-Fi & Network: choose the network and press Connect. No network listed: Maintenance → Drivers and firmware, install the firmware that is named, then restart.'],
         ['A program hangs', 'Wait, or [[Ctrl+Alt+Esc]] → Force Close.'],
+        ['Remove a program', 'Right-click it in Eduka-Desktop → Uninstall…'],
         ['The menu or the panel looks wrong', 'Maintenance → Reload Eduka-Desktop / Restart Eduka-Panel.'],
         ['Everything is too small or too big', 'Display → Scale, then log out and in.'],
-        ['The computer is slow', 'Eduka-Low-Theme, Openbox, zram and earlyoom (chapter "Old computers").'],
+        ['The computer is slow', 'Performance: Light, Eduka-Low-Theme, zram and earlyoom (chapter "Old computers").'],
         ['Forgot the password', 'An administrator changes it in Users; with fingerprint login a new password can be set after logging in with the finger.'],
     ]),
-    ('p', 'About Edukasaun Desktop (menu → About, or Maintenance → About) shows the version and the credits of the projects that '
-          'Edukasaun Desktop uses. Website: www.edukasaunos.tl.'),
-    ('img', 'about', 'About Edukasaun Desktop.', 'half'),
+    ('p', 'About Edukasaun Desktop Suite (menu → About, or Maintenance → About Edukasaun Desktop Suite) shows the version, what '
+          'is new, the thanks to the people and organizations that supported Edukasaun OS — WAWATA BIEN, Lda, Puru Timor, Likisahost '
+          'and the Fundasaun Desenvolvimento Software Livre (FDSL) — and the credits of the projects it uses. A click on a name '
+          'opens its page. Website: www.edukasaunos.tl.'),
+    ('img2', [('about', 'About Edukasaun Desktop Suite.'), ('about-thanks', 'Thank you and credits.')]),
 ]),
 ]
