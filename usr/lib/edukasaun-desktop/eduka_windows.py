@@ -8,6 +8,8 @@ Eduka-Settings → Windows & Workspaces:
 * Virtual workspaces: how many (1 to 8), a switcher on Eduka-Panel, and the
   taskbar showing the windows of the current workspace. The number is set
   at once (EWMH) and kept by the window manager (xfwm4, Openbox, KWin).
+  A right click on the switcher adds, renames and removes workspaces
+  (1.1.28).
 * Hot corners: pushing the pointer into a corner of the screen opens
   Eduka-Desktop, shows the desktop, opens the Action Center…
 * Focus follows the mouse (the window under the pointer gets the keyboard)
@@ -36,7 +38,8 @@ CORNER_ACTIONS = (
     ('lock', 'Lock the screen'),
 )
 DEFAULTS = {'corners': {c: '' for c in CORNERS}, 'corner_delay': 180, 'workspace_switcher': True,
-            'tasks_current_workspace': True, 'clipboard_history': True, 'force_close': True, 'hang_seconds': 120}
+            'tasks_current_workspace': True, 'clipboard_history': True, 'force_close': True, 'hang_seconds': 120,
+            'workspace_names': []}
 
 
 def read_prefs():
@@ -56,6 +59,9 @@ def read_prefs():
     for k in ('workspace_switcher', 'tasks_current_workspace', 'clipboard_history', 'force_close'):
         if k in data:
             prefs[k] = bool(data[k])
+    names = data.get('workspace_names')
+    if isinstance(names, list):
+        prefs['workspace_names'] = [str(n)[:30] for n in names if isinstance(n, str)][:8]
     try:
         prefs['corner_delay'] = max(0, min(1000, int(data.get('corner_delay', 180))))
         prefs['hang_seconds'] = max(30, min(600, int(data.get('hang_seconds', 120))))
@@ -177,6 +183,157 @@ def switch_workspace(index):
     if shutil.which('wmctrl'):
         return _run(['wmctrl', '-s', str(int(index))]) is not None
     return False
+
+
+# 1.1.28: workspaces are added, renamed and removed with a right click on the
+# switcher of Eduka-Panel. The names are kept in windows.json, in the window
+# manager's settings (Openbox rc.xml, xfwm4) and in _NET_DESKTOP_NAMES.
+MAX_WORKSPACES = 8
+
+
+def default_name(index):
+    try:
+        from eduka_common import _
+    except ImportError:
+        return f'Workspace {index + 1}'
+    return _('Workspace {n}').replace('{n}', str(index + 1))
+
+
+def clean_name(text):
+    """A workspace name: one line, no control characters, at most 30 letters."""
+    text = re.sub(r'[\x00-\x1f\x7f]', ' ', str(text or '')).strip()
+    return re.sub(r'\s+', ' ', text)[:30]
+
+
+def _raw_names(count):
+    """The names the user gave ('' = the default name of that place)."""
+    saved = [clean_name(n) if isinstance(n, str) else '' for n in (read_prefs().get('workspace_names') or [])]
+    saved = ['' if n == default_name(i) else n for i, n in enumerate(saved)]
+    return (saved + [''] * count)[:count]
+
+
+def workspace_names(count=None):
+    """The names of the workspaces (the default name where none was given)."""
+    count = count or workspace_count()
+    saved = read_prefs().get('workspace_names') or []
+    names = [clean_name(n) for n in saved if isinstance(n, str)]
+    return [(names[i] if i < len(names) and names[i] else default_name(i)) for i in range(count)]
+
+
+def _set_root_names(names):
+    """_NET_DESKTOP_NAMES on the root window (X11), so the window manager
+    and pagers show the names at once."""
+    if os.environ.get('XDG_SESSION_TYPE') == 'wayland' or not os.environ.get('DISPLAY'):
+        return False
+    try:
+        import ctypes, ctypes.util
+        x = ctypes.cdll.LoadLibrary(ctypes.util.find_library('X11') or 'libX11.so.6')
+        x.XOpenDisplay.restype = ctypes.c_void_p; x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x.XDefaultRootWindow.restype = ctypes.c_ulong; x.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        x.XInternAtom.restype = ctypes.c_ulong; x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        x.XChangeProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_int,
+                                      ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
+        x.XFlush.argtypes = [ctypes.c_void_p]; x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        dpy = x.XOpenDisplay(None)
+        if not dpy:
+            return False
+        try:
+            root = x.XDefaultRootWindow(dpy)
+            data = b''.join(n.encode('utf-8') + b'\0' for n in names)
+            x.XChangeProperty(dpy, root, x.XInternAtom(dpy, b'_NET_DESKTOP_NAMES', 0), x.XInternAtom(dpy, b'UTF8_STRING', 0),
+                              8, 0, data, len(data))
+            x.XFlush(dpy)
+        finally:
+            x.XCloseDisplay(dpy)
+        return True
+    except Exception:
+        return False
+
+
+def _xml_escape(text):
+    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def set_workspace_names(names):
+    """Keep the names (Eduka, window manager) and show them at once."""
+    names = [clean_name(n) or default_name(i) for i, n in enumerate(names)][:MAX_WORKSPACES]
+    # A default name is kept empty, so it follows the language of the desktop.
+    prefs = read_prefs(); prefs['workspace_names'] = ['' if n == default_name(i) else n for i, n in enumerate(names)]
+    save_prefs(prefs)
+    wm = window_manager()
+    try:
+        import eduka_common as ec
+        if wm == 'openbox':
+            block = '<names>' + ''.join(f'\n      <name>{_xml_escape(n)}</name>' for n in names) + '\n    </names>'
+            for path in ec._openbox_rc_files(create=True):
+                text = path.read_text(encoding='utf-8', errors='ignore')
+                if re.search(r'<desktops>.*?<names>.*?</names>', text, re.S):
+                    new = re.sub(r'(<desktops>.*?)<names>.*?</names>', lambda m: m.group(1) + block, text, count=1, flags=re.S)
+                elif re.search(r'<desktops>.*?<names\s*/>', text, re.S):
+                    new = re.sub(r'(<desktops>.*?)<names\s*/>', lambda m: m.group(1) + block, text, count=1, flags=re.S)
+                elif '<desktops>' in text:
+                    new = text.replace('<desktops>', '<desktops>\n    ' + block, 1)
+                else:
+                    new = text
+                if new != text:
+                    path.write_text(new, encoding='utf-8')
+            ec.safe_popen(['openbox', '--reconfigure'])
+        elif wm == 'xfwm4' and shutil.which('xfconf-query'):
+            cmd = ['xfconf-query', '-c', 'xfwm4', '-p', '/general/workspace_names', '-n', '--force-array']
+            for n in names:
+                cmd += ['-t', 'string', '-s', n]
+            _run(cmd)
+    except Exception:
+        pass
+    _set_root_names(names)
+    return names
+
+
+def add_workspace(name=''):
+    n = workspace_count()
+    if n >= MAX_WORKSPACES:
+        return False
+    raw = _raw_names(n) + [clean_name(name)]
+    set_workspace_count(n + 1)
+    set_workspace_names([r or default_name(i) for i, r in enumerate(raw)])
+    return True
+
+
+def rename_workspace(index, name):
+    names = workspace_names()
+    if not 0 <= index < len(names):
+        return False
+    names[index] = clean_name(name) or default_name(index)
+    set_workspace_names(names)
+    return True
+
+
+def remove_workspace(index):
+    """Remove one workspace; its windows go to the workspace before it (the
+    first one keeps them), the windows after it move one place down."""
+    n = workspace_count()
+    if n <= 1 or not 0 <= index < n:
+        return False
+    current = current_workspace()
+    for line in (_run(['wmctrl', '-l']) or '').splitlines():
+        parts = line.split(None, 2)
+        if len(parts) < 2:
+            continue
+        try:
+            desk = int(parts[1])
+        except ValueError:
+            continue
+        if desk < 0 or desk < index:
+            continue                    # sticky windows and those before it stay
+        target = max(0, index - 1) if desk == index else desk - 1
+        _run(['wmctrl', '-i', '-r', parts[0], '-t', str(target)])
+    raw = _raw_names(n)
+    del raw[index]                  # default names are numbered again
+    if current >= index and current > 0:
+        switch_workspace(current - 1)
+    set_workspace_count(n - 1)
+    set_workspace_names([r or default_name(i) for i, r in enumerate(raw)])
+    return True
 
 
 # ---------------------------------------------------------------- focus

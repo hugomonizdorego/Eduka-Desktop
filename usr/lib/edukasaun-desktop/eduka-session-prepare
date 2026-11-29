@@ -24,6 +24,8 @@ Run by eduka-desktop-session as the user, every login, before startlxqt
 * The Windows shortcuts (Super+E, Super+D, Super+arrows, …) and the sound
   and media keys are added next to LXQt's own (0.11 RC3, eduka_shortcuts),
   without taking a key that LXQt, the user or the window manager uses.
+* LXQt Power Management starts without its first-run notification: it is
+  set up in Eduka-Settings → Power & Battery (1.1.28).
 
 Files the user made (without the mark) are never changed.
 """
@@ -252,9 +254,64 @@ def sound(cfg):
     eduka_audio.first_login_defaults()
 
 
+def power_management(cfg):
+    """1.1.28: Eduka-Settings → Power & Battery is where power is set up.
+    LXQt Power Management's first start would greet with "You are running
+    LXQt Power Management for the first time … Configure…" (its own tool):
+    its first-run defaults are written here instead (lid and battery
+    watchers when the computer has them, the idle watcher), once."""
+    path = os.path.join(cfg, 'lxqt', 'lxqt-powermanagement.conf')
+    try:
+        with open(path, encoding='utf-8', errors='ignore') as f:
+            text = f.read()
+    except OSError:
+        text = ''
+    if 'runCheckLevel=' in text:
+        return
+    import glob
+    has_lid = bool(glob.glob('/proc/acpi/button/lid/*/state'))
+    has_battery = False
+    for sup in glob.glob('/sys/class/power_supply/*'):
+        try:
+            with open(os.path.join(sup, 'type')) as f:
+                if f.read().strip() != 'Battery':
+                    continue
+            scope = os.path.join(sup, 'scope')
+            if os.path.exists(scope):
+                with open(scope) as f:
+                    if f.read().strip().lower() == 'device':
+                        continue
+            has_battery = True
+        except OSError:
+            continue
+    values = {'runCheckLevel': '1', 'enableLidWatcher': 'true' if has_lid else 'false',
+              'enableBatteryWatcher': 'true' if has_battery else 'false', 'enableIdlenessWatcher': 'true'}
+    lines = text.splitlines()
+    out, inside, done = [], False, set()
+    for line in lines:
+        s = line.strip()
+        if s.startswith('[') and s.endswith(']'):
+            if inside:
+                out += [f'{k}={v}' for k, v in values.items() if k not in done]; done.update(values)
+            inside = s == '[General]'
+        elif inside and '=' in s and s.split('=', 1)[0] in values:
+            key = s.split('=', 1)[0]
+            if key == 'runCheckLevel':
+                line = 'runCheckLevel=1'
+            done.add(key)
+        out.append(line)
+    if inside:
+        out += [f'{k}={v}' for k, v in values.items() if k not in done]; done.update(values)
+    if not done:
+        out = ['[General]'] + [f'{k}={v}' for k, v in values.items()] + ([''] if out else []) + out
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    write_atomic(path, '\n'.join(out).strip('\n') + '\n')
+
+
 def main():
     cfg = config_home()
-    for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound):
+    for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound,
+                 power_management):
         try:
             step(cfg)
         except Exception as e:                   # never stop the login

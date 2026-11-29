@@ -2203,17 +2203,21 @@ class ActionCenter(PopupFrame):
         Action Center switches to the compact view."""
         if check_room:
             self.notif_card.setVisible(True)
+            self.set_tight(False)
         if check_room and not self.compact:
             free=self.room()-self.base_height()
             if free < self.CAL_MIN:
                 # Make room for the calendar the user asked for: the latest
                 # notification is still behind the bell on the panel.
                 self.notif_card.setVisible(False); free=self.room()-self.base_height()
-            # The calendar the user asked for always stays; when it does not
-            # fit completely the body scrolls instead of folding it away.
-            # The body scrolls when space is short, so the calendar (with its
-            # agenda) keeps its full height instead of being squeezed.
+            # The calendar the user asked for always stays, whole (a squeezed
+            # month grid loses its first rows).
             self.set_calendar_height(self.cal_full); self.cal_holder.setVisible(True)
+        # 1.1.28: no scroll bar while everything can fit. First the cards
+        # move a little closer together, then the latest notification leaves
+        # (it is still behind the bell); only a small screen scrolls.
+        if check_room and self.fixed_height()+self.body_height() > self.room():
+            self.set_tight(True)
         if self.fixed_height()+self.body_height() > self.room() and self.notif_card.isVisible():
             self.notif_card.setVisible(False)
         # The body takes the room that is left; it scrolls when that is less.
@@ -2228,6 +2232,13 @@ class ActionCenter(PopupFrame):
         anchor=self.panel.clock.mapToGlobal(QPoint(self.panel.clock.width()//2, self.panel.clock.height()//2))
         pos=self.panel.popup_position(self.width(), h, anchor)
         self.setGeometry(pos.x(), pos.y(), self.width(), h)
+
+    def set_tight(self, tight):
+        """Closer cards (6 instead of 8 pixels) when the screen is short."""
+        gap=5 if tight else 8
+        if self.v.spacing() != gap:
+            self.v.setSpacing(gap); self.bv.setSpacing(gap)
+            if hasattr(self, 'tile_grid'): self.tile_grid.setSpacing(gap)
 
     def wheelEvent(self, e):
         # Scrolling on the clock or the handle also changes the size.
@@ -3957,6 +3968,7 @@ class EdukaPanel(QWidget):
             self.rec_button=None
         try:
             self.ws_switcher=px.WorkspaceSwitcher()
+            self.ws_switcher.changed.connect(lambda: self.update_workspaces())
             self.layout.insertWidget(self.layout.indexOf(self.tray), self.ws_switcher)
         except Exception:
             self.ws_switcher=None
@@ -4028,7 +4040,8 @@ class EdukaPanel(QWidget):
                 pass
         sw=self.ws_switcher
         if sw is not None:
-            show=self._ws_count > 1 and getattr(self, '_window_prefs', {}).get('workspace_switcher', True)
+            # Shown also with one workspace (1.1.28): a right click adds one.
+            show=getattr(self, '_window_prefs', {}).get('workspace_switcher', True)
             sw.set_state(self._ws_count, self._ws_current); sw.setVisible(bool(show))
 
     def clipboard_popup(self):

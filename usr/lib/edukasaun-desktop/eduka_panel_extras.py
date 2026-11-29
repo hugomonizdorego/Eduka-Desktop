@@ -31,12 +31,15 @@ def _start(cmd):
 
 class WorkspaceSwitcher(QFrame):
     """1 2 3 4: the current workspace is highlighted; a click or the mouse
-    wheel changes it."""
+    wheel changes it. 1.1.28: a right click adds, renames or removes a
+    workspace."""
+    changed = pyqtSignal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName('workspaceSwitcher'); self.setAccessibleName('Workspaces')
         self.lay = QHBoxLayout(self); self.lay.setContentsMargins(4, 0, 4, 0); self.lay.setSpacing(3)
-        self.count = 0; self.current = 0; self.buttons = []
+        self.count = 0; self.current = 0; self.buttons = []; self.names = []
         self.setVisible(False)
 
     def set_state(self, count, current):
@@ -48,14 +51,60 @@ class WorkspaceSwitcher(QFrame):
             for i in range(count):
                 b = QToolButton(); b.setObjectName('workspaceButton'); b.setText(str(i + 1)); b.setCheckable(True)
                 b.setFixedSize(QSize(22, 22)); b.setCursor(Qt.PointingHandCursor)
-                name = _('Workspace {n}').replace('{n}', str(i + 1))
-                b.setAccessibleName(name); b.setToolTip(name + '\n' + _('Scroll to change; Ctrl+Alt+Left/Right too'))
+                b.setContextMenuPolicy(Qt.NoContextMenu)      # the switcher's menu
                 b.clicked.connect(lambda _c=False, n=i: self.go(n))
                 self.lay.addWidget(b); self.buttons.append(b)
             self.count = count
+        try:
+            names = eduka_windows.workspace_names(count)
+        except Exception:
+            names = [_('Workspace {n}').replace('{n}', str(i + 1)) for i in range(count)]
+        if names != self.names:
+            self.names = names
+            for i, b in enumerate(self.buttons):
+                b.setAccessibleName(names[i])
+                b.setToolTip(names[i] + '\n' + _('Scroll to change; Ctrl+Alt+Left/Right too') + '\n' +
+                             _('Right click: add, rename or remove'))
         self.current = min(current, count - 1)
         for i, b in enumerate(self.buttons):
             b.setChecked(i == self.current)
+
+    def contextMenuEvent(self, e):
+        from eduka_common import RoundedMenu, get_icon
+        index = next((i for i, b in enumerate(self.buttons) if b.geometry().contains(e.pos())), self.current)
+        name = self.names[index] if index < len(self.names) else str(index + 1)
+        m = RoundedMenu(self)
+        add = m.addAction(get_icon('list-add'), _('Add a workspace'), self.add)
+        add.setEnabled(self.count < eduka_windows.MAX_WORKSPACES)
+        m.addAction(get_icon('edit-rename', ['document-edit', 'edit']), _('Rename “{n}”…').replace('{n}', name),
+                    lambda i=index: self.rename(i))
+        rem = m.addAction(get_icon('list-remove'), _('Remove “{n}”').replace('{n}', name), lambda i=index: self.remove(i))
+        rem.setEnabled(self.count > 1)
+        m.addSeparator()
+        m.addAction(get_icon('preferences-desktop'), _('Workspace settings…'),
+                    lambda: _start(['eduka-settings', '--page', 'workspaces']))
+        m.exec_(e.globalPos())
+        e.accept()
+
+    def _after(self):
+        QTimer.singleShot(250, self.changed.emit)
+
+    def add(self):
+        if eduka_windows.add_workspace():
+            self._after()
+
+    def rename(self, index):
+        from PyQt5.QtWidgets import QInputDialog, QLineEdit
+        old = self.names[index] if index < len(self.names) else ''
+        text, ok = QInputDialog.getText(self.window(), _('Rename workspace'), _('Name of the workspace:'), QLineEdit.Normal, old)
+        if ok and eduka_windows.rename_workspace(index, text):
+            self.names = []
+            self._after()
+
+    def remove(self, index):
+        if eduka_windows.remove_workspace(index):
+            self.names = []
+            self._after()
 
     def go(self, index):
         eduka_windows.switch_workspace(index)
