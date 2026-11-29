@@ -138,7 +138,7 @@ class Uninstall(QDialog):
     # -- what would happen
     def prepare(self):
         n = self.name
-        self.title.setText(_(f'Uninstall {n}?'))
+        self.title.setText(_('Uninstall {name}?').replace('{name}', n))
         if self.kind == 'deb':
             self.text.setText(_('Checking what would be removed…'))
             self.bar.show()
@@ -146,18 +146,18 @@ class Uninstall(QDialog):
             self.proc.finished.connect(self.checked)
             self.proc.start(sys.executable, ['-I', HELPER, '--check', self.value])
         elif self.kind == 'flatpak':
-            self.text.setText(_(f'{n} (Flatpak) will be removed from this computer. Your own files and settings stay.'))
+            self.text.setText(_('{name} (Flatpak) will be removed from this computer. Your own files and settings stay.').replace('{name}', n))
             self.go.setEnabled(True)
         elif self.kind == 'snap':
-            self.text.setText(_(f'{n} (Snap) will be removed from this computer. Your own files and settings stay.'))
+            self.text.setText(_('{name} (Snap) will be removed from this computer. Your own files and settings stay.').replace('{name}', n))
             self.go.setEnabled(True)
         elif self.kind == 'launcher':
-            self.text.setText(_(f'The launcher of {n} is removed from your menu. A program file it starts stays where it is.'))
+            self.text.setText(_('The launcher of {name} is removed from your menu. A program file it starts stays where it is.').replace('{name}', n))
             self.go.setText(_('Remove'))
             self.go.setEnabled(True)
         else:
             self.title.setText(n)
-            self.text.setText(_(f'Eduka-Desktop does not know how {n} was installed, so it cannot uninstall it. You can hide it from the menu.'))
+            self.text.setText(_('Eduka-Desktop does not know how {name} was installed, so it cannot uninstall it. You can hide it from the menu.').replace('{name}', n))
             self.go.hide(); self.extra.show(); self.cancel.setText(_('Close'))
 
     def checked(self, code, _status):
@@ -170,17 +170,17 @@ class Uninstall(QDialog):
         reason = data.get('reason')
         if data.get('ok'):
             removes = data.get('removes') or [self.value]
-            self.text.setText(_(f'{n} will be removed from this computer. Your own files and settings stay.'))
-            self.details.setText(_(f'Packages to remove ({len(removes)}):') + ' ' + ', '.join(removes))
+            self.text.setText(_('{name} will be removed from this computer. Your own files and settings stay.').replace('{name}', n))
+            self.details.setText(_('Packages to remove ({n}):').replace('{n}', str(len(removes))) + ' ' + ', '.join(removes))
             self.details.show(); self.go.setEnabled(True); self.go.setFocus()
         elif reason == 'protected':
             self.title.setText(n)
-            self.text.setText(_(f'{n} is part of the system and cannot be uninstalled here.'))
+            self.text.setText(_('{name} is part of the system and cannot be uninstalled here.').replace('{name}', n))
             self.details.setText(_('Needed by the system:') + ' ' + ', '.join(data.get('protected') or []))
             self.details.show(); self.go.hide(); self.cancel.setText(_('Close'))
         elif reason == 'not-installed':
             self.title.setText(n)
-            self.text.setText(_(f'{n} is not installed any more.'))
+            self.text.setText(_('{name} is not installed any more.').replace('{name}', n))
             self.go.hide(); self.cancel.setText(_('Close'))
             send_menu_command('reload-apps')
         else:
@@ -229,16 +229,16 @@ class Uninstall(QDialog):
         n = self.name
         if code == 0:
             self._done = True; self.removed = True
-            self.title.setText(_(f'{n} was uninstalled'))
+            self.title.setText(_('{name} was uninstalled').replace('{name}', n))
             self.text.setText(_('It is no longer in Eduka-Desktop. Your own files and settings stay.'))
             self.details.hide(); self.status.hide(); self.go.hide(); self.cancel.setText(_('Close'))
             send_menu_command('reload-apps')
-            notify(_(f'{n} was uninstalled'), '', 'edit-delete')
+            notify(_('{name} was uninstalled').replace('{name}', n), '', 'edit-delete')
         elif code in (126, 127) and self.kind == 'deb':
             self.status.setText(_('Nothing was removed: the administrator password was not given.'))
             self.go.setEnabled(True)
         else:
-            self.title.setText(_(f'{n} could not be uninstalled'))
+            self.title.setText(_('{name} could not be uninstalled').replace('{name}', n))
             self.status.setText('\n'.join(self.lines[-3:]) or _('Uninstalling failed.'))
             self.go.setEnabled(True)
         self.adjustSize()

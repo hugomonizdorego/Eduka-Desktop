@@ -1055,9 +1055,10 @@ class ExtPages:
                     ic = self.sub_icon(key, icon or icon2)
                 else:
                     ic = get_icon(icon or icon2, 'preferences-system')
+                text = _(desc) if desc else ''
                 if key.startswith('@'):
-                    desc = desc + ' (' + str(tool_command(key)) + ')'
-                tile = SettingTile(ic, _(name), _(desc) if desc else '')
+                    text = text + ' (' + str(tool_command(key)) + ')'
+                tile = SettingTile(ic, _(name), text)
                 tile.clicked.connect(lambda _c=False, k=key: self.open_overview_key(k))
                 tile.words = ' '.join([name, _(name), words, desc, _(desc) if desc else '', title, _(title)]).casefold()
                 flow.addWidget(tile); tiles.append(tile)

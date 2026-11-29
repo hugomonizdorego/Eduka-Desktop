@@ -1,6 +1,77 @@
 edukasaun-desktop-menu (1.1.28) trixie; urgency=medium
 
-  * Edukasaun Desktop Suite 1.1.28 (draft entry, completed at release).
+  * Edukasaun Desktop Suite 1.1.28: the version number alone names a
+    release from now on (no Stable, RC or alpha). Every program was checked
+    again: pyflakes, a test of every page of Eduka-Settings, Eduka-Desktop
+    and Eduka-Panel in all seven themes, Tetun, Portuguese and Indonesian.
+  * Eduka-Desktop opens fast also on old computers: icons are looked up
+    by name in the size folders of each theme (the old index walked about
+    half a million Papirus files when a program started), the window
+    stylesheet is set again only when the look changed (it re-polished
+    every tile at each opening), icons are rendered ahead while the menu
+    is closed, and settings files are read once until they change.
+  * Eduka-Quick starts a program only on a click on a slice (pressed and
+    released on it), Enter or a number. Closing it (Esc, the hotkey, a
+    click outside or on the center) never starts anything, also when the
+    hotkey reaches the open pie. A new Edukasaun slice holds every
+    learning program, grouped by class level when there are many.
+  * Class levels (eduka_levels.py): the Edukasaun category is sorted by
+    the school levels of Timor-Leste (Lei de Bases da Educacao 14/2008):
+    pre-school, basic education 1st cycle (years 1-4), 2nd cycle (5-6),
+    3rd cycle (7-9), secondary (10-12), higher education, all ages.
+    Programs installed later get their level from their categories and
+    keywords; a right click -> Class level changes it.
+  * Uninstall in the right-click menu of Eduka-Desktop (eduka-uninstall,
+    eduka-uninstall-apply through pkexec, polkit action
+    org.edukasaun.desktop.uninstall): apt simulates first and refuses
+    Essential, required and important packages, Edukasaun Desktop Suite
+    and what it depends on, the session, window manager, login screen,
+    Qt, sound, network, drivers, kernel and boot loader. Parts of the lxqt
+    metapackages are marked as installed by hand, so removing the text
+    editor or a media player never takes LXQt away. Flatpak, Snap and
+    launchers in ~/.local are removed too; files and settings stay.
+  * LightDM support removed: SDDM is the one login screen. Upgrades from
+    older versions take the Eduka LightDM themes and greeter settings away
+    (DEBIAN/postinst); the LightDM polkit actions are gone.
+  * Qt and LXQt themes only: the GTK copies of the Eduka themes are gone,
+    GTK programs use Adwaita (light or dark), so GTK and Qt themes no
+    longer clash. Openbox is the preferred window manager (then xfwm4).
+  * Eduka-Settings redesigned as the one place for every setting: a side
+    bar in four groups (Personalize, Eduka Desktop, Network & Devices,
+    System), an overview of tiles with descriptions and a search, pages
+    built when first shown (it opens in a fraction of a second). New
+    pages: Wi-Fi & Network (NetworkManager: networks, hidden networks,
+    saved networks, fixed address, airplane mode), Bluetooth (BlueZ:
+    search, pair, connect, remove), Power & Battery (battery health and
+    time, power modes, idle, lid, power button and low battery actions
+    of LXQt Power Management), Printers (CUPS: default printer, test
+    page, print jobs) and Default Programs (browser, email, files,
+    terminal, text, pictures, video, music, PDF). Eduka-Panel opens
+    these pages; the LXQt configuration tools are hidden from the menu
+    and listed under Advanced tools when installed. Reset moved to
+    Maintenance.
+  * Workspaces: right click on the switcher of Eduka-Panel adds, renames
+    and removes workspaces (Openbox rc.xml, xfwm4, _NET_DESKTOP_NAMES).
+  * Action Center: no scroll bar when everything fits; on short screens
+    the cards move closer and the latest notification waits behind the
+    bell; the scroll bar only comes on very small screens.
+  * Hardware tiers: computers from 2010 on. Under 4 GB of memory, with
+    one CPU thread or without a graphics driver the desktop stays opaque
+    and calm (no compositor in automatic mode, no animations); from 4 GB
+    with a graphics driver transparency, glass and effects are allowed.
+    Eduka-Settings -> Performance shows the tier and can change it.
+  * The File Manager and Terminal buttons and Ctrl+Alt+T open the
+    programs chosen in Default Programs, not fixed LXQt programs.
+  * About: Edukasaun Desktop Suite with its version, what is new, and
+    thanks to WAWATA BIEN, Lda, Puru Timor, Likisahost and the Fundasaun
+    Desenvolvimento Software Livre (FDSL), each name a link.
+  * Translations for Portuguese, Indonesian and Tetun of the new texts;
+    some older texts that stayed in English are translated now.
+  * Packaging: recommends lxqt-powermanagement, openbox | xfwm4 and sddm;
+    suggests qterminal | x-terminal-emulator, blueman and
+    network-manager-gnome instead of recommending them; new command
+    eduka-uninstall with a manual page and its helper
+    eduka-uninstall-apply.
 
  -- Edukasaun OS <dev@edukasaun.org>  Sun, 29 Nov 2026 12:00:00 +0000
 

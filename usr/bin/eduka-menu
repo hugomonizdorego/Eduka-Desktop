@@ -1472,7 +1472,7 @@ class EdukaMenu(QWidget):
             icon=QLabel(); icon.setPixmap(get_icon(*eduka_levels.icon_names(key)).pixmap(22, 22)); hl.addWidget(icon)
             title=QLabel(_(eduka_levels.full_name(key))); title.setObjectName('sectionTitle'); title.setWordWrap(True)
             hl.addWidget(title, 1)
-            count=QLabel(_(f'{len(apps)} programs') if len(apps) != 1 else _('1 program')); count.setObjectName('mutedSmall')
+            count=QLabel(_('Programs: {n}').replace('{n}', str(len(apps)))); count.setObjectName('mutedSmall')
             hl.addWidget(count)
             head.setAccessibleName(_(eduka_levels.full_name(key)))
             self.stack_layout.addWidget(head)

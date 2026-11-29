@@ -1018,7 +1018,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
             self.cursor_theme.addItem('No cursor themes installed', ''); self.cursor_theme.setEnabled(False)
         fc.addRow('Cursor theme:', self.cursor_theme)
         self.cursor_size=QComboBox()
-        for size in (24, 32, 48, 64): self.cursor_size.addItem(f'{size} px' + (' (normal)' if size == 24 else ' (large)' if size >= 48 else ''), size)
+        for size in (24, 32, 48, 64): self.cursor_size.addItem((_('{n} px (normal)') if size == 24 else _('{n} px (large)') if size >= 48 else '{n} px').replace('{n}', str(size)), size)
         fc.addRow('Cursor size:', self.cursor_size)
         fc.addRow('', hint_label('New windows use the cursor at once; everything else after logging in again. More cursors: install e.g. breeze-cursor-theme or dmz-cursor-theme.'))
         cursor.addLayout(fc)
@@ -2005,8 +2005,10 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         p=Page('Effects', 'Animations for Eduka-Desktop: movement when the pointer goes over a category, and an effect when an application starts.')
         mem, threads, ok=effects_capability()
         cap=QLabel(); cap.setObjectName('capability'); cap.setWordWrap(True)
-        cap.setText((f'✓ This computer can use effects ({mem:.1f} GiB memory, {threads} CPU threads).' if ok else
-                     f'Effects need 4 GB of memory, 4 CPU threads and a graphics driver (Eduka-Settings → Performance). This computer: {mem:.1f} GiB, {threads} threads — effects stay off to keep it fast.'))
+        cap.setText((_('✓ This computer can use effects ({m} GiB memory, {t} CPU threads).') if ok else
+                     _('Effects need 4 GB of memory, 4 CPU threads and a graphics driver (Eduka-Settings → Performance). '
+                       'This computer: {m} GiB, {t} threads — effects stay off to keep it fast.'))
+                    .replace('{m}', f'{mem:.1f}').replace('{t}', str(threads)))
         p.v.addWidget(cap)
         f=form()
         self.effects_on=QCheckBox('Enable effects in Eduka-Desktop'); f.addRow('', self.effects_on)
@@ -2434,7 +2436,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         self.status_timer.start(8000)
 
     # ------------------------------------------------------------------ preview / theme
-    def update_preview(self, *_):
+    def update_preview(self, *_args):
         if not hasattr(self, 'panel_height'):
             return
         label=self.label.text().strip() or DEFAULT_MENU_LABEL
@@ -2458,13 +2460,13 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
             btn_bg='qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #12b98a,stop:1 #00936a)'; btn_border='#00936a'; btn_text='#ffffff'
         self.preview_strip.setStyleSheet(f'QFrame#previewStrip{{background:{strip_bg};border:1px solid {strip_border};border-radius:{radius}px;}}'
                                          f'QPushButton#previewButton{{background:{btn_bg};border:1px solid {btn_border};border-radius:{btn_radius}px;padding:2px 14px;font-weight:700;color:{btn_text};}}')
-        info=f'Shown at {size.width()}×{size.height()} px on a {panel_h} px panel.'
+        info=_('Shown at {w}×{h} px on a {p} px panel.').replace('{w}', str(size.width())).replace('{h}', str(size.height())).replace('{p}', str(panel_h))
         if requested > usable:
-            info+=f' Larger than {usable} px needs a taller panel (Behavior → Panel height).'
+            info+=' '+_('Larger than {n} px needs a taller panel (Panel height, below).').replace('{n}', str(usable))
         if os.path.isfile(icon):
             real=QImageReader(icon).size()
             if real.isValid():
-                info=f'Picture {real.width()}×{real.height()} px. '+info
+                info=_('Picture {w}×{h} px.').replace('{w}', str(real.width())).replace('{h}', str(real.height()))+' '+info
         self.preview_info.setText(info)
 
     def apply_theme_style(self):

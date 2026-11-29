@@ -2,7 +2,8 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **0.11 Pre-Stable** (the last step before 0.11 stable, package 0.11.0~rc4).
+Current version: **Edukasaun Desktop Suite 1.1.28** (package 1.1.28). From 1.1.28 on a
+release is named only by its version number.
 
 ## Build the .deb
 
@@ -27,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_0.11.0~rc4_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.1.28_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_0.11.0~rc4_all.deb
+   rm ./edukasaun-desktop-menu_1.1.28_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -47,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_0.11-prestable.txt` (release notes of 0.11 Pre-Stable, with those of
-0.11 RC3, RC2 and RC).
+`README_1.1.28.txt` (release notes of 1.1.28; those of 0.11 Pre-Stable, RC3,
+RC2 and RC are in `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
 
@@ -219,6 +220,61 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.1.28: one place for settings, class levels, uninstall, Qt themes only, hardware tiers
+
+- Version: `VERSION` and `DEB_VERSION` "1.1.28" (no release-stage words any
+  more); the About window shows "Edukasaun Desktop Suite" and the number.
+- Eduka-Desktop speed: `_find_icon_file()` looks in the size and context
+  folders of each theme (`_icon_dirs()`, `_ICON_FILE_CACHE`) instead of
+  indexing every icon file; `apply_visual_settings(force=False)` compares
+  `visual_signature()` before setting the stylesheet; `start_icon_warmup()`
+  renders icons while the menu is hidden; `read_json` caches by mtime and
+  `ensure_dirs()` checks at most every 30 seconds.
+- Eduka-Quick (`eduka_quick.py`): activation only when press and release
+  are on the same slice (`press_slice`), Enter or a number; Esc, the hotkey
+  (`_is_hotkey`), auto-repeat and modifier keys never activate; outside
+  clicks close. `EDUKASAUN_SLICE` and `category_items()` (one group per
+  class level, `paged()` with a More group).
+- `eduka_levels.py`: `LEVELS` (pre-school, basic 1st/2nd/3rd cycle,
+  secondary, higher, all ages after Lei n.º 14/2008), `levels_for()` from
+  the user's choice (`edu-levels.json`, then the school's in
+  `/etc/edukasaun-desktop/`), known programs, categories and words;
+  `group_by_level()`; chips and Class level menu in `eduka-menu`.
+- Uninstall: `eduka-uninstall` (dialog; deb, Flatpak, Snap, own launcher)
+  and `usr/lib/edukasaun-desktop/eduka-uninstall-apply` (`--check` as any
+  user with `apt-get -s`, `--remove` as root through pkexec, action
+  `org.edukasaun.desktop.uninstall`, `PROTECTED`, `PROTECTED_PREFIXES`,
+  priority and Essential checks, `keep_metapackage_parts()` with
+  `apt-mark manual`).
+- LightDM removed (code, polkit actions, themes); `DEBIAN/postinst` cleans
+  up after an upgrade from a version before 1.1.28. GTK theme copies removed
+  (`GTK_FALLBACK` Adwaita in `SYSTEM_THEMES`); `EDUKA_WM_CANDIDATES` in
+  `lxqt-defaults.sh` prefers Openbox.
+- Eduka-Settings: `groups` in `Settings.__init__` (side bar), `LAZY` pages
+  built by `ensure_page()`, `Settings.PAGE_ALIASES`; `eduka_settings_gateway.py`
+  (`GatewayPages`: `page_network` with nmcli, `page_bluetooth` with
+  bluetoothctl, `page_power` with power-profiles-daemon and the QSettings
+  of `lxqt-powermanagement.conf`, `page_printers` with CUPS, `page_apps`
+  with xdg-mime and the desktop setting `terminal`);
+  `eduka_settings_ext.py` (`page_overview` tiles, tier row of
+  `page_memory`); `eduka_settings_index.py` (5-tuples with descriptions
+  and the Advanced tools).
+- Eduka-Panel: settings buttons open Eduka-Settings pages; workspace
+  switcher context menu (`eduka_windows.add_workspace()`,
+  `rename_workspace()`, `remove_workspace()`, names in Openbox `rc.xml`,
+  xfwm4 and `_NET_DESKTOP_NAMES`); Action Center `place()` and
+  `set_tight()`.
+- Hardware tiers in `eduka_common.py`: `hardware_info()`, `hardware_tier()`
+  (light under `TIER_MEMORY_GIB` 3.5 GiB, one thread or only a plain
+  framebuffer driver), `effects_capability()`; `_picom_mode()` gives no
+  compositor for the light tier in automatic mode.
+- Default programs: `default_terminal()`, `default_file_manager()`,
+  `open_terminal()`, `open_folder()`; the shortcut action `terminal`
+  (Ctrl+Alt+T).
+- `eduka-session-prepare` preseeds `lxqt-powermanagement.conf` (no
+  first-run notice of LXQt Power Management).
+- Translations: `tools/i18n/catalog_1128.py` (`ROWS_1128`).
 
 ## 0.11 Pre-Stable: menu opening, sound, windows, recording, Force Close, Wayland, drivers
 

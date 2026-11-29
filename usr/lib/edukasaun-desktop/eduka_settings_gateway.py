@@ -232,7 +232,7 @@ def printers():
         if not m:
             continue
         state = m.group(2)
-        text = ('Printing' if 'printing' in state else 'Stopped' if 'disabled' in state else 'Ready')
+        text = ('printing' if 'printing' in state else 'stopped' if 'disabled' in state else 'ready')
         out.append((m.group(1), text, m.group(1) == default))
     return out
 
@@ -551,6 +551,7 @@ class GatewayPages:
             return
         self._bt['busy'] = True
         self.bt_scan.setEnabled(False)
+        self._bt['scanning'] = bool(scan)
         if scan:
             self.bt_note.setText(_('Searching for devices (10 seconds)…'))
 
@@ -610,7 +611,7 @@ class GatewayPages:
                 self.bt_list.setCurrentItem(it)
         if not devices:
             it = QListWidgetItem(_('No devices yet. Press Search for devices.')); it.setFlags(Qt.NoItemFlags); self.bt_list.addItem(it)
-        if self.bt_note.text().startswith(_('Searching')):
+        if self._bt.pop('scanning', False):
             self.bt_note.setText('')
         self.bt_buttons()
 
@@ -680,7 +681,7 @@ class GatewayPages:
             ic = QLabel(); ic.setPixmap(get_icon('battery-good-charging' if status == 'Charging' else 'battery-good', ['battery']).pixmap(36, 36))
             row.addWidget(ic)
             col = QVBoxLayout(); col.setSpacing(4)
-            words = {'Charging': _('charging'), 'Discharging': _('on battery'), 'Full': _('full'), 'Not charging': _('plugged in')}
+            words = {'Charging': _('charging'), 'Discharging': _('on battery'), 'Full': _('full'), 'Not charging': _('plugged in'), 'Unknown': _('unknown')}
             t = QLabel(f"{percent if percent is not None else '?'} %  ·  {words.get(status, status)}"); t.setObjectName('cardTitle'); col.addWidget(t)
             bar = QProgressBar(); bar.setRange(0, 100); bar.setValue(int(percent or 0)); bar.setTextVisible(False); bar.setFixedHeight(10); col.addWidget(bar)
             extra = []

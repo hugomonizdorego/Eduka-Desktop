@@ -26,6 +26,7 @@ from catalog_0110 import NEW_0110
 from catalog_0111 import NEW_0111
 from catalog_0112 import RC3_ROWS
 from catalog_0113 import PRESTABLE_ROWS
+from catalog_1128 import ROWS_1128
 from fix_tetun import TETUN_FIX, TETUN_WORDS
 
 OUT = HERE.parents[1]/'usr'/'share'/'edukasaun-desktop'/'i18n'
@@ -41,7 +42,7 @@ PT_BR = [
     ('Prima', 'Pressione'), ('prima', 'pressione'), ('Terminar sessão', 'Sair'),
     ('Terminar a sessão do', 'Sair do'), ('palavra-passe', 'senha'), ('Palavra-passe', 'Senha'),
     ('controlo', 'controle'), ('A salvar', 'Salvando'), ('a salvar', 'salvando'),
-    ('Transferir', 'Baixar'), ('rato', 'mouse'), ('Rato', 'Mouse'), ('ecrãs', 'telas'),
+    ('Transferir', 'Baixar'), ('rato', 'mouse'), ('Rato', 'Mouse'), ('ecrãs', 'telas'), ('Ecrãs', 'Telas'),
     ('gestor', 'gerenciador'), ('Gestor', 'Gerenciador'), ('a reiniciar', 'reiniciando'),
     ('a ser reconstruída', 'sendo reconstruída'), ('Repor', 'Redefinir'), ('repostas', 'restauradas'),
     ('Aceder', 'Acessar'), ('aceder', 'acessar'), ('Ativar', 'Ativar'), ('equipa', 'equipe'),
@@ -101,7 +102,10 @@ def main():
     # 0.11 Pre-Stable: the same for its texts.
     have |= {r[0] for r in new_0112}
     new_0113 = [r for r in PRESTABLE_ROWS if r[0] not in have]
-    for row in prior + new_0112 + new_0113:
+    # Edukasaun Desktop Suite 1.1.28: the same for its texts.
+    have |= {r[0] for r in new_0113}
+    new_1128 = [r for r in ROWS_1128 if r[0] not in have]
+    for row in prior + new_0112 + new_0113 + new_1128:
         en, pt, idn, tet = row
         tet = TETUN_FIX.get(en, tet)
         for a, b in TETUN_WORDS:

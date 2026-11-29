@@ -52,20 +52,24 @@ PAGES = {
     'eduka-settings': (
         'settings of Eduka-Desktop',
         ['[**--page** *PAGE*]'],
-        ['**eduka-settings** changes the look and behavior of Eduka-Desktop: theme, accent color, fonts, icons and '
-         'cursor, wallpaper, desktop icons, effects, the menu, Eduka-Quick and the panel, clock and weather, '
-         'notifications, windows, workspaces and hot corners, screenshots and screen recording, the display and '
-         'graphics cards, sound (devices, tests, clear sound with EasyEffects, quality and fixes), keyboard, mouse, '
-         'touchpad, touch screen and pen tablets, user accounts, language, date and time, accessibility (vision, '
-         'hearing, screen reader), Parental Control, privacy, the SDDM login screen, fingerprints, '
-         'memory, drivers and firmware, and maintenance tasks. It opens on an overview of all settings with a search box; '
-         'pages about the same thing share one entry with tabs. Changes to other accounts, Parental Control, the '
-         'login screens and fingerprint login ask for an administrator password (pkexec).',
+        ['**eduka-settings** is the one place for every setting of Edukasaun Desktop Suite: theme, accent color, '
+         'fonts, icons and cursor, wallpaper, desktop icons, effects, the menu, Eduka-Quick and the panel, clock and '
+         'weather, notifications, windows, workspaces and hot corners, screenshots and screen recording, Wi-Fi and '
+         'networks (NetworkManager), Bluetooth (BlueZ), the display and graphics cards, power and battery (with the '
+         'idle, lid and power button actions of LXQt Power Management), sound (devices, tests, clear sound with '
+         'EasyEffects, quality and fixes), keyboard, mouse, touchpad, touch screen and pen tablets, printers '
+         '(CUPS), user accounts, the SDDM login screen, fingerprints, language, date and time, default programs, '
+         'accessibility (vision, hearing, screen reader), Parental Control, privacy, performance (memory and the '
+         'hardware tier) and maintenance (drivers, firmware, reset). It opens on an overview of all settings with '
+         'a search box; pages about the same thing share one entry with tabs. The tools of LXQt and Debian that are '
+         'installed are listed under Advanced tools. Changes to other accounts, Parental Control, the login screen '
+         'and fingerprint login ask for an administrator password (pkexec).',
          'When Eduka-Settings is already open, its window is raised and shows the requested page.'],
         [('--page PAGE', 'Open one page or tab: overview, appearance, fonts, effects, wallpaper, desktopicons, '
-          'desktop, quick, panel, clock, notifications, windows, workspaces, capture, display, sound, soundfx, '
-          'soundfix, keyboard, shortcuts, mouse, touchpad, touchscreen, users, general, datetime, accessibility, '
-          'hearing, screenreader, parental, privacy, login, fingerprint, maintenance or memory.')],
+          'desktop, quick, panel, clock, notifications, windows, workspaces, capture, network, bluetooth, display, '
+          'power, sound, soundfx, soundfix, keyboard, shortcuts, mouse, touchpad, touchscreen, printers, users, '
+          'login, fingerprint, general, datetime, apps, accessibility, hearing, screenreader, parental, privacy, '
+          'memory or maintenance.')],
         [('~/.config/eduka-desktop/', 'settings of this account'),
          ('/etc/edukasaun-desktop/parental.json', 'Parental Control settings (system-wide)'),
          ('/etc/edukasaun-desktop/hidden-users', 'accounts hidden on the login screens'),
