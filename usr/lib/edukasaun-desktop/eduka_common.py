@@ -375,7 +375,8 @@ def _wm_compositing(choice):
         theme=normalize_theme_style(read_desktop_config().get('theme_style'))
     except Exception:
         theme=THEME_DEFAULT
-    want={'wm': 'true', 'auto': 'false' if theme == THEME_LOW else 'true', 'off': 'false', 'xrender': 'false', 'glx': 'false'}[choice]
+    light=theme == THEME_LOW or hardware_tier() == 'light'
+    want={'wm': 'true', 'auto': 'false' if light else 'true', 'off': 'false', 'xrender': 'false', 'glx': 'false'}[choice]
     if (_xfwm4_get('/general/use_compositing') or '').lower() != want:
         _xfwm4_set('/general/use_compositing', 'bool', want)
         if want == 'false':
@@ -534,6 +535,8 @@ def _picom_mode():
     choice=compositor_choice()
     if choice == 'off' or (theme == THEME_LOW and choice == 'auto'):
         return 'none', []
+    if choice == 'auto' and hardware_tier() == 'light':
+        return 'none', []           # 1.1.28: under 4 GB the desktop stays opaque and light
     if choice == 'wm':
         return 'wm', []
     # Compiz composites by itself; picom started first would stop it.
@@ -1679,11 +1682,58 @@ def system_memory_gib():
         pass
     return 0.0
 
+# ---------------------------------------------------------------- hardware tier
+# 1.1.28: Edukasaun Desktop Suite runs on computers from 2010 on. With less
+# than 4 GB of memory (or one CPU thread, or no graphics driver) it is the
+# "light" desktop: opaque, no compositor in automatic mode, no animations,
+# smooth with 2 GB. Transparency, glass and effects need the "full" tier:
+# 4 GB or more (the kernel shows about 3.6 GiB), two CPU threads and a
+# graphics chip with its own driver. Eduka-Settings → Performance shows the
+# tier and can force it ('hardware_tier': auto | light | full).
+TIER_MEMORY_GIB = 3.5
+PLAIN_FRAMEBUFFERS = {'simpledrm', 'simple-framebuffer', 'efifb', 'vesafb', 'vga16fb', 'offb', 'ofdrm'}
+_TIER = {}
+
+def graphics_driver_names():
+    """The drivers of the graphics chips (i915, amdgpu, radeon, nouveau,
+    nvidia, the virtual cards of virtual machines); [] when unknown."""
+    try:
+        import eduka_gpu
+        return [c['driver'] for c in eduka_gpu.gpus()]
+    except Exception:
+        return []
+
+def graphics_ok():
+    drivers=graphics_driver_names()
+    if not drivers:
+        return True                      # nothing known (no DRM): not held against it
+    return any(d and d not in PLAIN_FRAMEBUFFERS for d in drivers)
+
+def hardware_info():
+    """{'memory': GiB, 'threads': n, 'graphics': [drivers], 'auto': tier the
+    computer gets by itself, 'tier': tier in force}."""
+    if 'info' not in _TIER:
+        mem=system_memory_gib(); threads=max(1, int(os.cpu_count() or 1)); drivers=graphics_driver_names()
+        auto='full' if mem >= TIER_MEMORY_GIB and threads >= 2 and graphics_ok() else 'light'
+        _TIER['info']={'memory': mem, 'threads': threads, 'graphics': drivers, 'auto': auto}
+    info=dict(_TIER['info'])
+    try:
+        chosen=str(peek_desktop_config().get('hardware_tier') or 'auto')
+    except Exception:
+        chosen='auto'
+    info['choice']=chosen if chosen in ('auto', 'light', 'full') else 'auto'
+    info['tier']=info['auto'] if info['choice'] == 'auto' else info['choice']
+    return info
+
+def hardware_tier():
+    """'light' or 'full' (see above)."""
+    return hardware_info()['tier']
+
 def effects_capability():
-    """(memory GiB, CPU threads, allowed). Animated effects need 4 GB of
-    memory and four CPU threads (shown as ~3.6 GiB by the kernel)."""
-    mem=system_memory_gib(); threads=max(1, int(os.cpu_count() or 1))
-    return mem, threads, mem >= 3.5 and threads >= 4
+    """(memory GiB, CPU threads, allowed). Animated effects need the full
+    tier (4 GB of memory, a graphics driver) and four CPU threads."""
+    info=hardware_info()
+    return info['memory'], info['threads'], info['tier'] == 'full' and (info['threads'] >= 4 or info['choice'] == 'full')
 
 def effects_settings():
     """Effects in force: off unless the user enabled them, the computer is

@@ -427,8 +427,31 @@ class ExtPages:
     def page_memory(self):
         import eduka_memory as em
         self._em = em
-        p = UI.Page('Memory', 'How much memory this computer has free, and what keeps it running smoothly when it '
-                              'is almost full.')
+        p = UI.Page('Performance', 'What this computer can carry, how much memory is free, and what keeps it '
+                                   'running smoothly when the memory is almost full.')
+        # 1.1.28: the hardware tier (eduka_common.hardware_info).
+        from eduka_common import hardware_info
+        info = hardware_info()
+        gpu = ', '.join(sorted(set(d for d in info['graphics'] if d))) or _('unknown')
+        tier_row = QHBoxLayout(); tier_row.setSpacing(12)
+        ic = QLabel(); ic.setPixmap(get_icon('computer', 'utilities-system-monitor').pixmap(34, 34)); tier_row.addWidget(ic)
+        col = QVBoxLayout(); col.setSpacing(2)
+        self.tier_title = QLabel(''); self.tier_title.setObjectName('cardTitle'); self.tier_title.setWordWrap(True); col.addWidget(self.tier_title)
+        col.addWidget(UI.hint_label(_('Memory: {m} GB · CPU threads: {t} · Graphics driver: {g}')
+                                    .replace('{m}', f"{info['memory']:.1f}").replace('{t}', str(info['threads'])).replace('{g}', gpu)))
+        tier_row.addLayout(col, 1)
+        self.tier_choice = self._own(QComboBox())
+        for key, text in (('auto', 'Automatic (recommended)'), ('light', 'Light: fastest, no transparency or effects'),
+                          ('full', 'Full: transparency and effects allowed')):
+            self.tier_choice.addItem(_(text), key)
+        self.tier_choice.setCurrentIndex(max(0, self.tier_choice.findData(info['choice'])))
+        self.tier_choice.currentIndexChanged.connect(self.tier_changed)
+        tier_row.addWidget(self.tier_choice)
+        p.v.addLayout(tier_row)
+        p.v.addWidget(UI.hint_label('Edukasaun Desktop Suite runs smoothly with 2 GB of memory. Transparency, glass and '
+                                    'animated effects need 4 GB or more, two CPU threads and a graphics chip with its own '
+                                    'driver; on lighter computers the desktop stays opaque and calm.'))
+        self.tier_show(info)
         self.mem_bar = MemoryBar(); p.v.addWidget(self.mem_bar)
         self.mem_text = UI.hint_label(''); p.v.addWidget(self.mem_text)
         t = p.new_card('Programs using the most memory')
@@ -463,6 +486,27 @@ class ExtPages:
         self.mem_timer.start()
         self.memory_refresh(full=True)
         return p.finish()
+
+    def tier_show(self, info):
+        if info['tier'] == 'full':
+            text = _('Full: this computer can show transparency, glass and effects.')
+        else:
+            text = _('Light: this computer stays fast without transparency and animations.')
+        if info['choice'] != 'auto':
+            text += ' ' + _('(chosen by hand)')
+        self.tier_title.setText(text)
+
+    def tier_changed(self, _i):
+        from eduka_common import hardware_info, save_desktop_config, send_menu_command
+        save_desktop_config({'hardware_tier': self.tier_choice.currentData()})
+        info = hardware_info(); self.tier_show(info)
+        try:
+            from eduka_common import stop_own_picom, ensure_compositor
+            stop_own_picom(); ensure_compositor()
+        except Exception:
+            pass
+        send_menu_command('reload-style')
+        self.show_status(_('Saved: Eduka-Desktop and Eduka-Panel follow it at once.'))
 
     def memory_refresh(self, full=False):
         em = self._em
