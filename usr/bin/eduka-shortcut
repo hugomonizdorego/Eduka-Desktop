@@ -420,7 +420,10 @@ ACTIONS = {
     'mail': lambda: start([first(('thunderbird', 'evolution', 'claws-mail', 'kmail', 'geary', 'sylpheed'))]),
     'settings': lambda: start(['eduka-settings']),
     'accessibility': lambda: start(['eduka-settings', '--page', 'accessibility']),
-    'display': lambda: start(['eduka-settings', '--page', 'display']),
+    # 1.1.29: Super+P shows the projector choice of Eduka-Panel (duplicate, extend ...).
+    'display': lambda: tell_panel('screens') or start(['eduka-settings', '--page', 'display']),
+    # 1.1.29: Eduka-Notch opens or closes (Eduka-Settings when it is off).
+    'notch': lambda: tell_panel('notch') or start(['eduka-settings', '--page', 'notch']),
     'action-center': lambda: tell_panel('action-center') or start(['eduka-settings']),
     'notifications': lambda: tell_panel('notifications'),
     'emoji': lambda: start([first(('emote', 'gnome-characters', 'kcharselect', 'gucharmap'))]),

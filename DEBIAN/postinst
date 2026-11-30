@@ -120,7 +120,15 @@ done
 if [ -f /etc/sddm.conf ] && grep -q '^[[:space:]]*Current=' /etc/sddm.conf; then
     sed -i 's/^[[:space:]]*Current=.*/Current=edukasaun/' /etc/sddm.conf
 fi
-mkdir -p /usr/share/Edukasaun/SDDM
+# 1.1.29: the login pictures are in /usr/share/EdukasaunOS (in this package);
+# own pictures go to /var/lib/edukasaun-desktop/login-screen (eduka-sddm-apply).
+# The login screen now shows logo= of theme.conf.user; before, it always
+# showed its own logo, so the values written then keep the old look.
+user_conf=/usr/share/sddm/themes/edukasaun/theme.conf.user
+if [ -f "$user_conf" ]; then
+    sed -i -e 's#^logo=/usr/share/Edukasaun/Logo/Edukasaun Logo\.png$#logo=#' \
+        -e 's#^logo=/usr/share/Edukasaun/SDDM/Logo\.png$#logo=#' "$user_conf"
+fi
 if [ -d /etc/sddm.conf.d ] || command -v sddm >/dev/null 2>&1; then
     mkdir -p /etc/sddm.conf.d
     printf '# Edukasaun OS: use the Edukasaun login screen (read last).\n[Theme]\nCurrent=edukasaun\n' > /etc/sddm.conf.d/zz-edukasaun-theme.conf

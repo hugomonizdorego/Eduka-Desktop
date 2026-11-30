@@ -26,6 +26,9 @@ mkdir -p "$OUT"
 cp -a "$ROOT/DEBIAN" "$ROOT/etc" "$ROOT/usr" "$STAGE/"
 find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf {} +
 find "$STAGE" -name '*.pyc' -delete
+# Git keeps the empty picture folders of /usr/share/EdukasaunOS with a .keep
+# file; the package ships the folders empty (the ISO fills them).
+find "$STAGE" -name '.keep' -type f -delete
 
 # Debian documentation: changelog (this is a native package) and the
 # manual pages of every command, compressed the way dpkg expects.

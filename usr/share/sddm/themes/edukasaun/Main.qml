@@ -7,7 +7,9 @@
 // Settings (theme.conf, overridden by theme.conf.user written by
 // Eduka-Settings → Login Screen):
 //   style=light|dark|glass|pastel  accent=#rrggbb  title=…  showClock=true|false
-//   background=/usr/share/Edukasaun/SDDM/Default.png  logo=…  defaultUser=…
+//   background=/usr/share/EdukasaunOS/SDDM Wallpaper/Default.png  logo=…  defaultUser=…
+//   (1.1.29: the pictures of Edukasaun OS are in /usr/share/EdukasaunOS; an
+//   empty logo= shows the logo of this theme)
 //
 // Four glass cards in the middle of the screen:
 //   Sign in  the user (picked from the list or typed in) and the password
@@ -361,10 +363,21 @@ Rectangle {
             }
         }
     }
+    // The picture of theme.conf(.user); when that file is missing, the one of
+    // the versions before 1.1.29 (an older ISO); without both, the gradient.
+    property var backgroundFiles: [String(config.background || ""), "/usr/share/Edukasaun/SDDM/Default.png"]
+    property int backgroundTry: 0
     Image {
         id: background
         anchors.fill: parent
-        source: config.background ? "file://" + config.background : ""
+        source: {
+            var f = root.backgroundFiles[root.backgroundTry]
+            return f ? "file://" + f : ""
+        }
+        onStatusChanged: {
+            if (status === Image.Error && root.backgroundFiles[0] !== "" && root.backgroundTry + 1 < root.backgroundFiles.length)
+                root.backgroundTry++
+        }
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: status === Image.Ready && !root.contrast
@@ -718,7 +731,10 @@ Rectangle {
                         id: brandLogo
                         anchors.verticalCenter: parent.verticalCenter
                         width: 34 * root.s; height: width
-                        source: "logo.png"; smooth: true; mipmap: true
+                        // logo= of theme.conf.user (Eduka-Settings), else the theme's own
+                        source: config.logo && String(config.logo) !== "" ? "file://" + config.logo : "logo.png"
+                        onStatusChanged: if (status === Image.Error && source != Qt.resolvedUrl("logo.png")) source = "logo.png"
+                        smooth: true; mipmap: true
                         fillMode: Image.PreserveAspectFit
                     }
                     Column {

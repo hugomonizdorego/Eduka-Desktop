@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QInputDialog,
                              QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton,
-                             QRadioButton, QButtonGroup, QSpinBox, QVBoxLayout, QWidget, QAbstractItemView)
+                             QRadioButton, QButtonGroup, QSpinBox, QVBoxLayout)
 from PyQt5.QtCore import Qt, QProcess, QProcessEnvironment, QSize, QTimer, QTime, QSettings
 
 from eduka_common import _, get_icon, safe_popen, open_website

@@ -24,14 +24,15 @@ def exit_now(code=0):
         pass
     os._exit(int(code or 0) if isinstance(code, int) else 0)
 
-# Edukasaun Desktop Suite 1.1.28: the version number alone, without words
-# like alpha, RC or stable. The package version is the same (it sorts after
-# 0.11.0~rc4, the last test release).
-VERSION = "1.1.28"
-DEB_VERSION = "1.1.28"
+# Edukasaun Desktop Suite 1.1.29: the version number alone, without words
+# like alpha, RC or stable (since 1.1.28). The package version is the same.
+VERSION = "1.1.29"
+DEB_VERSION = "1.1.29"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"
+# 1.1.29: the start button pictures moved to /usr/share/EdukasaunOS/Eduka-Menu.
+ASSET_REVISION = "1.1.29-edukasaunos"
 MAX_FAVORITES = 5
 APP_ID = "eduka-desktop"
 THEME_DEFAULT = "Eduka-Default-Theme"
@@ -112,14 +113,43 @@ EUS_RUNTIME_DIR = Path(os.environ.get('XDG_RUNTIME_DIR','/tmp'))/'eduka-update-s
 EUS_PANEL_STATUS_PATH = EUS_RUNTIME_DIR/'panel-status.json'
 EUS_ICON_DIR = Path('/usr/lib/EUS-ICONS')
 ASSET_DIR = Path('/usr/share/edukasaun-desktop/assets')
+# 1.1.29: the pictures of Edukasaun OS live in one folder. The ISO copies its
+# own pictures into the four folders; Eduka-Settings offers each folder where
+# it belongs (Wallpaper, Login Screen, Eduka-Panel → start button, Users).
+EDUKASAUN_OS_DIR = Path('/usr/share/EdukasaunOS')
+OS_BACKGROUNDS_DIR = EDUKASAUN_OS_DIR/'Backgrounds'      # desktop wallpapers
+OS_SDDM_DIR = EDUKASAUN_OS_DIR/'SDDM Wallpaper'          # login screen pictures (Default.png is the default)
+OS_MENU_DIR = EDUKASAUN_OS_DIR/'Eduka-Menu'              # start button logos, the menu wordmark, the login logo
+OS_AVATAR_DIR = EDUKASAUN_OS_DIR/'Avatar'                # account pictures
+PICTURE_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.svg')
 # Official Edukasaun OS symbol (0.11): the start button and window icon.
-START_ICON = str(ASSET_DIR/'StartMenu.svg')
-OLD_START_ICONS = (str(ASSET_DIR/'StartMenu.png'),)      # defaults before 0.11
-START_BUTTON_ICON = str(ASSET_DIR/'StartMenu-button.svg')  # the same with a white ring
+START_ICON = str(OS_MENU_DIR/'StartMenu.svg')
+# Defaults before 0.11 and the folder of 0.11–1.1.28 (links to the new one).
+OLD_START_ICONS = (str(ASSET_DIR/'StartMenu.png'), str(ASSET_DIR/'StartMenu.svg'))
+START_BUTTON_ICON = str(OS_MENU_DIR/'StartMenu-button.svg')  # the same with a white ring
 # Edukasaun OS wordmark (symbol + name) at the top of Eduka-Desktop; the
 # light copy has white letters for the dark themes.
-BRAND_WORDMARK = str(ASSET_DIR/'edukasaun-os-wordmark.svg')
-BRAND_WORDMARK_LIGHT = str(ASSET_DIR/'edukasaun-os-wordmark-light.svg')
+BRAND_WORDMARK = str(OS_MENU_DIR/'edukasaun-os-wordmark.svg')
+BRAND_WORDMARK_LIGHT = str(OS_MENU_DIR/'edukasaun-os-wordmark-light.svg')
+# The logo of the login screen: "Edukasaun Logo.png" in Eduka-Menu, else the
+# file of the ISOs before 1.1.29.
+LOGIN_LOGOS = (str(OS_MENU_DIR/'Edukasaun Logo.png'), '/usr/share/Edukasaun/Logo/Edukasaun Logo.png')
+
+
+def os_pictures(folder, extensions=PICTURE_EXTENSIONS):
+    """The pictures of one folder of /usr/share/EdukasaunOS (or any
+    folder), sorted by name; hidden files and sub-folders are left out."""
+    try:
+        items = [q for q in Path(folder).iterdir()
+                 if q.suffix.lower() in extensions and not q.name.startswith('.') and q.is_file()]
+    except OSError:
+        return []
+    return [str(q) for q in sorted(items, key=lambda q: q.name.casefold())]
+
+
+def login_logo():
+    """The default logo of the login screen ('' when there is none)."""
+    return next((f for f in LOGIN_LOGOS if os.path.isfile(f)), '')
 EDUKASAUN_WEBSITE = 'https://www.edukasaunos.tl'
 DEFAULT_MENU_LABEL = 'MENU'
 OLD_MENU_LABELS = ('Edukasaun',)                      # default before 0.11
@@ -2712,6 +2742,14 @@ def read_panel_config():
         if str(data.get('menu_icon') or '').strip() in OLD_START_ICONS + ('',):
             data['menu_icon']=START_ICON
         data['_brand_revision']=BRAND_REVISION
+        changed=True
+    if data.get('_asset_revision') != ASSET_REVISION:
+        # Once, after the update to 1.1.29: a start button picture of the old
+        # assets folder becomes the same picture in /usr/share/EdukasaunOS.
+        icon=str(data.get('menu_icon') or '').strip()
+        if icon.startswith(str(ASSET_DIR)+'/') and (OS_MENU_DIR/Path(icon).name).exists():
+            data['menu_icon']=str(OS_MENU_DIR/Path(icon).name)
+        data['_asset_revision']=ASSET_REVISION
         changed=True
     if changed:
         write_json(panel_config_path(), data)

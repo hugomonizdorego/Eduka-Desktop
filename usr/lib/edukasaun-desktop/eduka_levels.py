@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Class levels of the Edukasaun category (1.1.28).
+"""Class levels of the Edukasaun category (1.1.28; one level each since 1.1.29).
 
 Eduka-Desktop sorts the learning programs by the levels of the school system
 of Timor-Leste (Lei de Bases da Educação, Lei n.º 14/2008, as used by the
@@ -9,16 +9,17 @@ Ministério da Educação): pre-school education, basic education in three
 cycles (years 1–4, 5–6 and 7–9), secondary education (years 10–12) and
 higher education, plus programs for every age (dictionaries, puzzles).
 
-The levels of a program come from, in this order:
+Every program belongs to exactly one level, so each class sees at once the
+programs made for it and no program is shown twice. The level comes from,
+in this order:
   1. the user's own choice (right-click -> Class level), kept in
      ~/.config/eduka-desktop/desktop/edu-levels.json;
   2. the school's choice, in /etc/edukasaun-desktop/edu-levels.json
-     ({"org.kde.kbruch.desktop": ["eb1", "eb2"], ...});
+     ({"org.kde.kbruch.desktop": "eb2", ...}; with a list, the first level);
   3. a list of well-known learning programs (Debian Edu, KDE Education,
      GCompris, Tux4Kids and others);
   4. the categories and the words of the program's .desktop file, so
-     programs installed later are sorted as well.
-A program can belong to several levels; it is then shown in each of them.
+     programs installed later are sorted as well (the first match wins).
 """
 import json, os, re
 from pathlib import Path
@@ -64,72 +65,72 @@ def icon_names(key):
     return 'applications-education', ['applications-other']
 
 
-# Well-known learning programs. The key is the .desktop name without
-# ".desktop" (also the last part of names like org.kde.kbruch) or the
-# program's command.
+# Well-known learning programs and their one level. The key is the .desktop
+# name without ".desktop" (also the last part of names like org.kde.kbruch)
+# or the program's command.
 KNOWN = {
-    # Pre-school and the first years
-    'gcompris': 'pre eb1 eb2', 'gcompris-qt': 'pre eb1 eb2', 'tuxpaint': 'pre eb1 eb2', 'tux paint': 'pre eb1 eb2',
-    'childsplay': 'pre eb1', 'gamine': 'pre', 'ktuberling': 'pre eb1', 'klettres': 'pre eb1', 'blinken': 'pre eb1',
-    'omnitux': 'pre eb1', 'eduactiv8': 'pre eb1 eb2', 'pysiogame': 'pre eb1 eb2', 'gtans': 'eb1 eb2',
-    'tuxmath': 'eb1 eb2', 'tuxtype': 'eb1 eb2', 'khangman': 'eb1 eb2', 'kanagram': 'eb1 eb2 eb3',
-    'kbruch': 'eb1 eb2 eb3', 'abacus': 'eb1 eb2', 'kturtle': 'eb2 eb3',
-    # Languages, reading and typing
-    'kwordquiz': 'eb2 eb3 sec', 'parley': 'eb3 sec sup', 'ktouch': 'eb2 eb3 sec', 'klavaro': 'eb2 eb3 sec',
-    'anki': 'sec sup', 'mnemosyne': 'sec sup', 'duolingo': 'eb2 eb3 sec sup',
-    # Programming
-    'scratch': 'eb2 eb3 sec', 'scratch-desktop': 'eb2 eb3 sec', 'scratch3': 'eb2 eb3 sec', 'turbowarp': 'eb2 eb3 sec',
-    'thonny': 'eb3 sec sup', 'mu-editor': 'eb3 sec', 'mu': 'eb3 sec', 'arduino': 'sec sup', 'fritzing': 'sec sup',
-    'logisim': 'sec sup', 'ktechlab': 'sup', 'kicad': 'sup', 'freecad': 'sup', 'rocs': 'sup',
-    # Geography, history and music
-    'kgeography': 'eb2 eb3', 'marble': 'eb2 eb3 sec', 'qgis': 'sec sup', 'gbrainy': 'eb2 eb3 sec',
-    'minuet': 'eb2 eb3 sec', 'solfege': 'eb3 sec', 'gnome-solfege': 'eb3 sec', 'musescore': 'eb3 sec sup',
-    'mscore': 'eb3 sec sup', 'fretboard': 'eb3 sec', 'denemo': 'sec sup',
-    # Mathematics
-    'geogebra': 'eb2 eb3 sec sup', 'geogebra-classic': 'eb2 eb3 sec sup', 'kig': 'eb3 sec', 'drgeo': 'eb3 sec',
-    'carmetal': 'eb3 sec', 'kmplot': 'eb3 sec', 'kalgebra': 'sec sup', 'cantor': 'sec sup', 'wxmaxima': 'sec sup',
-    'xmaxima': 'sec sup', 'octave': 'sup', 'scilab': 'sup', 'labplot': 'sec sup', 'labplot2': 'sec sup',
-    'pspp': 'sup', 'gretl': 'sup', 'rstudio': 'sup', 'jupyter': 'sup', 'jupyter-notebook': 'sup', 'sagemath': 'sup',
-    # Science
-    'kalzium': 'eb3 sec', 'gelemental': 'eb3 sec', 'step': 'eb3 sec', 'kstars': 'eb3 sec sup',
-    'stellarium': 'eb3 sec sup', 'celestia': 'eb3 sec', 'avogadro': 'sec sup', 'avogadro2': 'sec sup',
-    'gchempaint': 'sec sup', 'ghemical': 'sup', 'pymol': 'sup', 'jmol': 'sec sup',
-    # For teachers
-    'openboard': 'sup', 'veyon-master': 'sup', 'veyon': 'sup', 'epoptes': 'sup', 'italc': 'sup',
+    # Pre-school (ages 3–5)
+    'gcompris': 'pre', 'gcompris-qt': 'pre', 'childsplay': 'pre', 'gamine': 'pre', 'ktuberling': 'pre',
+    'omnitux': 'pre', 'blinken': 'pre',
+    # 1st cycle (years 1–4): reading, writing, counting, drawing
+    'tuxpaint': 'eb1', 'tux paint': 'eb1', 'klettres': 'eb1', 'eduactiv8': 'eb1', 'pysiogame': 'eb1',
+    'tuxmath': 'eb1', 'tuxtype': 'eb1', 'khangman': 'eb1', 'abacus': 'eb1', 'gtans': 'eb1', 'mathwar': 'eb1',
+    # 2nd cycle (years 5–6): fractions, typing, first programming, countries
+    'kbruch': 'eb2', 'kanagram': 'eb2', 'kturtle': 'eb2', 'scratch': 'eb2', 'scratch-desktop': 'eb2',
+    'scratch3': 'eb2', 'turbowarp': 'eb2', 'laby': 'eb2', 'kgeography': 'eb2', 'ktouch': 'eb2', 'klavaro': 'eb2',
+    'gtypist': 'eb2', 'tipp10': 'eb2', 'kwordquiz': 'eb2', 'gbrainy': 'eb2',
+    # 3rd cycle (years 7–9): geometry, science, music, maps
+    'kig': 'eb3', 'drgeo': 'eb3', 'carmetal': 'eb3', 'kalzium': 'eb3', 'gelemental': 'eb3', 'gperiodic': 'eb3',
+    'step': 'eb3', 'celestia': 'eb3', 'marble': 'eb3', 'mu-editor': 'eb3', 'mu': 'eb3', 'snap': 'eb3',
+    'minuet': 'eb3', 'solfege': 'eb3', 'gnome-solfege': 'eb3', 'fretboard': 'eb3', 'tuxguitar': 'eb3',
+    'artikulate': 'eb3',
+    # Secondary (years 10–12)
+    'geogebra': 'sec', 'geogebra-classic': 'sec', 'kmplot': 'sec', 'lybniz': 'sec', 'kalgebra': 'sec',
+    'cantor': 'sec', 'wxmaxima': 'sec', 'xmaxima': 'sec', 'xcas': 'sec', 'giac': 'sec', 'algobox': 'sec',
+    'qalculate-gtk': 'sec', 'qalculate-qt': 'sec', 'speedcrunch': 'sec', 'labplot': 'sec', 'labplot2': 'sec',
+    'avogadro': 'sec', 'avogadro2': 'sec', 'gchempaint': 'sec', 'chemtool': 'sec', 'xdrawchem': 'sec',
+    'jmol': 'sec', 'stellarium': 'sec', 'kstars': 'sec', 'thonny': 'sec', 'arduino': 'sec', 'fritzing': 'sec',
+    'logisim': 'sec', 'qgis': 'sec', 'anki': 'sec', 'mnemosyne': 'sec', 'parley': 'sec', 'kiten': 'sec',
+    'musescore': 'sec', 'mscore': 'sec', 'denemo': 'sec', 'lmms': 'sec',
+    # Higher education and teachers
+    'octave': 'sup', 'scilab': 'sup', 'pspp': 'sup', 'gretl': 'sup', 'rstudio': 'sup', 'jupyter': 'sup',
+    'jupyter-notebook': 'sup', 'sagemath': 'sup', 'scidavis': 'sup', 'qtiplot': 'sup', 'kicad': 'sup',
+    'freecad': 'sup', 'ktechlab': 'sup', 'rocs': 'sup', 'ghemical': 'sup', 'pymol': 'sup', 'openboard': 'sup',
+    'veyon-master': 'sup', 'veyon': 'sup', 'epoptes': 'sup', 'italc': 'sup', 'fet': 'sup',
     # Every age
-    'goldendict': 'all', 'artha': 'all', 'kiwix': 'all', 'kiwix-desktop': 'all', 'kolibri': 'all',
+    'goldendict': 'all', 'artha': 'all', 'kiwix': 'all', 'kiwix-desktop': 'all', 'kolibri': 'all', 'duolingo': 'all',
     '2048': 'all', 'bovo': 'all', 'kblocks': 'all', 'knetwalk': 'all', 'ri-li': 'all', 'pingus': 'all',
-    'supertux': 'all', 'supertuxkart': 'all',
+    'supertux': 'all', 'supertuxkart': 'all', 'einstein': 'all', 'atomix': 'all',
 }
 
-# Categories of the freedesktop.org menu specification.
+# Categories of the freedesktop.org menu specification; the first one a
+# program has decides.
 CATEGORY_LEVELS = (
-    ('kidsgame', 'pre eb1 eb2'), ('kids', 'pre eb1'),
+    ('kidsgame', 'pre'), ('kids', 'pre'),
     ('artificialintelligence', 'sup'), ('numericalanalysis', 'sup'), ('parallelcomputing', 'sup'),
-    ('medicalsoftware', 'sup'), ('datavisualization', 'sec sup'), ('engineering', 'sec sup'),
-    ('electronics', 'sec sup'), ('robotics', 'sec sup'), ('computerscience', 'eb3 sec sup'),
-    ('chemistry', 'eb3 sec'), ('physics', 'eb3 sec'), ('biology', 'eb3 sec'), ('astronomy', 'eb3 sec'),
-    ('geology', 'sec'), ('geoscience', 'sec'), ('geography', 'eb2 eb3 sec'), ('maps', 'eb2 eb3 sec'),
-    ('history', 'eb2 eb3 sec'), ('literature', 'eb3 sec'), ('languages', 'eb1 eb2 eb3'),
-    ('math', 'eb2 eb3 sec'), ('art', 'eb2 eb3 sec'), ('music', 'eb2 eb3 sec'),
+    ('medicalsoftware', 'sup'), ('datavisualization', 'sup'), ('engineering', 'sup'),
+    ('electronics', 'sec'), ('robotics', 'sec'), ('computerscience', 'sec'), ('geology', 'sec'),
+    ('geoscience', 'sec'), ('chemistry', 'eb3'), ('physics', 'eb3'), ('biology', 'eb3'), ('astronomy', 'eb3'),
+    ('literature', 'eb3'), ('math', 'eb3'), ('music', 'eb3'), ('geography', 'eb2'), ('maps', 'eb2'),
+    ('history', 'eb2'), ('art', 'eb2'), ('languages', 'eb1'), ('dictionary', 'all'),
 )
-# Words in the name, description or keywords.
+# Words in the name, description or keywords; the first match decides.
 WORD_LEVELS = (
-    (('toddler', 'preschool', 'pre-school', 'kindergarten', 'alphabet', 'counting'), 'pre eb1'),
-    (('children', 'kids', 'child'), 'pre eb1 eb2'),
-    (('fraction', 'multiplication', 'arithmetic', 'times table'), 'eb1 eb2'),
-    (('typing', 'keyboard tutor'), 'eb2 eb3 sec'),
-    (('periodic table', 'molecule', 'chemical'), 'eb3 sec'),
-    (('planetarium', 'telescope', 'star map'), 'eb3 sec'),
-    (('geometry', 'function plot', 'algebra'), 'eb3 sec'),
-    (('statistics', 'calculus', 'differential', 'numerical'), 'sec sup'),
-    (('programming', 'coding', 'block-based'), 'eb2 eb3 sec'),
-    (('vocabulary', 'flash card', 'flashcard', 'quiz'), 'eb2 eb3 sec'),
+    (('toddler', 'preschool', 'pre-school', 'kindergarten', 'alphabet', 'counting'), 'pre'),
+    (('multiplication', 'arithmetic', 'times table', 'addition', 'subtraction'), 'eb1'),
+    (('fraction', 'fractions', 'decimal'), 'eb2'),
+    (('typing', 'keyboard tutor'), 'eb2'),
+    (('block-based', 'visual programming'), 'eb2'),
+    (('periodic table', 'molecule', 'chemical'), 'eb3'),
+    (('planetarium', 'telescope', 'star map'), 'eb3'),
+    (('geometry', 'function plot', 'algebra'), 'eb3'),
+    (('programming', 'coding'), 'eb3'),
+    (('vocabulary', 'flash card', 'flashcard', 'quiz'), 'eb3'),
+    (('statistics', 'calculus', 'differential', 'numerical'), 'sec'),
     (('classroom', 'teacher', 'whiteboard', 'lesson'), 'sup'),
     (('dictionary', 'encyclopedia', 'wikipedia', 'thesaurus'), 'all'),
+    (('children', 'kids', 'child'), 'eb1'),
 )
-GAME_CATEGORIES = ('game', 'actiongame', 'adventuregame', 'arcadegame', 'boardgame', 'blocksgame', 'cardgame',
-                   'logicgame', 'simulation', 'sportsgame', 'strategygame', 'roleplaying', 'shooter')
 
 _OVERRIDES = {'stamp': None, 'data': {}}
 
@@ -166,7 +167,7 @@ def overrides():
             for key, levels in _read(path).items():
                 levels = _clean(levels)
                 if levels:
-                    data[str(key).lower()] = levels
+                    data[str(key).lower()] = levels[:1]     # one level per program
         _OVERRIDES.update(stamp=stamp, data=data)
     return _OVERRIDES['data']
 
@@ -188,63 +189,71 @@ def _names(app):
 
 
 def _from_text(app):
-    cats = [c.strip().lower() for c in str(app.get('categories') or '').split(';') if c.strip()]
-    found = set()
-    for cat, levels in CATEGORY_LEVELS:
+    """The level that the categories, else the words, of a program say."""
+    cats = {c.strip().lower() for c in str(app.get('categories') or '').split(';') if c.strip()}
+    for cat, level in CATEGORY_LEVELS:
         if cat in cats:
-            found.update(levels.split())
-    if found:
-        return found
+            return level
     text = ' '.join(str(app.get(k) or '') for k in ('name_en', 'name', 'generic', 'comment', 'keywords')).lower()
-    for words, levels in WORD_LEVELS:
+    for words, level in WORD_LEVELS:
         if any(re.search(r'\b' + re.escape(w) + r'\b', text) for w in words):
-            found.update(levels.split())
-    return found
+            return level
+    return ''
 
 
-def levels_for(app):
-    """The class levels of a program of the Edukasaun category, in school
-    order; ['all'] when nothing says more."""
+def level_for(app):
+    """The one class level of a program of the Edukasaun category; 'all'
+    when nothing says more."""
     if not isinstance(app, dict):
-        return ['all']
+        return 'all'
     names = _names(app)
     chosen = overrides()
     did = (app.get('desktop_id') or '').lower()
-    if did in chosen:
-        return list(chosen[did])
-    for n in names:
+    for n in [did] + names:
         if n in chosen:
-            return list(chosen[n])
-    for n in names:
-        if n in KNOWN:
-            return _clean(KNOWN[n])
+            return chosen[n][0]
     name = str(app.get('name_en') or app.get('name') or '').lower()
-    if name in KNOWN:
-        return _clean(KNOWN[name])
-    found = _from_text(app)
-    if found:
-        return [k for k in LEVEL_KEYS if k in found]
-    return ['all']
+    for n in names + [name]:
+        if n in KNOWN:
+            return KNOWN[n]
+    return _from_text(app) or 'all'
+
+
+def levels_for(app):
+    """[level_for(app)], for callers of 1.1.28."""
+    return [level_for(app)]
 
 
 def group_by_level(apps, only=None):
     """[(level key, [apps])] in school order, only the levels with programs.
+    Every program is in one level only, and a program installed twice (two
+    menu entries with the same name) is shown once.
     only: one level key, or None for every level."""
     out = {k: [] for k in LEVEL_KEYS}
+    seen = set()
     for app in apps:
-        for k in levels_for(app):
-            out[k].append(app)
+        name = str(app.get('name') or app.get('name_en') or app.get('desktop_id') or '').strip().casefold()
+        if name and name in seen:
+            continue
+        seen.add(name)
+        out[level_for(app)].append(app)
     return [(k, out[k]) for k in LEVEL_KEYS if out[k] and (only in (None, '', k))]
 
 
+def set_level(app, level):
+    """Keep the user's own level for a program; '' or None forgets it."""
+    return set_levels(app, [level] if level else None)
+
+
 def set_levels(app, levels):
-    """Keep the user's own levels for a program; [] or None forgets them."""
+    """Keep the user's own level (the first of `levels`) for a program;
+    [] or None forgets it."""
     did = (app or {}).get('desktop_id')
     if not did:
         return False
     path = _user_file()
     data = _read(path)
-    levels = _clean(levels or [])
+    levels = _clean(levels or [])[:1]
     if levels:
         data[did] = levels
     else:

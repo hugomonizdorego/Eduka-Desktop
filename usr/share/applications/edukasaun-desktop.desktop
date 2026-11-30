@@ -2,6 +2,6 @@
 Type=Application
 Name=Edukasaun Desktop
 Exec=edukasaun-desktop-menu-open
-Icon=/usr/share/edukasaun-desktop/assets/StartMenu.png
+Icon=/usr/share/EdukasaunOS/Eduka-Menu/StartMenu.svg
 Categories=System;Utility;
 NoDisplay=true

@@ -14,14 +14,14 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from PyQt5.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QCheckBox, QComboBox, QDialog, QSpinBox, QWidget,
-                             QDateTimeEdit, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontDialog, QFrame, QGridLayout,
-                             QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
-                             QPushButton, QRadioButton, QSlider, QToolButton, QVBoxLayout, QSizePolicy,
-                             QColorDialog, QTreeWidget, QTreeWidgetItem, QHeaderView, QLayout)
+                             QDateTimeEdit, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontDialog, QFrame,
+                             QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
+                             QMessageBox, QPushButton, QRadioButton, QSlider, QToolButton, QVBoxLayout, QSizePolicy,
+                             QTreeWidget, QTreeWidgetItem, QHeaderView, QLayout)
 from PyQt5.QtCore import Qt, QSize, QTimer, QRectF, QDateTime, QLocale, QRect, QPoint
 from PyQt5.QtGui import QIcon, QPixmap, QPainter, QPainterPath, QColor, QFont, QImage, QImageReader
 
-from eduka_common import (_, get_icon, theme_accent, safe_popen, CACHE_DIR, MULTI_COLORS)
+from eduka_common import (_, get_icon, theme_accent, safe_popen, CACHE_DIR, MULTI_COLORS, OS_AVATAR_DIR, os_pictures)
 
 # Filled in by eduka-settings: Page, form, hint_label.
 UI = SimpleNamespace(Page=None, form=None, hint_label=None)
@@ -229,6 +229,15 @@ class AvatarPicker(QDialog):
         options = []
         for color in MULTI_COLORS[:6]:
             options.append(('initials', color, ea.initials_avatar(user.get('full_name', ''), user.get('name', ''), color)))
+        # 1.1.29: the account pictures of /usr/share/EdukasaunOS/Avatar first.
+        for path in os_pictures(OS_AVATAR_DIR, ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.svg')):
+            reader = QImageReader(path); reader.setAutoTransform(True)
+            size = reader.size()
+            if size.isValid() and size.width() > 512:
+                reader.setScaledSize(size.scaled(512, 512, Qt.KeepAspectRatioByExpanding))
+            img = reader.read()
+            if not img.isNull():
+                options.append(('picture', path, img))
         for path in sorted(EMOJI_DIR.glob('emoji_u*.png')):
             img = QImage(str(path))
             if not img.isNull():
@@ -244,6 +253,7 @@ class AvatarPicker(QDialog):
         row = QHBoxLayout()
         own = QPushButton(get_icon('document-open', 'folder'), ' ' + _('Choose a photo…')); own.clicked.connect(self.choose_file)
         row.addWidget(own); row.addStretch(1)
+        v.insertWidget(v.count(), UI.hint_label('Pictures of /usr/share/EdukasaunOS/Avatar come first.'))
         cancel = QPushButton(_('Cancel')); cancel.clicked.connect(self.reject); row.addWidget(cancel)
         v.addLayout(row)
 
@@ -622,8 +632,15 @@ class ExtPages:
     def page_display(self):
         import eduka_device as edev
         self._edev = edev
-        p = UI.Page('Display', 'The kind of computer Eduka-Desktop found, and the size of everything on the screen.')
-        c = p.v
+        p = UI.Page('Display', 'Screens, projectors and TVs; the size of everything on the screen; the kind of computer '
+                    'Eduka-Desktop found.')
+        # 1.1.29: duplicate, extend or one screen only, for every projector,
+        # TV or monitor connected with a cable (eduka_settings_screens.py).
+        if hasattr(self, 'display_screens_card'):
+            self.display_screens_card(p.v)
+            c = p.new_card('This computer')
+        else:
+            c = p.v
         try:
             prof = edev.profile()
         except Exception:

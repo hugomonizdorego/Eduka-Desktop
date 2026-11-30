@@ -21,13 +21,17 @@ import hashlib, os, random, re, shutil, subprocess, time
 from pathlib import Path
 from urllib.parse import quote
 
-from eduka_common import (CACHE_DIR, read_desktop_config, save_desktop_config, child_env, _get_ini_value, _set_ini_value)
+from eduka_common import (CACHE_DIR, OS_BACKGROUNDS_DIR, read_desktop_config, save_desktop_config, child_env,
+                          _get_ini_value, _set_ini_value)
 
-# Edukasaun OS wallpapers (0.11): /usr/share/background/Edukasaun. The
-# freedesktop.org-style /usr/share/backgrounds/Edukasaun and the folder of
-# the versions before 0.11 are read as well, so no picture goes missing.
-WALLPAPER_DIR = Path('/usr/share/background/Edukasaun')
-BACKGROUND_DIRS = [WALLPAPER_DIR, Path('/usr/share/backgrounds/Edukasaun'), Path('/usr/share/Edukasaun/Backgrounds')]
+# Edukasaun OS wallpapers (1.1.29): /usr/share/EdukasaunOS/Backgrounds, the
+# main folder. The folders of the versions before (/usr/share/background/
+# Edukasaun of 0.11–1.1.28, the freedesktop.org-style /usr/share/backgrounds/
+# Edukasaun and /usr/share/Edukasaun/Backgrounds) are read as well, so no
+# picture goes missing.
+WALLPAPER_DIR = OS_BACKGROUNDS_DIR
+BACKGROUND_DIRS = [WALLPAPER_DIR, Path('/usr/share/background/Edukasaun'), Path('/usr/share/backgrounds/Edukasaun'),
+                   Path('/usr/share/Edukasaun/Backgrounds')]
 IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.svg')
 MODES = [('zoom', 'Zoom'), ('tile', 'Mosaic'), ('center', 'Centered'), ('fit', 'Scaled'), ('stretch', 'Stretched')]
 TRANSITIONS = [('none', 'No transition'), ('fast', 'Fast fade (0.5 s)'), ('normal', 'Fade (1 s)'), ('slow', 'Slow fade (2 s)')]
@@ -41,7 +45,7 @@ SHORTCUTS = [('Home', 'user-home.desktop'), ('Trash', 'trash-can.desktop'), ('Co
 
 def _relocated(path):
     """A chosen picture of an older wallpaper folder that is now in
-    /usr/share/background/Edukasaun (same file name) keeps working."""
+    /usr/share/EdukasaunOS/Backgrounds (same file name) keeps working."""
     if os.path.exists(path):
         return path
     for old in BACKGROUND_DIRS[1:]:
@@ -49,9 +53,9 @@ def _relocated(path):
             rel = Path(path).relative_to(old)
         except ValueError:
             continue
-        new = WALLPAPER_DIR/rel
-        if new.is_file():
-            return str(new)
+        for new in (WALLPAPER_DIR/rel, WALLPAPER_DIR/rel.name):
+            if new.is_file():
+                return str(new)
     return path
 
 
@@ -216,7 +220,7 @@ def _pcmanfm_wallpaper():
 
 def first_login_wallpaper():
     """Once per account (0.11): an Edukasaun wallpaper from
-    /usr/share/background/Edukasaun instead of LXQt's stock picture. A
+    /usr/share/EdukasaunOS/Backgrounds instead of LXQt's stock picture. A
     wallpaper the user, Eduka-Settings or the system administrator chose is
     kept."""
     try:

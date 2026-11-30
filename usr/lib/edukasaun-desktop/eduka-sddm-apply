@@ -9,8 +9,13 @@ Reads one JSON object from standard input (written by Eduka-Settings):
   title          short text shown on the login card
   default_user   user name pre-filled on the login screen ('' = none)
   show_clock     true / false
-  background     image path to copy, '' = keep, 'reset' = use the built-in gradient
-  logo           image path to copy, '' = keep, 'reset' = Edukasaun logo
+  background     '' = keep; 'default' = Default.png of /usr/share/EdukasaunOS/SDDM Wallpaper;
+                 'gradient' (or 'reset', as before 1.1.29) = no picture, the soft gradient;
+                 a picture of /usr/share/EdukasaunOS/SDDM Wallpaper = used where it is;
+                 any other picture = copied to /var/lib/edukasaun-desktop/login-screen
+  logo           '' = keep; 'reset' = the logo of the theme; a picture of
+                 /usr/share/EdukasaunOS/Eduka-Menu = used where it is; any other
+                 picture = copied like the background
   autologin_user '' = ask for the password, otherwise that user logs in automatically
 
 Every value is validated; images must be real PNG/JPEG/WebP/BMP files that the
@@ -28,10 +33,15 @@ import json, os, pwd, re, shutil, stat, sys, tempfile
 
 THEME_DIR = '/usr/share/sddm/themes/edukasaun'
 USER_CONF = THEME_DIR + '/theme.conf.user'
-DATA_DIR = '/usr/share/Edukasaun/SDDM'
-BACKGROUND = DATA_DIR + '/Default.png'
-LOGO = DATA_DIR + '/Logo.png'
-DEFAULT_LOGO = '/usr/share/Edukasaun/Logo/Edukasaun Logo.png'
+# 1.1.29: the pictures of Edukasaun OS are in /usr/share/EdukasaunOS; the
+# login screen offers "SDDM Wallpaper" (backgrounds) and "Eduka-Menu" (logos).
+OS_DIR = '/usr/share/EdukasaunOS'
+GALLERIES = {'background': OS_DIR + '/SDDM Wallpaper', 'logo': OS_DIR + '/Eduka-Menu'}
+DEFAULT_BACKGROUNDS = tuple(GALLERIES['background'] + '/Default' + ext for ext in ('.png', '.jpg', '.jpeg', '.webp'))
+OLD_BACKGROUND = '/usr/share/Edukasaun/SDDM/Default.png'      # the file of the versions before 1.1.29
+# Own pictures (from the home folder) are copied here; root's folder, so no
+# other account can put a link in their place.
+COPY_DIR = '/var/lib/edukasaun-desktop/login-screen'
 AUTOLOGIN = '/etc/sddm.conf.d/20-eduka-autologin.conf'
 THEME_PIN = '/etc/sddm.conf.d/zz-edukasaun-theme.conf'
 METADATA = THEME_DIR + '/metadata.desktop'
@@ -89,6 +99,69 @@ def install_image(source_fd, target):
     os.replace(tmp, target)
 
 
+def image_extension(fd):
+    head = os.pread(fd, 16, 0)
+    if head.startswith(b'\x89PNG'):
+        return '.png'
+    if head[:3] == b'\xff\xd8\xff':
+        return '.jpg'
+    if head[:4] == b'RIFF':
+        return '.webp'
+    return '.bmp'
+
+
+def copy_dir():
+    """/var/lib/edukasaun-desktop/login-screen, owned by root and not a link."""
+    os.makedirs(COPY_DIR, mode=0o755, exist_ok=True)
+    st = os.lstat(COPY_DIR)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != 0:
+        fail(f'{COPY_DIR} must be a folder of root.')
+    os.chmod(COPY_DIR, 0o755)
+    return COPY_DIR
+
+
+def in_gallery(path, kind):
+    """The real path when `path` is a picture of the gallery of `kind`."""
+    real = os.path.realpath(path)
+    return real if real.startswith(GALLERIES[kind] + '/') else ''
+
+
+def choose_picture(value, kind, uid):
+    """The file the login screen shows for a requested picture."""
+    real = in_gallery(value, kind)
+    fd = open_image(value, uid)          # checked in every case
+    if real:
+        os.close(fd)
+        return real
+    target = os.path.join(copy_dir(), kind + image_extension(fd))
+    for ext in ('.png', '.jpg', '.webp', '.bmp'):
+        other = os.path.join(COPY_DIR, kind + ext)
+        if other != target and os.path.lexists(other):
+            os.remove(other)
+    install_image(fd, target)
+    return target
+
+
+def current_setting(key):
+    """A path the login screen uses now (theme.conf.user), or None."""
+    try:
+        with open(USER_CONF, encoding='utf-8') as handle:
+            for line in handle:
+                if line.startswith(key + '='):
+                    value = line.split('=', 1)[1].strip()
+                    return value if value == '' or (value.startswith('/') and '\n' not in value) else None
+    except OSError:
+        pass
+    return None
+
+
+def default_background():
+    for path in DEFAULT_BACKGROUNDS + (OLD_BACKGROUND,):
+        if os.path.isfile(path):
+            return path
+    return ''
+
+
 def write_text(path, text, mode=0o644):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
@@ -140,21 +213,25 @@ def apply_look(req, uid):
     show_clock = 'true' if req.get('show_clock', True) else 'false'
 
     background = str(req.get('background', ''))
-    if background == 'reset':
-        if os.path.exists(BACKGROUND):
-            os.remove(BACKGROUND)
+    if background in ('gradient', 'reset'):
+        background_path = ''
+    elif background == 'default':
+        background_path = default_background()
     elif background:
-        install_image(open_image(background, uid), BACKGROUND)
+        background_path = choose_picture(background, 'background', uid)
+    else:
+        kept = current_setting('background')
+        background_path = default_background() if kept is None else kept
 
     logo = str(req.get('logo', ''))
-    logo_path = LOGO if os.path.exists(LOGO) else DEFAULT_LOGO
     if logo == 'reset':
-        if os.path.exists(LOGO):
-            os.remove(LOGO)
-        logo_path = DEFAULT_LOGO
+        logo_path = ''
     elif logo:
-        install_image(open_image(logo, uid), LOGO)
-        logo_path = LOGO
+        logo_path = choose_picture(logo, 'logo', uid)
+    else:
+        kept = current_setting('logo')
+        # Before 1.1.29 the theme showed its own logo whatever this said.
+        logo_path = '' if kept is None or not kept.startswith((COPY_DIR + '/', GALLERIES['logo'] + '/')) else kept
 
     write_text(USER_CONF, (
         '# Written by Eduka-Settings (Login Screen page).\n'
@@ -164,7 +241,7 @@ def apply_look(req, uid):
         f'title={title}\n'
         f'defaultUser={user}\n'
         f'showClock={show_clock}\n'
-        f'background={BACKGROUND}\n'
+        f'background={background_path}\n'
         f'logo={logo_path}\n'))
     ensure_theme_active()
     ensure_qt_version()

@@ -1,3 +1,62 @@
+edukasaun-desktop-menu (1.1.29) trixie; urgency=medium
+
+  * Projectors, TVs and second monitors (eduka_screens.py,
+    eduka_screens_ui.py, eduka_settings_screens.py): Eduka-Panel watches
+    the RandR events, reads the EDID names of the screens and, when a
+    cable is plugged in, asks Only this screen, Duplicate, Extend or Only
+    the second screen (or uses the choice remembered for that screen).
+    Duplicate takes the largest picture both screens can show; a new
+    picture is kept only after "Keep" within 15 seconds. Unplugging brings
+    the desktop back to the computer's screen. Super+P and the Display
+    tile of the Action Center open the choice; Eduka-Settings -> Display
+    has Detect screens, a picture of the arrangement, the place of the
+    second screen, resolution, refresh rate, turning and the main screen.
+  * /usr/share/EdukasaunOS holds the pictures of the system: Backgrounds
+    (the wallpapers), SDDM Wallpaper (Default.png is the login screen
+    default), Eduka-Menu (the start button pictures and logos) and Avatar
+    (account pictures, shown first in Users). Eduka-Settings uses each
+    folder for its page; the old asset paths are links to the new ones.
+    eduka-sddm-apply takes pictures of the galleries in place and copies
+    own pictures to a root-owned folder after checking them.
+  * Edukasaun category: each learning program has one class level (no
+    program shows under two levels); right-click -> Class level is a
+    single choice.
+  * Eduka-Notch (eduka_notch*.py), after the idea of Poni by Alim AJ
+    (poni.web.id; no code of it is used): a pill at the top of the screen
+    inside Eduka-Panel with 25 modules, each a tab: Dashboard, Music &
+    lyrics (MPRIS, synced lyrics of LRCLIB, the song under the notch),
+    Radio (Radio Browser), Calendar (the agenda of the Action Center and
+    ICS links), To-do (times in everyday English, Tetun, Portuguese and
+    Indonesian, repeats, reminders, snooze), Notes with flashcards, World
+    clock with a meeting planner, Teleprompter, Currency (ECB rates,
+    "50rb" and "1,5jt"), Day progress, Pomodoro & timer, Health (water,
+    breaks, 20-20-20, breathing), Screen time, When the PC is left (lock,
+    sleep, hibernate or shut down after a minute of warning), AI chat and
+    Translation (Claude through the official anthropic SDK with a key of
+    the school, kept in a 0600 file, or Ollama on a school server), Shelf
+    & drop (zip, smaller photos, videos and PDFs, convert, OCR), Files
+    from a phone (a LAN-only page with a secret address, stops after 15
+    minutes), Text from the screen (tesseract), Bookmarks, Control, Wi-Fi
+    & Bluetooth, Notifications, System and Weather. Notifications, the
+    volume and microphone keys show in the notch; it steps aside for
+    full-screen programs and hides by itself when wanted.
+  * Around Eduka-Notch: the Buddy (a cat, dog or owl whose eyes follow the
+    pointer), Snap Zones (drag a window to the notch and drop it on a
+    half, third, quarter or the whole screen; read through XCB), a
+    teleprompter strip, confetti and a color picker. Without a compositor
+    every one of them is opaque.
+  * Eduka-Settings -> Eduka-Notch has four tabs (Eduka-Notch, Modules,
+    Features, Buddy & more) made from the options of Eduka-Notch, with a
+    backup and restore; the Action Center has an Eduka-Notch switch and
+    Super+Alt+N opens it. It follows the Eduka theme in every style.
+  * About: what is new in 1.1.29 and credits for Poni, LRCLIB, Radio
+    Browser, Frankfurter, the Anthropic SDK, Ollama and Tesseract.
+  * Translations for Portuguese, Indonesian and Tetun of every new text.
+  * Packaging: recommends python3-venv and qrencode; suggests tesseract-ocr
+    (por, ind), ffmpeg, ghostscript and mpv.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Mon, 30 Nov 2026 12:00:00 +0000
+
 edukasaun-desktop-menu (1.1.28) trixie; urgency=medium
 
   * Edukasaun Desktop Suite 1.1.28: the version number alone names a

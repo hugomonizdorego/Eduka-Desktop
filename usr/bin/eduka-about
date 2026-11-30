@@ -61,12 +61,11 @@ class AboutDialog(QDialog):
         details.setOpenExternalLinks(True)
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
-            _('Eduka-Settings is the one place for every setting: Wi-Fi and network, Bluetooth, power and battery, printers and default programs are new, and it opens much faster.'),
-            _('The learning programs of the Edukasaun category are sorted by the class levels of the school system of Timor-Leste, also in Eduka-Quick.'),
-            _('Programs can be uninstalled from the right-click menu of Eduka-Desktop; parts of the system are protected.'),
-            _('Eduka-Desktop opens faster; Eduka-Quick starts a program only when you click it.'),
-            _('Workspaces are added, renamed and removed with a right click on the panel.'),
-            _('Qt and LXQt themes only, SDDM as the one login screen, and Openbox as the window manager.'),
+            _('Eduka-Notch: a pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.'),
+            _('Around Eduka-Notch: the Buddy, Snap Zones for windows, a teleprompter and a color picker; everything is set in Eduka-Settings and follows the theme.'),
+            _('Projectors, TVs and second monitors: when a cable is plugged in, choose Duplicate, Extend or one screen; Super+P and Eduka-Settings → Display arrange them.'),
+            _('Wallpapers, login screen pictures, start menu logos and account pictures live in /usr/share/EdukasaunOS.'),
+            _('Each learning program has one class level in the Edukasaun category.'),
             _('Runs smoothly with 2 GB of memory; transparency and effects from 4 GB.'),
         ]
         # The people and organizations who helped Edukasaun OS (1.1.28):
@@ -88,6 +87,13 @@ class AboutDialog(QDialog):
             ('Noto Emoji', 'Google', 'https://github.com/googlefonts/noto-emoji', 'Apache-2.0', _('Emoji pictures of Parental Control')),
             ('Papirus icon theme', 'Papirus Development Team', 'https://github.com/PapirusDevelopmentTeam/papirus-icon-theme', 'GPL-3.0', _('Icons')),
             ('Gnome-Pie', 'Simon Schneegans', 'https://schneegans.github.io/gnome-pie', 'GPL-3.0', _('The idea of Eduka-Quick, the round quick launcher')),
+            ('Poni', 'Alim AJ (liimalim)', 'https://poni.web.id', _('Idea only (no code)'), _('The idea of Eduka-Notch and its modules')),
+            ('LRCLIB', 'lrclib.net', 'https://lrclib.net', _('Free service'), _('Synced lyrics')),
+            ('Radio Browser', 'radio-browser.info', 'https://www.radio-browser.info', _('Free service'), _('Internet radio stations')),
+            ('Frankfurter', 'frankfurter.dev', 'https://frankfurter.dev', _('Free service'), _('Exchange rates of the European Central Bank')),
+            ('Claude, Anthropic Python SDK', 'Anthropic', 'https://github.com/anthropics/anthropic-sdk-python', 'MIT', _('AI chat and translation (with a key of the school; installed separately)')),
+            ('Ollama', _('Ollama developers'), 'https://ollama.com', 'MIT', _('AI models on a computer of the school (installed separately)')),
+            ('Tesseract OCR', _('Tesseract developers'), 'https://github.com/tesseract-ocr/tesseract', 'Apache-2.0', _('Text from the screen (installed separately)')),
             ('Orca, speech-dispatcher, eSpeak NG', _('GNOME, Brailcom and eSpeak NG developers'), 'https://orca.gnome.org', 'LGPL-2.1+, GPL-2.0+, GPL-3.0+', _('Screen reader and voice')),
             ('Natural Earth', 'naturalearthdata.com', 'https://www.naturalearthdata.com', _('Public domain'), _('World map of the globe')),
             ('Open-Meteo', 'open-meteo.com', 'https://open-meteo.com', 'CC BY 4.0', _('Weather forecast')),

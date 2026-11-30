@@ -34,6 +34,15 @@ SETTINGS_SECTIONS = [
          'The round quick launcher (Super+Q)'),
         ('panel', 'Eduka-Panel', 'preferences-desktop', 'panel taskbar start button position',
          'Task bar, start button and where the panel is'),
+        ('notch', 'Eduka-Notch', 'eduka-notch', 'notch pill top island timer class pomodoro stopwatch todo to-do '
+         'shelf files music system poni', 'The pill at the top: class timer, music, to-dos and files'),
+        ('notchmodules', 'Eduka-Notch Modules', 'eduka-notch', 'notch modules tabs radio calendar notes world clock '
+         'teleprompter currency day progress health screen time ai chat translate phone bookmarks weather dashboard',
+         'The 25 modules of Eduka-Notch: switch on what you need'),
+        ('notchfeatures', 'Eduka-Notch Features', 'eduka-notch', 'notch lyrics radio ics calendar reminder water break '
+         'eyes away lock shutdown claude ollama api key translate phone folder ocr', 'Lyrics, calendars, reminders, Away, AI and more'),
+        ('notchbuddy', 'Buddy, Snap Zones & Dock', 'eduka-notch', 'buddy pet cat dog owl snap zones layouts tile window '
+         'dock', 'The Buddy, Snap Zones and the Dock'),
         ('clock', 'Clock & Weather', 'preferences-system-time', 'clock weather action center calendar',
          'Clock style and the weather'),
         ('notifications', 'Notifications', 'preferences-system-notifications', 'notifications messages do not disturb popup',
@@ -50,8 +59,9 @@ SETTINGS_SECTIONS = [
          'Wi-Fi, cable, saved networks and airplane mode'),
         ('bluetooth', 'Bluetooth', 'preferences-system-bluetooth', 'bluetooth wireless headphones speaker earphones mouse keyboard pair',
          'Pair and connect headphones, speakers and more'),
-        ('display', 'Display', 'preferences-desktop-display', 'display monitor screen resolution projector scale size brightness graphics',
-         'Screens, resolution, size and graphics cards'),
+        ('display', 'Display', 'preferences-desktop-display', 'display monitor screen resolution projector scale size brightness graphics '
+         'tv hdmi vga displayport second external duplicate mirror extend rotate refresh rate multi monitor',
+         'Projector, TV, duplicate or extend, resolution and size'),
         ('power', 'Power & Battery', 'preferences-system-power-management', 'power battery charge suspend sleep lid screen off energy profile saver',
          'Battery, power mode, screen off and sleep'),
         ('sound', 'Sound', 'audio-volume-high', 'sound volume speakers headphones microphone test hdmi',

@@ -13,6 +13,39 @@ from eduka_common import *
 from eduka_common import _get_ini_value, _
 
 SDDM_THEME_DIR = Path('/usr/share/sddm/themes/edukasaun')
+SDDM_THEME_LOGO = str(SDDM_THEME_DIR/'logo.png')
+# 1.1.29: the login screen pictures of /usr/share/EdukasaunOS (raster only:
+# the login screen and its helper take PNG, JPEG, WebP and BMP).
+RASTER_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.bmp')
+SDDM_DEFAULT_BACKGROUNDS = tuple(str(OS_SDDM_DIR/('Default'+e)) for e in ('.png', '.jpg', '.jpeg', '.webp')) + ('/usr/share/Edukasaun/SDDM/Default.png',)
+
+
+def sddm_default_background():
+    return next((f for f in SDDM_DEFAULT_BACKGROUNDS if os.path.isfile(f)), '')
+
+
+def picture_strip(paths, pick, size=QSize(96, 54), tip=''):
+    """A row of small pictures to click (the folders of /usr/share/EdukasaunOS)."""
+    box=QWidget(); row=QHBoxLayout(box); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(8)
+    for path in paths:
+        reader=QImageReader(path); reader.setAutoTransform(True)
+        full=reader.size()
+        if full.isValid() and full.width() > 0 and full.height() > 0:
+            reader.setScaledSize(full.scaled(size*2, Qt.KeepAspectRatioByExpanding))
+        img=reader.read()
+        if img.isNull():
+            continue
+        b=QToolButton(); b.setObjectName('pictureChoice'); b.setAutoRaise(True); b.setCursor(Qt.PointingHandCursor)
+        b.setIcon(QIcon(QPixmap.fromImage(img))); b.setIconSize(size); b.setFixedSize(size+QSize(10, 10))
+        b.setToolTip(os.path.basename(path) + (('\n' + tip) if tip else '')); b.setAccessibleName(os.path.basename(path))
+        b.clicked.connect(lambda _c=False, f=path: pick(f))
+        row.addWidget(b)
+    row.addStretch(1)
+    scroll=QScrollArea(); scroll.setWidget(box); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded); scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    scroll.setFixedHeight(size.height()+30); scroll.setObjectName('pictureStrip')
+    scroll.setStyleSheet('QScrollArea#pictureStrip,QScrollArea#pictureStrip>QWidget>QWidget{background:transparent;border:0;}')
+    return scroll
 SDDM_HELPER = '/usr/lib/edukasaun-desktop/eduka-sddm-apply'
 PARENTAL_HELPER = '/usr/lib/edukasaun-desktop/eduka-parental-apply'
 PARENTAL_CONF = '/etc/edukasaun-desktop/parental.json'
@@ -636,9 +669,14 @@ ext.UI.Page=Page; ext.UI.form=form; ext.UI.hint_label=hint_label
 # setting (network, Bluetooth, power, printers, default programs).
 import eduka_settings_gateway as gateway
 gateway.UI=ext.UI
+# 1.1.29: screens, projectors and TVs (Display page) and Eduka-Notch.
+import eduka_settings_screens as screens
+screens.UI=ext.UI
+import eduka_settings_notch as notchpage
+notchpage.UI=ext.UI
 
 
-class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
+class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpage.NotchPages, QDialog):
     def __init__(self):
         super().__init__()
         ensure_dirs(); icon_theme_setup(force=True)
@@ -718,6 +756,11 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
                                 [('panel','Panel','preferences-desktop',self.page_icon_name),
                                  ('clock','Clock & Weather','preferences-system-time',self.page_clock),
                                  ('notifications','Notifications','preferences-system-notifications',self.page_notifications)]),
+                               ('notch','Eduka-Notch','eduka-notch',
+                                [('notch','Eduka-Notch','eduka-notch',self.page_notch),
+                                 ('notchmodules','Modules','view-app-grid',self.page_notch_modules),
+                                 ('notchfeatures','Features','preferences-other',self.page_notch_features),
+                                 ('notchbuddy','Buddy & more','face-smile',self.page_notch_buddy)]),
                                ('windows','Windows & Workspaces','preferences-system-windows',
                                 [('windows','Windows','preferences-system-windows',self.page_windows),
                                  ('workspaces','Workspaces & Corners','preferences-desktop',self.page_workspaces),
@@ -815,7 +858,8 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         # slider or typing does not restart the panel many times).
         QTimer.singleShot(0, self.enable_live_apply)
 
-    LIVE_SKIP = ('login', 'parental', 'maintenance', 'wallpaper', 'desktopicons', 'display', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
+    LIVE_SKIP = ('login', 'parental', 'maintenance', 'wallpaper', 'desktopicons', 'display', 'notch', 'notchmodules',
+                 'notchfeatures', 'notchbuddy', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
                  'sound', 'soundfx', 'soundfix', 'windows', 'workspaces', 'capture',
                  'touchscreen', 'fingerprint', 'users', 'fonts', 'datetime', 'quick', 'overview', 'privacy',
                  'network', 'bluetooth', 'power', 'printers', 'apps')
@@ -1236,7 +1280,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
     def page_wallpaper(self):
         import eduka_wallpaper as ew
         self._ew=ew; cfg=ew.wallpaper_config(); self._wall=cfg
-        p=Page('Wallpaper', 'Pictures from /usr/share/background/Edukasaun and your own. Point at a picture to see it bigger; changes show on the desktop at once.')
+        p=Page('Wallpaper', 'Pictures from /usr/share/EdukasaunOS/Backgrounds and your own. Point at a picture to see it bigger; changes show on the desktop at once.')
         top=QHBoxLayout(); top.setSpacing(14)
         self.wall_preview=QLabel(); self.wall_preview.setFixedSize(256, 144); self.wall_preview.setObjectName('wallPreview'); self.wall_preview.setAlignment(Qt.AlignCenter)
         top.addWidget(self.wall_preview)
@@ -1284,7 +1328,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
             it=self.wall_grid.item(i); it.setSelected(os.path.realpath(it.data(Qt.UserRole)) in chosen)
         self.wall_grid.blockSignals(False)
         if not paths:
-            self.wall_hint.setText(_('No pictures in /usr/share/background/Edukasaun yet — press "Add pictures…". The background color is used meanwhile.'))
+            self.wall_hint.setText(_('No pictures in /usr/share/EdukasaunOS/Backgrounds yet — press "Add pictures…". The background color is used meanwhile.'))
         else:
             self.wall_hint.setText(_('{n} pictures. Click one to use it; with the slideshow on, choose several.').replace('{n}', str(len(paths))))
         self.update_wall_preview()
@@ -1907,6 +1951,11 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         self.label=QLineEdit(); self.label.setMaxLength(24); self.label.setPlaceholderText(DEFAULT_MENU_LABEL); f.addRow('Button name:', self.label)
         self.icon=QLineEdit(); self.icon.setPlaceholderText(START_ICON); self.icon.setMinimumWidth(120); browse=QPushButton('Browse…'); browse.clicked.connect(self.browse_icon); default_icon=QPushButton('Default'); default_icon.setToolTip('Use the Edukasaun start icon'); default_icon.clicked.connect(lambda: self.icon.setText(START_ICON))
         row=QHBoxLayout(); row.addWidget(self.icon,1); row.addWidget(browse); row.addWidget(default_icon); f.addRow('Button icon:', row)
+        # 1.1.29: the logos and pictures of /usr/share/EdukasaunOS/Eduka-Menu.
+        menu_pictures=os_pictures(OS_MENU_DIR)
+        if menu_pictures:
+            f.addRow('', picture_strip(menu_pictures, self.icon.setText, QSize(40, 40)))
+        f.addRow('', hint_label('Logos and pictures of /usr/share/EdukasaunOS/Eduka-Menu; "Browse…" opens that folder.'))
         self.show_text=QCheckBox('Show text beside icon'); f.addRow('', self.show_text)
         self.icon_size=QSpinBox(); self.icon_size.setRange(16,64); self.icon_size.setSuffix(' px'); self.icon_size.setFixedWidth(118)
         self.icon_slider=QSlider(Qt.Horizontal); self.icon_slider.setRange(16,64); self.icon_slider.setAccessibleName('Button icon size')
@@ -2115,17 +2164,28 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         fp=form()
         self.sddm_bg_thumb=self._thumb(176, 99)
         bg_buttons=QVBoxLayout(); bg_buttons.setSpacing(6)
-        for text, handler in [('Choose picture…', self.choose_sddm_background), ('Use desktop wallpaper', self.use_wallpaper_for_sddm), ('Default gradient', lambda: self.set_sddm_background('reset'))]:
+        for text, handler in [('Choose picture…', self.choose_sddm_background), ('Use desktop wallpaper', self.use_wallpaper_for_sddm),
+                              ('Default picture', lambda: self.set_sddm_background('default')),
+                              ('Gradient (no picture)', lambda: self.set_sddm_background('gradient'))]:
             b=QPushButton(text); b.clicked.connect(handler); bg_buttons.addWidget(b)
         bg_buttons.addStretch()
         brow=QHBoxLayout(); brow.addWidget(self.sddm_bg_thumb); brow.addLayout(bg_buttons); brow.addStretch(); fp.addRow('Background:', brow)
-        fp.addRow('', hint_label('Stored as /usr/share/Edukasaun/SDDM/Default.png — you can also replace that file directly.'))
+        # 1.1.29: the pictures of /usr/share/EdukasaunOS/SDDM Wallpaper.
+        backgrounds=os_pictures(OS_SDDM_DIR, RASTER_EXTENSIONS)
+        if backgrounds:
+            fp.addRow('', picture_strip(backgrounds, self.set_sddm_background))
+        fp.addRow('', hint_label('Pictures of /usr/share/EdukasaunOS/SDDM Wallpaper; Default.png is the default. '
+                                 'Your own pictures are copied for the login screen.'))
         self.sddm_logo_thumb=self._thumb(72, 72)
         logo_buttons=QVBoxLayout(); logo_buttons.setSpacing(6)
         for text, handler in [('Choose logo…', self.choose_sddm_logo), ('Edukasaun logo', lambda: self.set_sddm_logo('reset'))]:
             b=QPushButton(text); b.clicked.connect(handler); logo_buttons.addWidget(b)
         logo_buttons.addStretch()
         lrow=QHBoxLayout(); lrow.addWidget(self.sddm_logo_thumb); lrow.addLayout(logo_buttons); lrow.addStretch(); fp.addRow('Logo:', lrow)
+        logos=os_pictures(OS_MENU_DIR, RASTER_EXTENSIONS)
+        if logos:
+            fp.addRow('', picture_strip(logos, self.set_sddm_logo, QSize(54, 54)))
+        fp.addRow('', hint_label('Logos of /usr/share/EdukasaunOS/Eduka-Menu (PNG, JPEG, WebP or BMP).'))
         pics.addLayout(fp)
 
         signin=p.new_card('Sign-in')
@@ -2182,10 +2242,14 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
             return
         req=self.sddm_request()
         cfg=self.read_sddm_config()
-        bg=None if self._sddm_background == '' else ('' if self._sddm_background == 'reset' else self._sddm_background)
-        logo=None if self._sddm_logo == '' else ('/usr/share/Edukasaun/Logo/Edukasaun Logo.png' if self._sddm_logo == 'reset' else self._sddm_logo)
+        bg=None if self._sddm_background == '' else self.sddm_background_file(self._sddm_background)
+        logo=None if self._sddm_logo == '' else (SDDM_THEME_LOGO if self._sddm_logo == 'reset' else self._sddm_logo)
         if getattr(self, '_preview_init', False) is False:
-            bg=cfg.get('background','') if bg is None else bg; logo=cfg.get('logo','') if logo is None else logo; self._preview_init=True
+            if bg is None:
+                bg=cfg.get('background','')
+                if bg and not os.path.isfile(bg):
+                    bg=sddm_default_background()
+            logo=(cfg.get('logo','') or SDDM_THEME_LOGO) if logo is None else logo; self._preview_init=True
         self.login_preview.set_config(req, bg, logo)
 
     def update_sddm_state(self):
@@ -2208,7 +2272,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
 
     def read_sddm_config(self):
         cfg={'style':'light','accent':'#00a879','title':'Edukasaun','defaultUser':'edukasaun','showClock':'true',
-             'background':'/usr/share/Edukasaun/SDDM/Default.png','logo':'/usr/share/Edukasaun/Logo/Edukasaun Logo.png'}
+             'background':sddm_default_background(),'logo':''}
         for name in ('theme.conf','theme.conf.user'):
             parser=configparser.ConfigParser(interpolation=None)
             try:
@@ -2238,20 +2302,31 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         else:
             label.setText(''); label.setPixmap(pix.scaled(label.size()-QSize(6,6), Qt.KeepAspectRatioByExpanding if label.width() > 100 else Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
+    @staticmethod
+    def sddm_background_file(value):
+        """The picture a background choice shows ('' = the gradient)."""
+        if value in ('gradient', 'reset'):
+            return ''
+        if value == 'default':
+            return sddm_default_background()
+        return value
+
     def set_sddm_background(self, path):
         self._sddm_background=path; self.mark_sddm_dirty()
-        self.set_thumb(self.sddm_bg_thumb, '' if path == 'reset' else path, 'Green gradient')
+        self.set_thumb(self.sddm_bg_thumb, self.sddm_background_file(path), 'Gradient')
 
     def set_sddm_logo(self, path):
         self._sddm_logo=path; self.mark_sddm_dirty()
-        self.set_thumb(self.sddm_logo_thumb, '/usr/share/Edukasaun/Logo/Edukasaun Logo.png' if path == 'reset' else path, 'Logo')
+        self.set_thumb(self.sddm_logo_thumb, SDDM_THEME_LOGO if path == 'reset' else path, 'Logo')
 
     def choose_sddm_background(self):
-        f,_=QFileDialog.getOpenFileName(self,'Login screen background',str(Path.home()/'Pictures'),'Pictures (*.png *.jpg *.jpeg *.webp *.bmp)')
+        start=str(OS_SDDM_DIR) if os_pictures(OS_SDDM_DIR, RASTER_EXTENSIONS) else str(Path.home()/'Pictures')
+        f,_=QFileDialog.getOpenFileName(self,'Login screen background',start,'Pictures (*.png *.jpg *.jpeg *.webp *.bmp)')
         if f: self.set_sddm_background(f)
 
     def choose_sddm_logo(self):
-        f,_=QFileDialog.getOpenFileName(self,'Login screen logo',str(Path.home()/'Pictures'),'Pictures (*.png *.jpg *.jpeg *.webp *.bmp)')
+        start=str(OS_MENU_DIR) if os_pictures(OS_MENU_DIR, RASTER_EXTENSIONS) else str(Path.home()/'Pictures')
+        f,_=QFileDialog.getOpenFileName(self,'Login screen logo',start,'Pictures (*.png *.jpg *.jpeg *.webp *.bmp)')
         if f: self.set_sddm_logo(f)
 
     def use_wallpaper_for_sddm(self):
@@ -2355,8 +2430,11 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
         auto=self.autologin_user()
         self.sddm_autologin.setChecked(bool(auto))
         if auto: self.sddm_autologin_user.setCurrentText(auto)
-        self.set_thumb(self.sddm_bg_thumb, cfg.get('background',''), 'Green gradient')
-        self.set_thumb(self.sddm_logo_thumb, cfg.get('logo',''), 'Logo')
+        bg=cfg.get('background','')
+        if bg and not os.path.isfile(bg):
+            bg=sddm_default_background()          # e.g. Default.png of an older ISO
+        self.set_thumb(self.sddm_bg_thumb, bg, 'Gradient')
+        self.set_thumb(self.sddm_logo_thumb, cfg.get('logo','') or SDDM_THEME_LOGO, 'Logo')
         self._preview_init=False; self.update_login_preview()
         self.update_sddm_state()
         self._loading=False
@@ -2561,7 +2639,8 @@ class Settings(ext.ExtPages, gateway.GatewayPages, QDialog):
     # About is intentionally centralized in Eduka-Desktop.
 
     def browse_icon(self):
-        f,_=QFileDialog.getOpenFileName(self,'Choose panel icon','/usr/share/icons','Images (*.png *.svg *.xpm *.jpg)')
+        start=str(OS_MENU_DIR) if OS_MENU_DIR.is_dir() else '/usr/share/icons'
+        f,_=QFileDialog.getOpenFileName(self,'Choose panel icon',start,'Images (*.png *.svg *.xpm *.jpg *.jpeg *.webp)')
         if f:
             self.icon.setText(f)
 

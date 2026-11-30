@@ -1,0 +1,2076 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
+"""The 25 modules (tabs) of Eduka-Notch (Edukasaun Desktop Suite 1.1.29).
+
+Each module is a page made the first time its tab opens. A page may have
+refresh() (shown), tick() (every second while shown), hidden(),
+apply_config() (settings changed) and shutdown() (Eduka-Panel restarts).
+The pages share the backends of the Action Center and Eduka-Settings:
+the agenda, Do Not Disturb, the sound outputs, the brightness, the weather,
+the notifications and the theme.
+"""
+import datetime as dt
+import html
+import os
+import re
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+from PyQt5.QtCore import QDate, QFileInfo, QLocale, QMimeData, QRectF, QSize, Qt, QTime, QTimer, QUrl, pyqtSignal
+from PyQt5.QtGui import QColor, QFont, QIcon, QImageReader, QPainter, QPixmap, QTextCharFormat
+from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QFileIconProvider, QFrame,
+                             QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
+                             QPlainTextEdit, QProgressBar, QPushButton, QSlider, QSpinBox, QStackedWidget, QTextBrowser,
+                             QTimeEdit, QToolButton, QVBoxLayout, QWidget)
+
+import eduka_notch_data as nd
+from eduka_notch import TOGGLES, clock_text, open_path, run_detached, run_in_thread
+
+try:
+    from eduka_common import _
+except Exception:                       # stand-alone tests
+    def _(text):
+        return text
+
+ICON_FALLBACK = 'applications-other'
+
+
+def icon(name, fallback=ICON_FALLBACK):
+    return QIcon.fromTheme(name, QIcon.fromTheme(fallback))
+
+
+def quiet_run(cmd, timeout=8):
+    """Output of a short command ('' when it is missing or fails)."""
+    if not shutil.which(cmd[0]):
+        return ''
+    try:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=timeout).stdout or ''
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+# ---------------------------------------------------------------- base
+class Page(QWidget):
+    def __init__(self, notch):
+        super().__init__()
+        self.notch = notch
+        self.build()
+
+    @property
+    def cfg(self):
+        return self.notch.cfg
+
+    def s(self, v):
+        return self.notch.s(v)
+
+    def build(self):
+        pass
+
+    def card(self, title=''):
+        f = QFrame(); f.setObjectName('notchCard')
+        lay = QVBoxLayout(f); lay.setContentsMargins(self.s(12), self.s(9), self.s(12), self.s(9)); lay.setSpacing(self.s(5))
+        if title:
+            t = QLabel(title); t.setObjectName('notchTitle'); lay.addWidget(t)
+        return f, lay
+
+    @staticmethod
+    def sub(text=''):
+        lab = QLabel(text); lab.setObjectName('notchSub'); lab.setWordWrap(True)
+        return lab
+
+    @staticmethod
+    def button(text, icon_name=None, slot=None, primary=False):
+        b = QPushButton(icon(icon_name), (' ' + text) if icon_name else text) if icon_name else QPushButton(text)
+        b.setCursor(Qt.PointingHandCursor)
+        if primary:
+            b.setObjectName('notchPrimary')
+        if slot is not None:
+            b.clicked.connect(lambda _c=False: slot())
+        return b
+
+    def row(self, *widgets, stretch_at=None):
+        r = QHBoxLayout(); r.setSpacing(self.s(8))
+        for i, w in enumerate(widgets):
+            if w is None:
+                r.addStretch(1)
+            elif isinstance(w, (QHBoxLayout, QVBoxLayout, QGridLayout)):
+                r.addLayout(w)
+            else:
+                r.addWidget(w, 1 if i == stretch_at else 0)
+        return r
+
+    def say(self, title, text='', icon_name='dialog-information'):
+        """A short word in the closed notch, or in the status line here."""
+        lab = getattr(self, 'status_line', None)
+        if lab is not None and self.notch.is_open:
+            lab.setText(title + (' — ' + text if text else ''))
+        else:
+            self.notch.take_notification(title, text, icon_name, force=True)
+
+
+def h(text):
+    return html.escape(str(text))
+
+
+# ---------------------------------------------------------------- night light and keep awake
+NIGHT = {'on': False}
+AWAKE = {'proc': None}
+
+
+def active_outputs():
+    out = quiet_run(['xrandr', '--current'])
+    return [m.group(1) for m in re.finditer(r'^(\S+) connected(?: primary)? \d+x\d+\+', out, re.M)]
+
+
+def set_night_light(on):
+    gamma = '1:0.86:0.70' if on else '1:1:1'
+    for name in active_outputs():
+        run_detached(['xrandr', '--output', name, '--gamma', gamma])
+    NIGHT['on'] = bool(on)
+
+
+def set_keep_awake(on):
+    proc = AWAKE['proc']
+    if on and (proc is None or proc.poll() is not None):
+        if shutil.which('systemd-inhibit'):
+            try:
+                AWAKE['proc'] = subprocess.Popen(['systemd-inhibit', '--what=idle:sleep', '--who=Eduka-Notch',
+                                                  '--why=Keep awake', 'sleep', 'infinity'],
+                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                AWAKE['proc'] = None
+        run_detached(['xset', 's', 'off', '-dpms'])
+    elif not on:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+        AWAKE['proc'] = None
+        run_detached(['xset', 's', 'on', '+dpms'])
+
+
+def keep_awake():
+    return AWAKE['proc'] is not None and AWAKE['proc'].poll() is None
+
+
+def dark_theme_on():
+    try:
+        from eduka_common import is_dark_theme
+        return is_dark_theme()
+    except Exception:
+        return False
+
+
+def set_dark_theme(on):
+    """The Eduka theme switches for the whole desktop (LXQt, Openbox, GTK)."""
+    try:
+        from eduka_common import (THEME_DARK, THEME_PASTEL, apply_desktop_theme, read_desktop_config,
+                                  save_desktop_config, save_panel_config, current_theme)
+        cfg = read_desktop_config()
+        if on:
+            if current_theme() != THEME_DARK:
+                save_desktop_config({'notch_light_theme': current_theme()})
+            theme = THEME_DARK
+        else:
+            theme = cfg.get('notch_light_theme') or THEME_PASTEL
+        save_desktop_config({'theme_style': theme}); save_panel_config({'theme_style': theme})
+        apply_desktop_theme(theme)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- Dashboard
+class DashboardPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        today, tl = self.card()
+        self.big = QLabel(); self.big.setObjectName('notchBig')
+        self.date = QLabel(); self.date.setObjectName('notchTitle'); self.date.setWordWrap(True)
+        self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
+        self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setWordWrap(True)
+        self.next_task = QLabel(); self.next_task.setWordWrap(True)
+        self.world = self.sub()
+        for w in (self.big, self.date, self.daybar, self.weather, self.next_event, self.next_task, self.world):
+            tl.addWidget(w)
+        tl.addStretch(1)
+        row.addWidget(today, 1)
+        quick, ql = self.card(_('Quick'))
+        self.grid = QGridLayout(); self.grid.setSpacing(self.s(6)); ql.addLayout(self.grid); ql.addStretch(1)
+        quick.setFixedWidth(4 * self.s(66) + 3 * self.s(6) + 2 * self.s(12))
+        self.toggles = {}
+        row.addWidget(quick)
+        apps, al = self.card(_('Programs'))
+        self.app_grid = QGridLayout(); self.app_grid.setSpacing(self.s(6)); al.addLayout(self.app_grid); al.addStretch(1)
+        apps.setFixedWidth(2 * self.s(46) + self.s(6) + 2 * self.s(12))
+        row.addWidget(apps)
+        self.apply_config()
+
+    def apply_config(self):
+        while self.grid.count():
+            w = self.grid.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        self.toggles = {}
+        names = dict(TOGGLES)
+        short = {'wifi': 'Wi-Fi', 'bluetooth': 'Bluetooth', 'awake': 'Awake', 'dark': 'Dark', 'mic': 'Mic off',
+                 'dnd': 'Quiet', 'night': 'Night', 'lock': 'Lock'}
+        icons = {'wifi': 'network-wireless', 'bluetooth': 'bluetooth', 'awake': 'caffeine', 'dark': 'weather-clear-night',
+                 'mic': 'microphone-sensitivity-muted', 'dnd': 'notifications-disabled', 'night': 'redshift-status-on',
+                 'lock': 'system-lock-screen'}
+        for i, key in enumerate(self.cfg['dash_toggles']):
+            b = QToolButton(); b.setObjectName('notchToggle'); b.setCheckable(key != 'lock')
+            fallbacks = {'dnd': 'preferences-system-notifications', 'awake': 'video-display', 'night': 'weather-clear-night'}
+            b.setIcon(icon(icons[key], fallbacks.get(key, 'preferences-system'))); b.setIconSize(QSize(self.s(18), self.s(18)))
+            b.setText(_(short[key])); b.setToolTip(_(names[key])); b.setAccessibleName(_(names[key]))
+            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            b.setFixedSize(self.s(66), self.s(56)); b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda on=False, k=key: self.toggle(k, on))
+            self.grid.addWidget(b, i // 4, i % 4); self.toggles[key] = b
+        while self.app_grid.count():
+            w = self.app_grid.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        favs = self.notch.helpers.get('favorites', lambda: [])() or []
+        for i, (name, ic, launch) in enumerate(favs[:6]):
+            b = QToolButton(); b.setObjectName('notchToggle'); b.setIcon(ic if isinstance(ic, QIcon) else icon(str(ic)))
+            b.setIconSize(QSize(self.s(26), self.s(26))); b.setToolTip(name); b.setAccessibleName(name)
+            b.setFixedSize(self.s(46), self.s(46)); b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, f=launch: (self.notch.close_notch(), f()))
+            self.app_grid.addWidget(b, i // 2, i % 2)
+        if not favs:
+            self.app_grid.addWidget(self.sub(_('Your favorite programs show here.')), 0, 0, 1, 2)
+
+    def toggle(self, key, on):
+        if key == 'wifi':
+            run_detached(['nmcli', 'radio', 'wifi', 'on' if on else 'off'])
+        elif key == 'bluetooth':
+            run_detached(['bluetoothctl', 'power', 'on' if on else 'off'])
+        elif key == 'awake':
+            set_keep_awake(on)
+        elif key == 'dark':
+            set_dark_theme(on)
+        elif key == 'mic':
+            run_detached(['pactl', 'set-source-mute', '@DEFAULT_SOURCE@', '1' if on else '0'])
+            self.notch.hud('microphone-sensitivity-muted' if on else 'audio-input-microphone',
+                           _('Microphone off') if on else _('Microphone on'))
+        elif key == 'dnd':
+            setter = self.notch.helpers.get('set_dnd')
+            if setter:
+                setter(on)
+        elif key == 'night':
+            set_night_light(on)
+        elif key == 'lock':
+            self.notch.close_notch(); run_detached(['eduka-session-action', '--now', 'lock'])
+        if self.notch.panel is not None and key in ('wifi', 'bluetooth', 'mic'):
+            QTimer.singleShot(800, getattr(self.notch.panel, 'update_status_icons', lambda: None))
+
+    def states(self):
+        st = self.notch.status or {}
+        mic = 'yes' in quiet_run(['pactl', 'get-source-mute', '@DEFAULT_SOURCE@'], 2).lower()
+        return {'wifi': bool(st.get('wifi_on')), 'bluetooth': bool(st.get('bt_on')), 'awake': keep_awake(),
+                'dark': dark_theme_on(), 'mic': mic, 'dnd': bool(self.notch.helpers.get('dnd', lambda: False)()),
+                'night': NIGHT['on']}
+
+    def refresh(self):
+        self.tick()
+        for key, on in self.states().items():
+            b = self.toggles.get(key)
+            if b is not None:
+                b.setChecked(on)
+        st = self.notch.status or {}
+        if 'wifi' in self.toggles:
+            self.toggles['wifi'].setEnabled(st.get('wifi_hw', True) is not False)
+        if 'bluetooth' in self.toggles:
+            self.toggles['bluetooth'].setEnabled(bool(st.get('bt_hw', True)))
+        w = self.notch.helpers.get('weather', lambda: None)()
+        self.weather.setText(f"{round(w['temp'])}°C · {w.get('city', '')}" if w else _('Weather: switch it on in Eduka-Settings → Clock & Weather.'))
+        nxt = self.notch.next_event(2)
+        self.next_event.setText(('📅 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else '')
+        t = nd.next_todo(self.notch.todos)
+        self.next_task.setText(('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
+        places = self.cfg['places'][:3]
+        self.world.setText('  ·  '.join(f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places))
+
+    def tick(self):
+        loc = QLocale()
+        self.big.setText(time.strftime('%H:%M'))
+        self.date.setText(loc.toString(QDate.currentDate(), 'dddd, d MMMM'))
+        self.daybar.setValue(int(nd.progress()['day'] * 100))
+
+
+# ---------------------------------------------------------------- Music & lyrics
+class ArtLabel(QLabel):
+    """Album art with a soft glow in its own color."""
+    def __init__(self, size):
+        super().__init__(); self.setFixedSize(size, size); self.pix = None; self.glow = QColor(0, 0, 0, 0)
+
+    def set_art(self, pix, glow):
+        self.pix = pix; self.glow = glow; self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        r = QRectF(self.rect()).adjusted(6, 6, -6, -6)
+        if self.glow.alpha():
+            for i in range(6, 0, -1):
+                c = QColor(self.glow); c.setAlpha(18); p.setPen(Qt.NoPen); p.setBrush(c)
+                p.drawRoundedRect(r.adjusted(-i, -i, i, i), 14 + i, 14 + i)
+        if self.pix is not None and not self.pix.isNull():
+            from PyQt5.QtGui import QPainterPath
+            path = QPainterPath(); path.addRoundedRect(r, 12, 12); p.setClipPath(path)
+            p.drawPixmap(r.toRect(), self.pix.scaled(r.size().toSize(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation))
+
+
+class Visualizer(QWidget):
+    """Bars that move with the music (drawn, light on the processor)."""
+    def __init__(self, notch):
+        super().__init__(); self.notch = notch; self.t = 0; self.setFixedHeight(notch.s(26))
+        self.timer = QTimer(self); self.timer.setInterval(90); self.timer.timeout.connect(self.step)
+
+    def step(self):
+        self.t += 1; self.update()
+
+    def paintEvent(self, _e):
+        import math
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        accent = self.notch.palette_colors()[3]
+        n = 28; w = self.width() / (n * 1.5)
+        for i in range(n):
+            level = 0.25 + 0.75 * abs(math.sin(self.t * 0.23 + i * 0.7) * math.cos(self.t * 0.11 + i * 0.31))
+            hh = self.height() * level
+            c = QColor(accent); c.setAlpha(110 + int(140 * level)); p.setPen(Qt.NoPen); p.setBrush(c)
+            p.drawRoundedRect(QRectF(i * w * 1.5, self.height() - hh, w, hh), w / 2, w / 2)
+
+
+class MusicPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        left, ll = self.card()
+        top = QHBoxLayout(); top.setSpacing(self.s(12))
+        self.art = ArtLabel(self.s(96)); top.addWidget(self.art)
+        words = QVBoxLayout(); words.setSpacing(self.s(2))
+        self.song = QLabel(); self.song.setObjectName('notchTitle'); self.song.setWordWrap(True)
+        self.artist = self.sub(); self.player = self.sub()
+        words.addStretch(1); words.addWidget(self.song); words.addWidget(self.artist); words.addWidget(self.player); words.addStretch(1)
+        top.addLayout(words, 1); ll.addLayout(top)
+        self.bar = QProgressBar(); self.bar.setRange(0, 1000); self.bar.setTextVisible(False); ll.addWidget(self.bar)
+        self.times = self.sub(); ll.addWidget(self.times)
+        self.viz = Visualizer(self.notch); ll.addWidget(self.viz)
+        controls = QHBoxLayout(); controls.addStretch(1); self.buttons = {}
+        for method, ic, tip in (('Previous', 'media-skip-backward', _('Previous')), ('PlayPause', 'media-playback-start', _('Play or pause')),
+                                ('Next', 'media-skip-forward', _('Next'))):
+            b = QToolButton(); b.setObjectName('notchIcon'); b.setIcon(icon(ic)); b.setIconSize(QSize(self.s(20), self.s(20)))
+            b.setFixedSize(self.s(40), self.s(40)); b.setToolTip(tip); b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, m=method: self.notch.media.send(self.notch.media.current(), m))
+            controls.addWidget(b); self.buttons[method] = b
+        controls.addStretch(1); ll.addLayout(controls)
+        row.addWidget(left, 5)
+        right, rl = self.card(_('Lyrics'))
+        self.lyric_prev = self.sub(); self.lyric_now = QLabel(); self.lyric_now.setObjectName('notchAccent')
+        self.lyric_now.setWordWrap(True); self.lyric_next = self.sub()
+        f = self.lyric_now.font(); f.setPixelSize(self.s(17)); self.lyric_now.setFont(f)
+        for w in (self.lyric_prev, self.lyric_now, self.lyric_next):
+            w.setAlignment(Qt.AlignCenter); rl.addWidget(w)
+        rl.addStretch(1)
+        self.lyric_hint = self.sub(); rl.addWidget(self.lyric_hint)
+        row.addWidget(right, 4)
+
+    def refresh(self):
+        player = self.notch.media.current()
+        playing = player is not None and player.get('status') == 'Playing'
+        self.viz.setVisible(bool(self.cfg['visualizer']))
+        if playing and self.cfg['visualizer'] and self.notch.animations():
+            self.viz.timer.start()
+        else:
+            self.viz.timer.stop()
+        if player:
+            self.song.setText(player.get('title') or player.get('identity') or _('Music'))
+            self.artist.setText(player.get('artist') or '')
+            self.player.setText(player.get('identity') or '')
+        else:
+            self.song.setText(_('No music is playing'))
+            self.artist.setText(_('Music of VLC, Rhythmbox, Audacious, Firefox or Chromium shows here.'))
+            self.player.setText('')
+        pix = None; glow = QColor(0, 0, 0, 0)
+        url = (player or {}).get('art', '')
+        if url.startswith('file://'):
+            from urllib.parse import unquote, urlparse
+            pix = QPixmap(unquote(urlparse(url).path))
+            if not pix.isNull() and self.cfg['art_glow']:
+                img = pix.toImage().scaled(1, 1, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+                glow = QColor(img.pixel(0, 0)); glow.setAlpha(255)
+        if pix is None or pix.isNull():
+            pix = icon('audio-x-generic', 'multimedia-player').pixmap(QSize(self.s(64), self.s(64)))
+        self.art.set_art(pix, glow)
+        for b in self.buttons.values():
+            b.setEnabled(player is not None)
+        self.buttons['PlayPause'].setIcon(icon('media-playback-pause' if playing else 'media-playback-start'))
+        if not self.cfg['lyrics']:
+            self.lyric_hint.setText(_('Lyrics are off. Eduka-Settings → Eduka-Notch switches them on (LRCLIB, internet).'))
+        elif player and not self.notch.lyrics['lines'] and not self.notch.lyrics['busy']:
+            self.lyric_hint.setText(_('No synced lyrics found for this song.') if self.notch.lyrics.get('key') else '')
+        else:
+            self.lyric_hint.setText(_('Lyrics: LRCLIB'))
+        self.tick()
+
+    def tick(self):
+        player = self.notch.media.current()
+        if not player:
+            self.bar.setValue(0); self.times.setText(''); self.lyric_prev.setText(''); self.lyric_now.setText(''); self.lyric_next.setText('')
+            return
+        pos = self.notch.position_of(player); length = float(player.get('length') or 0)
+        self.bar.setValue(int(1000 * pos / length) if length > 0 else 0)
+        self.times.setText(f'{clock_text(pos)} / {clock_text(length)}' if length else clock_text(pos))
+        lines = self.notch.lyrics.get('lines') or []
+        i = nd.line_at(lines, pos)
+        self.lyric_prev.setText(lines[i - 1][1] if i >= 1 else '')
+        self.lyric_now.setText(lines[i][1] if 0 <= i < len(lines) else (self.notch.lyrics.get('plain', '')[:120] if not lines else ''))
+        self.lyric_next.setText(lines[i + 1][1] if i + 1 < len(lines) else '')
+
+    def hidden(self):
+        self.viz.timer.stop()
+
+
+# ---------------------------------------------------------------- Radio
+RADIO = {'proc': None, 'station': None}
+
+
+def radio_stop():
+    proc = RADIO['proc']
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+    RADIO['proc'] = None; RADIO['station'] = None
+
+
+class RadioPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.query = QLineEdit(); self.query.setPlaceholderText(_('Search stations (Radio Browser), e.g. RTTL, news, music'))
+        self.query.returnPressed.connect(self.search)
+        self.country = QLineEdit(self.cfg['radio_country']); self.country.setMaxLength(2); self.country.setFixedWidth(self.s(48))
+        self.country.setToolTip(_('Country code, e.g. TL, ID, PT, AU'))
+        v.addLayout(self.row(self.query, self.country, self.button(_('Search'), 'edit-find', self.search), stretch_at=0))
+        body = QHBoxLayout(); body.setSpacing(self.s(10))
+        self.results = QListWidget(); self.results.itemDoubleClicked.connect(lambda it: self.play(it.data(Qt.UserRole)))
+        self.results.setContextMenuPolicy(Qt.CustomContextMenu); self.results.customContextMenuRequested.connect(self.result_menu)
+        favs, fl = self.card(_('Favorites'))
+        self.favs = QListWidget(); self.favs.itemDoubleClicked.connect(lambda it: self.play(it.data(Qt.UserRole)))
+        self.favs.setContextMenuPolicy(Qt.CustomContextMenu); self.favs.customContextMenuRequested.connect(self.fav_menu)
+        fl.addWidget(self.favs)
+        self.own = QLineEdit(); self.own.setPlaceholderText(_('Or paste a stream link and press Enter'))
+        self.own.returnPressed.connect(self.add_own); fl.addWidget(self.own)
+        body.addWidget(self.results, 3); body.addWidget(favs, 2); v.addLayout(body, 1)
+        self.now = self.sub()
+        v.addLayout(self.row(self.now, None, self.button(_('Stop'), 'media-playback-stop', self.stop), stretch_at=0))
+        self.status_line = self.now
+
+    def refresh(self):
+        self.favs.clear()
+        for st in nd.load('radio', []):
+            if isinstance(st, dict) and st.get('url'):
+                it = QListWidgetItem(icon('radio', 'audio-x-generic'), st.get('name') or st['url']); it.setData(Qt.UserRole, st)
+                self.favs.addItem(it)
+        playing = RADIO['station']
+        self.now.setText((_('Playing: ') + playing['name']) if playing and RADIO['proc'] and RADIO['proc'].poll() is None
+                         else (_('No player: install mpv or VLC.') if nd.radio_player() is None else _('Double-click a station to play it.')))
+
+    def search(self):
+        words = self.query.text().strip(); country = self.country.text().strip().upper()
+        self.now.setText(_('Searching…'))
+
+        def done(res):
+            self.results.clear()
+            if isinstance(res, Exception):
+                self.now.setText(_('No connection to Radio Browser.')); return
+            for st in res:
+                it = QListWidgetItem(icon('radio', 'audio-x-generic'), f"{st['name']}  ·  {st['country']}")
+                it.setToolTip(st['tags']); it.setData(Qt.UserRole, st); self.results.addItem(it)
+            self.now.setText(_('{n} stations').replace('{n}', str(len(res))))
+        run_in_thread(self, lambda: nd.search_stations(words, country), done)
+
+    def play(self, station):
+        cmd = nd.radio_player()
+        if cmd is None or not station:
+            self.now.setText(_('No player: install mpv or VLC.')); return
+        radio_stop()
+        try:
+            RADIO['proc'] = subprocess.Popen(cmd + [station['url']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            RADIO['station'] = station
+        except OSError:
+            RADIO['proc'] = None
+        self.refresh()
+
+    def stop(self):
+        radio_stop(); self.refresh()
+
+    def add_fav(self, st):
+        favs = [x for x in nd.load('radio', []) if isinstance(x, dict) and x.get('url') != st['url']]
+        nd.save('radio', [st] + favs[:49]); self.refresh()
+
+    def add_own(self):
+        url = self.own.text().strip()
+        if url.startswith(('http://', 'https://')):
+            self.add_fav({'name': url.split('/')[2], 'url': url, 'country': '', 'tags': ''}); self.own.clear()
+
+    def result_menu(self, pos):
+        it = self.results.itemAt(pos)
+        if it is not None:
+            m = QMenu(self); m.addAction(icon('media-playback-start'), _('Play'), lambda: self.play(it.data(Qt.UserRole)))
+            m.addAction(icon('starred', 'bookmarks'), _('Add to favorites'), lambda: self.add_fav(it.data(Qt.UserRole)))
+            m.exec_(self.results.mapToGlobal(pos))
+
+    def fav_menu(self, pos):
+        it = self.favs.itemAt(pos)
+        if it is not None:
+            st = it.data(Qt.UserRole)
+            m = QMenu(self); m.addAction(icon('media-playback-start'), _('Play'), lambda: self.play(st))
+            m.addAction(icon('list-remove'), _('Remove'),
+                        lambda: (nd.save('radio', [x for x in nd.load('radio', []) if x.get('url') != st['url']]), self.refresh()))
+            m.exec_(self.favs.mapToGlobal(pos))
+
+    def shutdown(self):
+        radio_stop()
+
+
+# ---------------------------------------------------------------- Calendar
+class CalendarPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        self.cal = QCalendarWidget(); self.cal.setGridVisible(False); self.cal.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+        self.cal.setFirstDayOfWeek(Qt.Monday); self.cal.selectionChanged.connect(self.show_day)
+        self.cal.currentPageChanged.connect(lambda *_a: self.mark_days())
+        row.addWidget(self.cal, 5)
+        day, dl = self.card()
+        self.day_title = QLabel(); self.day_title.setObjectName('notchTitle'); dl.addWidget(self.day_title)
+        self.events = QListWidget(); self.events.itemDoubleClicked.connect(self.open_event)
+        self.events.setContextMenuPolicy(Qt.CustomContextMenu); self.events.customContextMenuRequested.connect(self.event_menu)
+        dl.addWidget(self.events, 1)
+        self.time = QTimeEdit(QTime(8, 0)); self.time.setDisplayFormat('HH:mm')
+        self.text = QLineEdit(); self.text.setPlaceholderText(_('New event, e.g. Mathematics, room 3'))
+        self.text.returnPressed.connect(self.add_event)
+        dl.addLayout(self.row(self.time, self.text, self.button('+', None, self.add_event), stretch_at=1))
+        self.status_line = self.sub(_('Shared with the agenda of the Action Center.')); dl.addWidget(self.status_line)
+        row.addWidget(day, 4)
+
+    def refresh(self):
+        self.mark_days(); self.show_day()
+
+    def mark_days(self):
+        accent = self.notch.palette_colors()[3]
+        fmt = QTextCharFormat(); fmt.setFontWeight(QFont.Bold); fmt.setForeground(accent)
+        self.cal.setDateTextFormat(QDate(), QTextCharFormat())
+        y, m = self.cal.yearShown(), self.cal.monthShown()
+        first = dt.date(y, m, 1); last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+        for start, _e, _x in nd.occurrences(self.notch.all_events(), first, last):
+            d = start.date() if isinstance(start, dt.datetime) else start
+            self.cal.setDateTextFormat(QDate(d.year, d.month, d.day), fmt)
+
+    def show_day(self):
+        q = self.cal.selectedDate(); day = dt.date(q.year(), q.month(), q.day())
+        self.day_title.setText(QLocale().toString(q, 'dddd, d MMMM'))
+        self.events.clear()
+        for start, end, e in nd.occurrences(self.notch.all_events(), day, day):
+            when = start.strftime('%H:%M') + '–' + end.strftime('%H:%M') if isinstance(start, dt.datetime) else _('All day')
+            text = f"{when}  {e.get('title', '')}" + (f"  ·  {e['place']}" if e.get('place') else '')
+            it = QListWidgetItem(icon('x-office-calendar'), text); it.setData(Qt.UserRole, e)
+            if e.get('url'):
+                it.setToolTip(_('Double-click to join: ') + e['url'])
+            self.events.addItem(it)
+        if not self.events.count():
+            self.events.addItem(QListWidgetItem(_('Nothing on this day.')))
+
+    def add_event(self):
+        text = self.text.text().strip()
+        if not text:
+            return
+        try:
+            from eduka_common import add_agenda
+            q = self.cal.selectedDate()
+            add_agenda(q.toString('yyyy-MM-dd'), self.time.time().toString('HH:mm'), text)
+        except Exception:
+            return
+        self.text.clear(); self.refresh()
+
+    def open_event(self, it):
+        e = it.data(Qt.UserRole)
+        if isinstance(e, dict) and e.get('url'):
+            open_path(e['url'])
+
+    def event_menu(self, pos):
+        it = self.events.itemAt(pos)
+        e = it.data(Qt.UserRole) if it is not None else None
+        if not isinstance(e, dict):
+            return
+        m = QMenu(self)
+        if e.get('url'):
+            m.addAction(icon('call-start', 'internet-web-browser'), _('Join'), lambda: open_path(e['url']))
+        if e.get('agenda'):
+            def remove():
+                from eduka_common import remove_agenda
+                remove_agenda(e['agenda']); self.refresh()
+            m.addAction(icon('edit-delete'), _('Remove'), remove)
+        if not m.isEmpty():
+            m.exec_(self.events.mapToGlobal(pos))
+
+
+# ---------------------------------------------------------------- To-do
+class TodoPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.edit = QLineEdit(); self.edit.setMaxLength(200)
+        self.edit.setPlaceholderText(_('Add a to-do, e.g. "Maths homework tomorrow 2pm" or "Read every day"'))
+        self.edit.returnPressed.connect(self.add); self.edit.textChanged.connect(self.preview)
+        v.addLayout(self.row(self.edit, self.button(_('Clear done'), 'edit-clear', self.clear_done), stretch_at=0))
+        self.hint = self.sub(); v.addWidget(self.hint)
+        self.list = QListWidget(); self.list.itemChanged.connect(self.ticked)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu); self.list.customContextMenuRequested.connect(self.menu)
+        v.addWidget(self.list, 1)
+
+    def focus(self):
+        self.edit.setFocus()
+
+    def preview(self, text):
+        words, due, repeat = nd.parse_task(text)
+        bits = []
+        if due:
+            bits.append('⏰ ' + nd.due_text(due, tr=_, fmt_date=_local_date))
+        if repeat:
+            bits.append('↻ ' + repeat_text(repeat))
+        self.hint.setText('  ·  '.join(bits) if bits and text.strip() else
+                          _('Times in everyday words: today, tomorrow, at 14:00, in 30 min, every Monday… (English, Tetun, Portuguese, Indonesian)'))
+
+    def refresh(self):
+        self.preview(self.edit.text())
+        self.list.blockSignals(True); self.list.clear()
+        for i, t in enumerate(self.notch.todos):
+            extra = []
+            if t['due']:
+                extra.append(nd.due_text(t['due'], tr=_, fmt_date=_local_date))
+            if t['repeat']:
+                extra.append('↻ ' + repeat_text(t['repeat']))
+            it = QListWidgetItem(t['text'] + (('   ' + ' · '.join(extra)) if extra else ''))
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable); it.setCheckState(Qt.Checked if t['done'] else Qt.Unchecked)
+            it.setData(Qt.UserRole, i)
+            when = nd.due_datetime(t['due'])
+            if t['done']:
+                f = it.font(); f.setStrikeOut(True); it.setFont(f)
+            elif when is not None and when < dt.datetime.now():
+                it.setForeground(QColor('#e5484d'))
+            self.list.addItem(it)
+        self.list.blockSignals(False)
+
+    def add(self):
+        text = self.edit.text().strip()
+        if not text:
+            return
+        words, due, repeat = nd.parse_task(text)
+        self.notch.todos.insert(0, {'text': words, 'done': False, 'due': due, 'repeat': repeat, 'fired': ''})
+        nd.save_todos(self.notch.todos); self.edit.clear(); self.refresh(); self.notch.update()
+
+    def ticked(self, it):
+        i = it.data(Qt.UserRole)
+        if isinstance(i, int) and 0 <= i < len(self.notch.todos):
+            t = self.notch.todos[i]
+            if it.checkState() == Qt.Checked and not t['done']:
+                self.notch.tick_todo(t)
+            else:
+                t['done'] = it.checkState() == Qt.Checked
+            nd.save_todos(self.notch.todos); QTimer.singleShot(0, self.refresh); self.notch.update()
+
+    def menu(self, pos):
+        it = self.list.itemAt(pos)
+        if it is None:
+            return
+        i = it.data(Qt.UserRole); t = self.notch.todos[i]
+        m = QMenu(self)
+        for label, minutes in ((_('Snooze 10 minutes'), 10), (_('Snooze 1 hour'), 60), (_('Snooze until tomorrow'), 24 * 60)):
+            m.addAction(icon('alarm-symbolic', 'chronometer'), label, lambda mm=minutes: self.snooze(t, mm))
+        m.addSeparator()
+        m.addAction(icon('edit-delete'), _('Remove'), lambda: self.remove(t))
+        m.exec_(self.list.mapToGlobal(pos))
+
+    def snooze(self, t, minutes):
+        t['due'] = nd.snooze(t['due'], minutes); t['fired'] = ''
+        nd.save_todos(self.notch.todos); self.refresh(); self.notch.update()
+
+    def remove(self, t):
+        if t in self.notch.todos:
+            self.notch.todos.remove(t); nd.save_todos(self.notch.todos); self.refresh(); self.notch.update()
+
+    def clear_done(self):
+        self.notch.todos[:] = [t for t in self.notch.todos if not t['done']]
+        nd.save_todos(self.notch.todos); self.refresh(); self.notch.update()
+
+
+def repeat_text(repeat):
+    if repeat.startswith('weekday:'):
+        names = (_('every Monday'), _('every Tuesday'), _('every Wednesday'), _('every Thursday'), _('every Friday'),
+                 _('every Saturday'), _('every Sunday'))
+        return names[int(repeat.split(':')[1])]
+    return {'day': _('every day'), 'week': _('every week'), 'weekdays': _('every weekday')}.get(repeat, repeat)
+
+
+# ---------------------------------------------------------------- Notes and flashcards
+class NotesPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        side = QVBoxLayout(); side.setSpacing(self.s(6))
+        self.list = QListWidget(); self.list.currentRowChanged.connect(self.choose); side.addWidget(self.list, 1)
+        side.addLayout(self.row(self.button(_('New'), 'document-new', self.new), self.button(_('Delete'), 'edit-delete', self.delete)))
+        row.addLayout(side, 2)
+        self.stack = QStackedWidget(); row.addWidget(self.stack, 5)
+        editor = QWidget(); ev = QVBoxLayout(editor); ev.setContentsMargins(0, 0, 0, 0)
+        self.edit = QPlainTextEdit(); self.edit.setPlaceholderText(_('Write here. Lines like "question :: answer" become flashcards.'))
+        self.edit.textChanged.connect(lambda: self.save_timer.start(700)); ev.addWidget(self.edit, 1)
+        self.cards_hint = self.sub()
+        ev.addLayout(self.row(self.cards_hint, None, self.button(_('Study the cards'), 'view-presentation', self.study), stretch_at=0))
+        self.stack.addWidget(editor)
+        study, sl = self.card()
+        self.q = QLabel(); self.q.setObjectName('notchTitle'); self.q.setWordWrap(True); self.q.setAlignment(Qt.AlignCenter)
+        f = self.q.font(); f.setPixelSize(self.s(18)); self.q.setFont(f)
+        self.a = QLabel(); self.a.setObjectName('notchAccent'); self.a.setWordWrap(True); self.a.setAlignment(Qt.AlignCenter)
+        self.count = self.sub(); self.count.setAlignment(Qt.AlignCenter)
+        sl.addStretch(1); sl.addWidget(self.q); sl.addWidget(self.a); sl.addStretch(1); sl.addWidget(self.count)
+        self.show_btn = self.button(_('Show the answer'), None, self.reveal, primary=True)
+        sl.addLayout(self.row(None, self.button(_('Back to the note'), 'go-previous', lambda: self.stack.setCurrentIndex(0)),
+                              self.show_btn, self.button(_('I knew it'), 'emblem-ok', lambda: self.next_card(True)),
+                              self.button(_('Again'), 'view-refresh', lambda: self.next_card(False)), None))
+        self.stack.addWidget(study)
+        self.save_timer = QTimer(self); self.save_timer.setSingleShot(True); self.save_timer.timeout.connect(self.save)
+        self.notes = nd.read_notes(); self.current = -1; self.deck = []; self.known = 0
+
+    def refresh(self):
+        self.list.blockSignals(True); self.list.clear()
+        for n in self.notes:
+            self.list.addItem(QListWidgetItem(icon('text-x-generic'), nd.note_title(n['text']) or _('(empty note)')))
+        self.list.blockSignals(False)
+        if not self.notes:
+            self.new()
+        elif 0 <= self.current < len(self.notes):
+            self.list.setCurrentRow(self.current)
+        else:
+            self.list.setCurrentRow(0)
+
+    def choose(self, row):
+        if 0 <= row < len(self.notes):
+            self.save(); self.current = row
+            self.edit.blockSignals(True); self.edit.setPlainText(self.notes[row]['text']); self.edit.blockSignals(False)
+            self.stack.setCurrentIndex(0); self.update_hint()
+
+    def update_hint(self):
+        n = len(nd.parse_cards(self.edit.toPlainText()))
+        self.cards_hint.setText(_('{n} flashcards in this note').replace('{n}', str(n)) if n else '')
+
+    def save(self):
+        if 0 <= self.current < len(self.notes):
+            text = self.edit.toPlainText()
+            if text != self.notes[self.current]['text']:
+                self.notes[self.current].update(text=text, time=time.time())
+                nd.save('notes', self.notes)
+                it = self.list.item(self.current)
+                if it is not None:
+                    it.setText(nd.note_title(text) or _('(empty note)'))
+            self.update_hint()
+
+    def new(self):
+        self.save()
+        self.notes.insert(0, {'id': str(int(time.time() * 1000)), 'text': '', 'time': time.time()})
+        nd.save('notes', self.notes); self.current = 0; self.refresh(); self.edit.setFocus()
+
+    def delete(self):
+        if 0 <= self.current < len(self.notes):
+            del self.notes[self.current]; nd.save('notes', self.notes); self.current = 0; self.refresh()
+
+    def study(self):
+        import random
+        self.save()
+        self.deck = nd.parse_cards(self.edit.toPlainText()); random.shuffle(self.deck); self.known = 0
+        if not self.deck:
+            self.cards_hint.setText(_('Write lines like "Capital of Timor-Leste :: Dili" to make flashcards.')); return
+        self.stack.setCurrentIndex(1); self.show_card()
+
+    def show_card(self):
+        if not self.deck:
+            self.q.setText(_('Well done! Every card is known.')); self.a.setText(''); self.show_btn.setEnabled(False)
+            self.count.setText(''); return
+        self.q.setText(self.deck[0][0]); self.a.setText(''); self.show_btn.setEnabled(True)
+        self.count.setText(_('{k} known · {n} left').replace('{k}', str(self.known)).replace('{n}', str(len(self.deck))))
+
+    def reveal(self):
+        if self.deck:
+            self.a.setText(self.deck[0][1])
+
+    def next_card(self, knew):
+        if not self.deck:
+            return
+        card = self.deck.pop(0)
+        if knew:
+            self.known += 1
+        else:
+            self.deck.append(card)
+        self.show_card()
+
+    def hidden(self):
+        self.save()
+
+
+# ---------------------------------------------------------------- World clock
+class WorldPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        self.list = QListWidget(); row.addWidget(self.list, 5)
+        plan, pl = self.card(_('Meeting planner'))
+        self.slider = QSlider(Qt.Horizontal); self.slider.setRange(0, 23); self.slider.setValue(dt.datetime.now().hour)
+        self.slider.valueChanged.connect(self.plan); pl.addWidget(self.slider)
+        self.plan_text = QLabel(); self.plan_text.setWordWrap(True); self.plan_text.setTextFormat(Qt.RichText); pl.addWidget(self.plan_text, 1)
+        pl.addWidget(self.sub(_('Green: a working hour there (8:00–17:00). Places: Eduka-Settings → Eduka-Notch.')))
+        row.addWidget(plan, 4)
+
+    def refresh(self):
+        self.tick(); self.plan()
+
+    def tick(self):
+        self.list.clear()
+        here = dt.datetime.now().astimezone()
+        for name, zone in self.cfg['places']:
+            t = nd.zone_now(zone, here)
+            day = (t.date() - here.date()).days
+            dd = {1: ' ' + _('tomorrow'), -1: ' ' + _('yesterday')}.get(day, '')
+            it = QListWidgetItem(icon('preferences-system-time'), f"{name}   {t.strftime('%H:%M')}{dd}   ({nd.zone_difference(zone, here)} h)")
+            f = it.font(); f.setPixelSize(self.s(15)); f.setBold(True); it.setFont(f)
+            self.list.addItem(it)
+
+    def plan(self):
+        hour = self.slider.value()
+        here = dt.datetime.now().astimezone().replace(hour=hour, minute=0, second=0, microsecond=0)
+        accent = self.notch.palette_colors()[3].name()
+        lines = [f"<b>{_('Here')} {here.strftime('%H:%M')}</b>"]
+        for name, zone in self.cfg['places']:
+            t = nd.zone_now(zone, here)
+            good = 8 <= t.hour < 17 and t.weekday() < 5
+            lines.append(f"<span style='color:{'#2fb171' if good else accent}'>{h(name)} {t.strftime('%H:%M')}</span>")
+        self.plan_text.setText('<br>'.join(lines))
+
+
+# ---------------------------------------------------------------- Teleprompter
+class TeleprompterPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.edit = QPlainTextEdit(); self.edit.setPlaceholderText(_('Paste the script here. It scrolls in a strip under the notch, '
+                                                                       'near the camera, while you speak.'))
+        path = nd.CONFIG_DIR/'prompter.txt'
+        try:
+            self.edit.setPlainText(path.read_text(encoding='utf-8')[:200000])
+        except OSError:
+            pass
+        self.edit.textChanged.connect(lambda: self.save_timer.start(800)); v.addWidget(self.edit, 1)
+        self.speed = QSpinBox(); self.speed.setRange(1, 10); self.speed.setValue(self.cfg['prompter_speed'])
+        self.speed.setPrefix(_('Speed') + ' ')
+        self.speed.valueChanged.connect(lambda val: self.strip() and self.strip().set_speed(val))
+        v.addLayout(self.row(self.button(_('Start'), 'media-playback-start', self.start, primary=True),
+                             self.button(_('Pause or go on'), 'media-playback-pause', lambda: self.strip() and self.strip().toggle()),
+                             self.button(_('One line back'), 'go-up', lambda: self.strip() and self.strip().back()),
+                             self.speed, None, self.button(_('Stop'), 'media-playback-stop', self.stop)))
+        self.save_timer = QTimer(self); self.save_timer.setSingleShot(True)
+        self.save_timer.timeout.connect(lambda: (nd.CONFIG_DIR.mkdir(parents=True, exist_ok=True),
+                                                 (nd.CONFIG_DIR/'prompter.txt').write_text(self.edit.toPlainText(), encoding='utf-8')))
+
+    def strip(self):
+        return self.notch.extras.get('prompter')
+
+    def start(self):
+        import eduka_notch_extras as ex
+        text = self.edit.toPlainText().strip()
+        if not text:
+            return
+        self.stop()
+        self.notch.extras['prompter'] = ex.Prompter(self.notch, text, self.speed.value(), self.cfg['prompter_size'])
+        self.notch.close_notch()
+
+    def stop(self):
+        old = self.notch.extras.pop('prompter', None)
+        if old is not None:
+            old.stop()
+
+
+# ---------------------------------------------------------------- Currency
+class CurrencyPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        conv, cl = self.card()
+        self.amount = QLineEdit('100'); self.amount.setPlaceholderText(_('Amount: 50rb, 1,5jt, 2k, 1.500.000'))
+        self.amount.textChanged.connect(self.convert)
+        self.src = QComboBox(); self.dst = QComboBox()
+        for code, name in nd.CURRENCIES:
+            self.src.addItem(f'{code} · {_(name)}', code); self.dst.addItem(f'{code} · {_(name)}', code)
+        self.src.setCurrentIndex(max(0, self.src.findData(self.cfg['currency_from'])))
+        self.dst.setCurrentIndex(max(0, self.dst.findData(self.cfg['currency_to'])))
+        self.src.currentIndexChanged.connect(self.convert); self.dst.currentIndexChanged.connect(self.convert)
+        swap = QToolButton(); swap.setObjectName('notchIcon'); swap.setIcon(icon('object-flip-vertical', 'view-refresh'))
+        swap.setToolTip(_('Swap')); swap.clicked.connect(self.swap)
+        cl.addWidget(self.amount); cl.addLayout(self.row(self.src, swap, self.dst, stretch_at=0))
+        self.result = QLabel(); self.result.setObjectName('notchBig'); self.result.setWordWrap(True); cl.addWidget(self.result)
+        self.rate = self.sub(); cl.addWidget(self.rate); cl.addStretch(1)
+        row.addWidget(conv, 5)
+        side, sl = self.card(_('Quick pairs'))
+        for a, b in (('USD', 'IDR'), ('IDR', 'USD'), ('AUD', 'USD'), ('USD', 'EUR'), ('USD', 'AUD'), ('EUR', 'USD')):
+            sl.addWidget(self.button(f'{a} → {b}', None, lambda a=a, b=b: self.pair(a, b)))
+        sl.addStretch(1)
+        self.update_btn = self.button(_('Update the rates'), 'view-refresh', self.fetch); sl.addWidget(self.update_btn)
+        row.addWidget(side, 2)
+
+    def pair(self, a, b):
+        self.src.setCurrentIndex(self.src.findData(a)); self.dst.setCurrentIndex(self.dst.findData(b))
+
+    def swap(self):
+        a, b = self.src.currentIndex(), self.dst.currentIndex()
+        self.src.setCurrentIndex(b); self.dst.setCurrentIndex(a)
+
+    def refresh(self):
+        self.convert()
+
+    def convert(self, *_a):
+        rates = nd.read_rates(); lang = _lang()
+        amount = nd.parse_amount(self.amount.text())
+        src, dst = self.src.currentData(), self.dst.currentData()
+        if not rates:
+            self.result.setText('—')
+            self.rate.setText(_('No rates yet. "Update the rates" fetches the rates of the European Central Bank (internet).'))
+            return
+        if amount is None:
+            self.result.setText('—'); self.rate.setText(_('Type an amount, e.g. 50rb, 1,5jt or 2k.')); return
+        value = nd.convert(amount, src, dst, rates)
+        one = nd.convert(1, src, dst, rates)
+        self.result.setText(nd.money(value, dst, lang) if value is not None else '—')
+        self.rate.setText(f"1 {src} = {nd.money(one, dst, lang) if one is not None else '?'}  ·  "
+                          + _('rates of {d}').replace('{d}', rates.get('date', '?')))
+
+    def fetch(self):
+        self.update_btn.setEnabled(False); self.rate.setText(_('Fetching the rates…'))
+
+        def done(res):
+            self.update_btn.setEnabled(True)
+            if not isinstance(res, dict) or not res:
+                self.rate.setText(_('No connection: the last rates stay in use.'))
+            self.convert()
+        run_in_thread(self, nd.fetch_rates, done)
+
+
+def _local_date(d):
+    """'sex 4 dez' / 'Fri 4 Dec': a date in the language of the desktop."""
+    return QLocale().toString(QDate(d.year, d.month, d.day), 'ddd d MMM')
+
+
+def _lang():
+    try:
+        from eduka_common import ui_language
+        return ui_language()
+    except Exception:
+        return 'en'
+
+
+# ---------------------------------------------------------------- Day progress
+class ProgressPage(Page):
+    def build(self):
+        grid = QGridLayout(self); grid.setContentsMargins(0, 0, 0, 0); grid.setSpacing(self.s(10))
+        self.rows = {}
+        for i, (key, title) in enumerate((('day', _('Today')), ('week', _('This week')), ('month', _('This month')),
+                                          ('year', _('This year')))):
+            c, cl = self.card()
+            name = QLabel(title); name.setObjectName('notchTitle')
+            pct = QLabel(); pct.setObjectName('notchBig'); pct.setStyleSheet(f'font-size:{self.s(30)}px;')
+            bar = QProgressBar(); bar.setRange(0, 1000); bar.setTextVisible(False)
+            left = self.sub()
+            cl.addWidget(name); cl.addWidget(pct); cl.addWidget(bar); cl.addWidget(left); cl.addStretch(1)
+            grid.addWidget(c, i // 2, i % 2); self.rows[key] = (pct, bar, left)
+
+    def refresh(self):
+        self.tick()
+
+    def tick(self):
+        now = dt.datetime.now(); pr = nd.progress(now)
+        ends = {'day': dt.datetime.combine(now.date() + dt.timedelta(days=1), dt.time()),
+                'week': dt.datetime.combine(now.date() + dt.timedelta(days=7 - now.weekday()), dt.time()),
+                'month': dt.datetime.combine((now.date().replace(day=1) + dt.timedelta(days=32)).replace(day=1), dt.time()),
+                'year': dt.datetime(now.year + 1, 1, 1)}
+        for key, (pct, bar, left) in self.rows.items():
+            pct.setText(f'{pr[key] * 100:.1f} %'); bar.setValue(int(pr[key] * 1000))
+            rest = ends[key] - now
+            left.setText(_('{t} left').replace('{t}', nd.duration_text(rest.total_seconds(), _) if rest.days < 1 else
+                                               _('{n} days').replace('{n}', str(rest.days))))
+
+
+# ---------------------------------------------------------------- Pomodoro & timer
+class TimerPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        left, ll = self.card()
+        modes = QHBoxLayout(); self.mode_buttons = {}
+        from PyQt5.QtWidgets import QButtonGroup
+        group = QButtonGroup(self); group.setExclusive(True)
+        t = self.notch.timer
+        for key, title in (('timer', _('Class timer')), ('pomodoro', _('Pomodoro')), ('stopwatch', _('Stopwatch'))):
+            b = QPushButton(title); b.setCheckable(True); b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, k=key: (t.set_mode(k), t.set_minutes(self.cfg['timer_minutes']) if k == 'timer' else None))
+            group.addButton(b); modes.addWidget(b); self.mode_buttons[key] = b
+        modes.addStretch(1); ll.addLayout(modes)
+        self.big = QLabel('10:00'); self.big.setObjectName('notchBig'); self.big.setAlignment(Qt.AlignCenter); ll.addWidget(self.big, 1)
+        self.hint = self.sub(); self.hint.setAlignment(Qt.AlignCenter); ll.addWidget(self.hint)
+        self.start_button = self.button(_('Start'), None, t.toggle, primary=True)
+        self.plus = self.button(_('+1 minute'), None, t.add_minute)
+        ll.addLayout(self.row(None, self.start_button, self.button(_('Reset'), None, t.reset), self.plus, None))
+        row.addWidget(left, 3)
+        right, rl = self.card(_('Minutes'))
+        grid = QGridLayout(); grid.setSpacing(self.s(6))
+        for i, m in enumerate((1, 3, 5, 10, 15, 20, 30, 45)):
+            grid.addWidget(self.button(str(m), None, lambda n=m: (t.set_minutes(n), t.start())), i // 4, i % 4)
+        rl.addLayout(grid)
+        self.minutes = QSpinBox(); self.minutes.setRange(1, 180); self.minutes.setValue(self.cfg['timer_minutes'])
+        self.minutes.setSuffix(' ' + _('min'))
+        rl.addLayout(self.row(self.minutes, self.button(_('Set'), None, lambda: t.set_minutes(self.minutes.value())), stretch_at=0))
+        self.pomo = self.sub(); rl.addWidget(self.pomo); rl.addStretch(1)
+        row.addWidget(right, 2)
+
+    def refresh(self):
+        t = self.notch.timer
+        self.mode_buttons[t.mode].setChecked(True)
+        self.big.setText(t.text())
+        self.start_button.setText(_('Pause') if t.running else (_('Go on') if t.active() and t.mode != 'stopwatch'
+                                                                  and 0 < t.seconds() < t.total else _('Start')))
+        self.plus.setVisible(t.mode == 'timer')
+        if t.mode == 'pomodoro':
+            self.hint.setText((_('Work') if t.phase == 'work' else _('Break')) + ' · ' + _('{n} done').replace('{n}', str(t.rounds)))
+        elif t.mode == 'stopwatch':
+            self.hint.setText(_('The stopwatch counts up.'))
+        else:
+            self.hint.setText(_('The closed notch counts down; a chime rings at the end.'))
+        self.pomo.setText(_('Pomodoro: {w} minutes of work, then {b} minutes of break.')
+                          .replace('{w}', str(t.work // 60)).replace('{b}', str(t.rest // 60)))
+
+    def tick(self):
+        self.big.setText(self.notch.timer.text())
+
+
+# ---------------------------------------------------------------- Health
+class Breath(QWidget):
+    """A circle that grows (breathe in 4 s), stays (4 s) and shrinks (6 s)."""
+    def __init__(self, notch):
+        super().__init__(); self.notch = notch; self.t0 = None; self.setMinimumSize(notch.s(120), notch.s(120))
+        self.timer = QTimer(self); self.timer.setInterval(50); self.timer.timeout.connect(self.update)
+
+    def toggle(self):
+        if self.timer.isActive():
+            self.timer.stop(); self.t0 = None
+        else:
+            self.t0 = time.monotonic(); self.timer.start()
+        self.update()
+
+    def phase(self):
+        if self.t0 is None:
+            return _('Press Start and breathe with the circle.'), 0.3
+        x = (time.monotonic() - self.t0) % 14
+        if x < 4:
+            return _('Breathe in'), 0.3 + 0.7 * x / 4
+        if x < 8:
+            return _('Hold'), 1.0
+        return _('Breathe out'), 1.0 - 0.7 * (x - 8) / 6
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        text, k = self.phase()
+        accent = self.notch.palette_colors()[3]
+        r = min(self.width(), self.height()) / 2 - 6
+        c = QColor(accent); c.setAlpha(70); p.setPen(Qt.NoPen); p.setBrush(c)
+        p.drawEllipse(QRectF(self.width() / 2 - r, self.height() / 2 - r, 2 * r, 2 * r))
+        c.setAlpha(200); p.setBrush(c)
+        rr = r * k
+        p.drawEllipse(QRectF(self.width() / 2 - rr, self.height() / 2 - rr, 2 * rr, 2 * rr))
+        p.setPen(self.notch.palette_colors()[1]); f = p.font(); f.setBold(True); p.setFont(f)
+        p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, text)
+
+
+class HealthPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        water, wl = self.card(_('Water today'))
+        self.glasses = QLabel(); self.glasses.setObjectName('notchBig'); self.glasses.setAlignment(Qt.AlignCenter)
+        wl.addWidget(self.glasses)
+        self.wbar = QProgressBar(); self.wbar.setTextVisible(False); wl.addWidget(self.wbar)
+        wl.addLayout(self.row(self.button(_('+1 glass'), 'list-add', lambda: self.water(1), primary=True),
+                              self.button('−', None, lambda: self.water(-1))))
+        wl.addStretch(1)
+        row.addWidget(water, 3)
+        breath, bl = self.card(_('Breathing'))
+        self.breath = Breath(self.notch); bl.addWidget(self.breath, 1)
+        bl.addWidget(self.button(_('Start or stop'), 'media-playback-start', self.breath.toggle))
+        row.addWidget(breath, 3)
+        rem, rl = self.card(_('Reminders'))
+        self.rem = self.sub(); rl.addWidget(self.rem)
+        self.eye = QLabel(); self.eye.setObjectName('notchAccent'); rl.addWidget(self.eye)
+        rl.addWidget(self.button(_('Rest the eyes now (20 s)'), 'view-visible', self.eyes_now))
+        rl.addStretch(1)
+        row.addWidget(rem, 3)
+        self.eye_left = 0
+
+    def data(self):
+        d = nd.load('health', {})
+        return d if isinstance(d, dict) else {}
+
+    def water(self, n):
+        d = self.data(); key = dt.date.today().isoformat()
+        d[key] = max(0, int(d.get(key, 0)) + n)
+        for k in sorted(d)[:-30]:
+            d.pop(k, None)
+        nd.save('health', d); self.refresh()
+
+    def refresh(self):
+        n = int(self.data().get(dt.date.today().isoformat(), 0)); goal = self.cfg['water_goal']
+        self.glasses.setText(f'{n} / {goal}'); self.wbar.setRange(0, goal); self.wbar.setValue(min(n, goal))
+        bits = []
+        bits.append(_('Water every {n} min').replace('{n}', str(self.cfg['water_every'])) if self.cfg['water_every'] else _('Water: off'))
+        bits.append(_('A break every {n} min').replace('{n}', str(self.cfg['break_every'])) if self.cfg['break_every'] else _('Breaks: off'))
+        bits.append(_('Eyes 20-20-20: on') if self.cfg['eyes'] else _('Eyes 20-20-20: off'))
+        self.rem.setText('\n'.join(bits) + '\n' + _('Eduka-Settings → Eduka-Notch sets them.'))
+
+    def eyes_now(self):
+        self.eye_left = 20; self.tick()
+
+    def tick(self):
+        if self.eye_left > 0:
+            self.eye_left -= 1
+            self.eye.setText(_('Look far away… {n} s').replace('{n}', str(self.eye_left)) if self.eye_left else _('Done. Thank you!'))
+
+    def hidden(self):
+        self.breath.timer.stop()
+
+
+# ---------------------------------------------------------------- Screen time
+class Bars(QWidget):
+    """Seven days of screen time."""
+    def __init__(self, notch):
+        super().__init__(); self.notch = notch; self.days = []; self.setMinimumHeight(notch.s(90))
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        _b, text, sub, accent, _l = self.notch.palette_colors()
+        if not self.days:
+            return
+        top = max(3600, max(v for _d, v in self.days)); n = len(self.days); w = self.width() / n
+        for i, (d, v) in enumerate(self.days):
+            hh = (self.height() - 18) * v / top
+            c = QColor(accent); c.setAlpha(255 if i == n - 1 else 150); p.setPen(Qt.NoPen); p.setBrush(c)
+            p.drawRoundedRect(QRectF(i * w + w * 0.2, self.height() - 16 - hh, w * 0.6, hh), 4, 4)
+            p.setPen(sub); p.drawText(QRectF(i * w, self.height() - 15, w, 14), Qt.AlignCenter, d)
+
+
+class ScreenTimePage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        today, tl = self.card(_('Today'))
+        self.total = QLabel(); self.total.setObjectName('notchBig'); tl.addWidget(self.total)
+        self.apps = QListWidget(); tl.addWidget(self.apps, 1)
+        row.addWidget(today, 4)
+        week, wl = self.card(_('The last 7 days'))
+        self.bars = Bars(self.notch); wl.addWidget(self.bars, 1)
+        wl.addWidget(self.sub(_('Counted while the keyboard or the mouse is used; kept on this computer only.')))
+        row.addWidget(week, 4)
+
+    def refresh(self):
+        data = nd.screen_time(); today = data.get(dt.date.today().isoformat(), {})
+        self.total.setText(nd.duration_text(today.get('total', 0), _))
+        self.apps.clear()
+        for name, secs in sorted((today.get('apps') or {}).items(), key=lambda x: -x[1])[:8]:
+            self.apps.addItem(f'{name}   {nd.duration_text(secs, _)}')
+        days = []
+        for k in range(6, -1, -1):
+            d = dt.date.today() - dt.timedelta(days=k)
+            days.append((d.strftime('%a')[:2], int((data.get(d.isoformat()) or {}).get('total', 0))))
+        self.bars.days = days; self.bars.update()
+
+
+# ---------------------------------------------------------------- When the PC is left
+class AwayPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(8))
+        c, cl = self.card(_('When the computer is left alone'))
+        self.state = self.sub(); cl.addWidget(self.state)
+        cl.addWidget(self.sub(_('Eduka-Notch shows a minute of warning first; a click on it stops the action.')))
+        v.addWidget(c)
+        now, nl = self.card(_('Now'))
+        nl.addLayout(self.row(self.button(_('Lock'), 'system-lock-screen', lambda: run_detached(['eduka-session-action', '--now', 'lock'])),
+                              self.button(_('Sleep'), 'system-suspend', lambda: self.notch.countdown('suspend', 10)),
+                              self.button(_('Shut down in a minute'), 'system-shutdown', lambda: self.notch.countdown('shutdown', 60)),
+                              None))
+        v.addWidget(now); v.addStretch(1)
+
+    def refresh(self):
+        names = {'lock': _('lock the screen'), 'suspend': _('sleep'), 'hibernate': _('hibernate'), 'shutdown': _('shut down')}
+        lines = []
+        if self.cfg['away_minutes']:
+            lines.append(_('After {n} minutes without keyboard or mouse: {a}.').replace('{n}', str(self.cfg['away_minutes']))
+                         .replace('{a}', names[self.cfg['away_action']]))
+        else:
+            lines.append(_('Nothing happens when the computer is left alone.'))
+        if self.cfg['shutdown_time']:
+            lines.append(_('Every day at {t}: {a}.').replace('{t}', self.cfg['shutdown_time']).replace('{a}', names[self.cfg['shutdown_action']]))
+        lines.append(_('Eduka-Settings → Eduka-Notch changes this.'))
+        self.state.setText('\n'.join(lines))
+
+
+# ---------------------------------------------------------------- AI chat and translation
+class Streamer(QWidget):
+    """Carries the pieces of an answer from the thread to the page."""
+    piece = pyqtSignal(str)
+
+
+def ai_error_text(err):
+    if err.startswith('request: '):
+        return _('The request was not accepted: ') + err[9:]
+    return {'sdk': _('Claude needs its library: Eduka-Settings → Eduka-Notch → AI → "Install the Claude library".'),
+            'key': _('The Claude key is not valid. Eduka-Settings → Eduka-Notch → AI.'),
+            'permission': _('This key may not use this model.'), 'model': _('This model does not exist (check the name).'),
+            'busy': _('Too many questions at once; wait a moment.'), 'server': _('The AI service has a problem; try later.'),
+            'offline': _('No connection to the AI service (internet, or Ollama not running).'),
+            'refusal': _('The AI declined to answer this request.')}.get(err, err)
+
+
+def ai_ask(notch, messages, system, on_piece, translate_to=None, text=''):
+    cfg = notch.cfg
+    if cfg['ai_provider'] == 'ollama':
+        import eduka_notch_ollama as ol
+        if translate_to:
+            import eduka_notch_claude as cl
+            lang = dict(cl.LANGUAGES).get(translate_to, translate_to)
+            return ol.ask([{'role': 'user', 'content': text}],
+                          system=f'Translate the text into {lang}. Reply with the translation only.',
+                          model=cfg['ollama_model'], url=cfg['ollama_url'] or ol.DEFAULT_URL, on_text=on_piece)
+        return ol.ask(messages, system=system, model=cfg['ollama_model'], url=cfg['ollama_url'] or ol.DEFAULT_URL, on_text=on_piece)
+    import eduka_notch_claude as cl
+    if translate_to:
+        return cl.translate(text, translate_to, model=cfg['ai_model'] or cl.DEFAULT_MODEL, api_key=nd.read_key(), on_text=on_piece)
+    return cl.ask(messages, system=system, model=cfg['ai_model'] or cl.DEFAULT_MODEL, api_key=nd.read_key(), on_text=on_piece)
+
+
+class AiPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.view = QTextBrowser(); self.view.setOpenExternalLinks(True); v.addWidget(self.view, 1)
+        self.edit = QLineEdit(); self.edit.setPlaceholderText(_('Ask something, in any language…'))
+        self.edit.returnPressed.connect(self.send)
+        self.send_btn = self.button(_('Send'), 'document-send', self.send, primary=True)
+        v.addLayout(self.row(self.edit, self.send_btn, self.button(_('New chat'), 'document-new', self.new), stretch_at=0))
+        self.status_line = self.sub(); v.addWidget(self.status_line)
+        self.history = [m for m in nd.load('chat', []) if isinstance(m, dict) and m.get('role') in ('user', 'assistant')][-20:]
+        self.streamer = Streamer(); self.streamer.piece.connect(self.add_piece); self.partial = ''
+
+    def focus(self):
+        self.edit.setFocus()
+
+    def refresh(self):
+        provider = _('Claude') + ' · ' + (self.cfg['ai_model'] or '') if self.cfg['ai_provider'] == 'claude' else \
+            _('Ollama') + ' · ' + (self.cfg['ollama_model'] or _('first model'))
+        self.status_line.setText(provider + '  ·  ' + _('Answers can be wrong: check what matters.'))
+        self.render()
+
+    def render(self):
+        accent = self.notch.palette_colors()[3].name()
+        parts = []
+        for m in self.history + ([{'role': 'assistant', 'content': self.partial}] if self.partial else []):
+            who = _('You') if m['role'] == 'user' else 'Eduka'
+            color = accent if m['role'] == 'user' else '#2fb171'
+            parts.append(f"<p><b style='color:{color}'>{h(who)}</b><br>{h(m['content']).replace(chr(10), '<br>')}</p>")
+        self.view.setHtml(''.join(parts) or f"<p>{h(_('Ask about a lesson, a word, a sum or a text to write.'))}</p>")
+        self.view.verticalScrollBar().setValue(self.view.verticalScrollBar().maximum())
+
+    def add_piece(self, piece):
+        self.partial += piece; self.render()
+
+    def system(self):
+        import eduka_notch_claude as cl
+        today = dt.datetime.now().strftime('%A %d %B %Y, %H:%M')
+        todos = [t['text'] for t in self.notch.todos if not t['done']][:5]
+        return cl.CHAT_SYSTEM + f'\nToday is {today}.' + (f" The person's open to-dos: {'; '.join(todos)}." if todos else '')
+
+    def send(self):
+        text = self.edit.text().strip()
+        if not text or not self.send_btn.isEnabled():
+            return
+        self.history.append({'role': 'user', 'content': text}); self.edit.clear(); self.partial = ''
+        self.send_btn.setEnabled(False); self.status_line.setText(_('Thinking…')); self.render()
+        messages = [{'role': m['role'], 'content': m['content']} for m in self.history[-16:]]
+        system = self.system()
+
+        def work():
+            return ai_ask(self.notch, messages, system, self.streamer.piece.emit)
+
+        def done(res):
+            self.send_btn.setEnabled(True)
+            answer, err = res if isinstance(res, tuple) else ('', str(res))
+            self.partial = ''
+            if err:
+                self.status_line.setText(ai_error_text(err))
+                if answer:
+                    self.history.append({'role': 'assistant', 'content': answer})
+            else:
+                self.history.append({'role': 'assistant', 'content': answer}); self.refresh()
+            nd.save('chat', self.history[-30:]); self.render()
+        run_in_thread(self, work, done)
+
+    def new(self):
+        self.history = []; nd.save('chat', []); self.render()
+
+
+class TranslatePage(Page):
+    def build(self):
+        import eduka_notch_claude as cl
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        self.src = QPlainTextEdit(); self.src.setPlaceholderText(_('Text to translate'))
+        right = QVBoxLayout()
+        self.target = QComboBox()
+        for code, name in cl.LANGUAGES:
+            self.target.addItem(_(name), code)
+        self.target.setCurrentIndex(max(0, self.target.findData(self.cfg['translate_to'])))
+        self.go = self.button(_('Translate'), 'preferences-desktop-locale', self.translate, primary=True)
+        right.addLayout(self.row(self.target, self.go, stretch_at=0))
+        self.out = QPlainTextEdit(); self.out.setReadOnly(True); right.addWidget(self.out, 1)
+        self.status_line = self.sub()
+        right.addLayout(self.row(self.status_line, self.button(_('Copy'), 'edit-copy',
+                                                               lambda: QApplication.clipboard().setText(self.out.toPlainText())), stretch_at=0))
+        row.addWidget(self.src, 1); row.addLayout(right, 1)
+        self.streamer = Streamer(); self.streamer.piece.connect(lambda piece: self.out.insertPlainText(piece))
+
+    def focus(self):
+        self.src.setFocus()
+
+    def translate(self):
+        text = self.src.toPlainText().strip()
+        if not text:
+            return
+        self.out.clear(); self.go.setEnabled(False); self.status_line.setText(_('Translating…'))
+        target = self.target.currentData()
+
+        def done(res):
+            self.go.setEnabled(True)
+            answer, err = res if isinstance(res, tuple) else ('', str(res))
+            self.status_line.setText(ai_error_text(err) if err else '')
+            if answer:
+                self.out.setPlainText(answer)
+        run_in_thread(self, lambda: ai_ask(self.notch, [], '', self.streamer.piece.emit, translate_to=target, text=text), done)
+
+
+# ---------------------------------------------------------------- Shelf & drop
+class ShelfList(QListWidget):
+    """Files of the shelf; they can be dragged into a program."""
+    def mimeData(self, items):
+        data = QMimeData(); data.setUrls([QUrl.fromLocalFile(i.data(Qt.UserRole)) for i in items])
+        return data
+
+    def mimeTypes(self):
+        return ['text/uri-list']
+
+
+IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif', '.tif', '.tiff')
+VIDEO_EXT = ('.mp4', '.mkv', '.webm', '.avi', '.mov', '.m4v', '.3gp')
+
+
+def unique_path(path):
+    path = Path(path)
+    if not path.exists():
+        return path
+    for i in range(2, 1000):
+        cand = path.with_name(f'{path.stem} ({i}){path.suffix}')
+        if not cand.exists():
+            return cand
+    return path
+
+
+def shrink_picture(path, longest=1600, quality=82):
+    reader = QImageReader(path); reader.setAutoTransform(True)
+    img = reader.read()
+    if img.isNull():
+        return None
+    if max(img.width(), img.height()) > longest:
+        img = img.scaled(longest, longest, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    out = unique_path(Path(path).with_name(Path(path).stem + '-small.jpg'))
+    return str(out) if img.convertToFormat(img.Format_RGB32).save(str(out), 'JPG', quality) else None
+
+
+def convert_picture(path, fmt):
+    reader = QImageReader(path); reader.setAutoTransform(True)
+    img = reader.read()
+    if img.isNull():
+        return None
+    out = unique_path(Path(path).with_suffix('.' + fmt.lower()))
+    if fmt == 'JPG':
+        img = img.convertToFormat(img.Format_RGB32)
+    return str(out) if img.save(str(out), fmt, 90) else None
+
+
+def shrink_video(path):
+    if not shutil.which('ffmpeg'):
+        return None
+    out = unique_path(Path(path).with_name(Path(path).stem + '-small.mp4'))
+    r = subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-i', path, '-vf', "scale='min(1280,iw)':-2",
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', str(out)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return str(out) if r.returncode == 0 and out.exists() else None
+
+
+def shrink_pdf(path):
+    if not shutil.which('gs'):
+        return None
+    out = unique_path(Path(path).with_name(Path(path).stem + '-small.pdf'))
+    r = subprocess.run(['gs', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.4', '-dPDFSETTINGS=/ebook', '-dNOPAUSE', '-dQUIET',
+                        '-dBATCH', f'-sOutputFile={out}', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return str(out) if r.returncode == 0 and out.exists() else None
+
+
+def ocr_text(path):
+    if not shutil.which('tesseract'):
+        return None
+    langs = quiet_run(['tesseract', '--list-langs'])
+    pick = '+'.join(x for x in ('eng', 'por', 'ind') if re.search(rf'^{x}$', langs, re.M)) or 'eng'
+    return quiet_run(['tesseract', path, '-', '-l', pick], 120).strip()
+
+
+def zip_files(paths):
+    import zipfile
+    first = Path(paths[0])
+    out = unique_path(first.parent/((first.stem if len(paths) == 1 else first.parent.name or 'files') + '.zip'))
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for p in paths:
+            p = Path(p)
+            if p.is_dir():
+                for f in p.rglob('*'):
+                    if f.is_file():
+                        z.write(f, p.name + '/' + str(f.relative_to(p)))
+            elif p.is_file():
+                z.write(p, p.name)
+    return str(out)
+
+
+def extract_archive(path):
+    p = Path(path)
+    out = unique_path(p.parent/re.sub(r'\.(tar\.gz|tar\.bz2|tar\.xz|tgz|zip|tar)$', '', p.name))
+    out.mkdir(parents=True)
+    shutil.unpack_archive(str(p), str(out))
+    return str(out)
+
+
+class ShelfPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.list = ShelfList(); self.list.setViewMode(QListWidget.IconMode)
+        self.list.setIconSize(QSize(self.s(40), self.s(40))); self.list.setGridSize(QSize(self.s(104), self.s(80)))
+        self.list.setResizeMode(QListWidget.Adjust); self.list.setMovement(QListWidget.Static); self.list.setWordWrap(True)
+        self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.list.setDragEnabled(True); self.list.setDragDropMode(QAbstractItemView.DragOnly)
+        self.list.itemActivated.connect(lambda it: open_path(it.data(Qt.UserRole)))
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu); self.list.customContextMenuRequested.connect(self.menu)
+        v.addWidget(self.list, 1)
+        self.status_line = self.sub()
+        v.addLayout(self.row(self.status_line, self.button(_('Actions'), 'system-run', lambda: self.menu(None)),
+                             self.button(_('Empty the shelf'), 'edit-clear', self.clear), stretch_at=0))
+
+    def paths(self):
+        return [p for p in nd.load('shelf', []) if isinstance(p, str) and os.path.exists(p)]
+
+    def refresh(self):
+        provider = QFileIconProvider(); self.list.clear()
+        paths = self.paths()
+        for path in paths:
+            it = QListWidgetItem(provider.icon(QFileInfo(path)), os.path.basename(path.rstrip('/')) or path)
+            it.setData(Qt.UserRole, path); it.setToolTip(path); self.list.addItem(it)
+        self.status_line.setText(_('Drop files on Eduka-Notch to keep them here; drag them into a program, or double-click to open.')
+                                 if not paths else _('{n} files · the files stay where they are.').replace('{n}', str(len(paths))))
+
+    def selected(self):
+        return [it.data(Qt.UserRole) for it in self.list.selectedItems()] or \
+               ([self.list.currentItem().data(Qt.UserRole)] if self.list.currentItem() else [])
+
+    def menu(self, pos):
+        paths = self.selected()
+        if not paths:
+            self.status_line.setText(_('Choose one or more files first.')); return
+        m = QMenu(self)
+        m.addAction(icon('document-open'), _('Open'), lambda: [open_path(p) for p in paths])
+        m.addAction(icon('folder-open'), _('Show in its folder'), lambda: open_path(os.path.dirname(paths[0]) or '/'))
+        m.addAction(icon('edit-copy'), _('Copy the place'), lambda: QApplication.clipboard().setText('\n'.join(paths)))
+        m.addSeparator()
+        m.addAction(icon('package-x-generic', 'archive-insert'), _('Zip'), lambda: self.work(_('Zip'), lambda: [zip_files(paths)]))
+        archives = [p for p in paths if re.search(r'\.(zip|tar|tgz|tar\.gz|tar\.bz2|tar\.xz)$', p.lower())]
+        if archives:
+            m.addAction(icon('archive-extract'), _('Extract'), lambda: self.work(_('Extract'), lambda: [extract_archive(p) for p in archives]))
+        pics = [p for p in paths if p.lower().endswith(IMAGE_EXT)]
+        if pics:
+            m.addAction(icon('image-x-generic'), _('Make the photos smaller'), lambda: self.work(_('Smaller photos'), lambda: [shrink_picture(p) for p in pics]))
+            m.addAction(icon('image-x-generic'), _('Convert to PNG'), lambda: self.work('PNG', lambda: [convert_picture(p, 'PNG') for p in pics]))
+            m.addAction(icon('image-x-generic'), _('Convert to JPG'), lambda: self.work('JPG', lambda: [convert_picture(p, 'JPG') for p in pics]))
+            if shutil.which('tesseract'):
+                m.addAction(icon('edit-select-text', 'edit-copy'), _('Copy the text in the picture'), lambda: self.ocr(pics[0]))
+        vids = [p for p in paths if p.lower().endswith(VIDEO_EXT)]
+        if vids:
+            a = m.addAction(icon('video-x-generic'), _('Make the videos smaller'), lambda: self.work(_('Smaller videos'), lambda: [shrink_video(p) for p in vids]))
+            a.setEnabled(bool(shutil.which('ffmpeg')))
+        pdfs = [p for p in paths if p.lower().endswith('.pdf')]
+        if pdfs:
+            a = m.addAction(icon('application-pdf'), _('Make the PDFs smaller'), lambda: self.work(_('Smaller PDFs'), lambda: [shrink_pdf(p) for p in pdfs]))
+            a.setEnabled(bool(shutil.which('gs')))
+        m.addSeparator()
+        m.addAction(icon('user-trash'), _('Move to the trash'), lambda: self.trash(paths))
+        m.addAction(icon('list-remove'), _('Take off the shelf'), lambda: self.take_off(paths))
+        m.exec_(self.list.mapToGlobal(pos) if pos is not None else self.mapToGlobal(self.rect().center()))
+
+    def work(self, what, fn):
+        self.status_line.setText(what + ' …')
+
+        def done(res):
+            made = [x for x in (res if isinstance(res, list) else []) if x]
+            if made:
+                self.notch.add_to_shelf(made)
+                self.status_line.setText(what + ': ' + _('done') + f' ({len(made)})')
+            else:
+                self.status_line.setText(what + ': ' + _('not possible for these files'))
+        run_in_thread(self, fn, done)
+
+    def ocr(self, path):
+        self.status_line.setText(_('Reading the text…'))
+
+        def done(text):
+            if isinstance(text, str) and text:
+                QApplication.clipboard().setText(text); self.status_line.setText(_('The text is copied.'))
+            else:
+                self.status_line.setText(_('No text found.'))
+        run_in_thread(self, lambda: ocr_text(path), done)
+
+    def trash(self, paths):
+        for p in paths:
+            run_detached(['gio', 'trash', p])
+        QTimer.singleShot(600, lambda: self.take_off(paths))
+
+    def take_off(self, paths):
+        nd.save('shelf', [p for p in nd.load('shelf', []) if p not in paths]); self.refresh()
+
+    def clear(self):
+        nd.save('shelf', []); self.refresh()
+
+
+# ---------------------------------------------------------------- Files from a phone
+class PhonePage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        qr, ql = self.card()
+        self.qr = QLabel(); self.qr.setAlignment(Qt.AlignCenter); self.qr.setMinimumSize(self.s(180), self.s(180)); ql.addWidget(self.qr, 1)
+        self.url = QLabel(); self.url.setObjectName('notchAccent'); self.url.setAlignment(Qt.AlignCenter)
+        self.url.setTextInteractionFlags(Qt.TextSelectableByMouse); ql.addWidget(self.url)
+        row.addWidget(qr, 4)
+        side, sl = self.card(_('Files from a phone'))
+        sl.addWidget(self.sub(_('The phone must be on the same Wi-Fi. Scan the code (or type the address), choose files or '
+                                'text and send. They arrive on the shelf.')))
+        self.toggle_btn = self.button(_('Receive'), 'network-receive', self.toggle, primary=True); sl.addWidget(self.toggle_btn)
+        self.got = QListWidget(); sl.addWidget(self.got, 1)
+        self.status_line = self.sub(); sl.addWidget(self.status_line)
+        row.addWidget(side, 5)
+
+    def server(self):
+        return self.notch.extras.get('phone')
+
+    def refresh(self):
+        srv = self.server()
+        on = srv is not None and srv.running()
+        self.toggle_btn.setText(_('Stop receiving') if on else _('Receive'))
+        if on:
+            self.url.setText(srv.url); self.qr.setPixmap(srv.qr_pixmap(self.s(176)))
+            self.status_line.setText(_('Waiting for files… (stops by itself after 15 minutes)'))
+        else:
+            self.url.setText(''); self.qr.setPixmap(icon('phone').pixmap(QSize(self.s(96), self.s(96))))
+            self.status_line.setText(_('Off. Nothing on this computer can be reached from the network.'))
+
+    def toggle(self):
+        import eduka_notch_extras as ex
+        srv = self.server()
+        if srv is not None and srv.running():
+            srv.stop(); self.notch.extras.pop('phone', None)
+        else:
+            folder = self.cfg['phone_folder'] or str(Path.home()/'Downloads'/'Eduka-Notch')
+            srv = ex.PhoneServer(self.notch, folder, self.received)
+            if srv.start():
+                self.notch.extras['phone'] = srv
+            else:
+                self.status_line.setText(_('No network address found (is the Wi-Fi on?).')); return
+        self.refresh()
+
+    def received(self, paths, text):
+        for p in paths:
+            self.got.insertItem(0, QListWidgetItem(icon('document-save'), os.path.basename(p)))
+        if paths:
+            self.notch.add_to_shelf(paths)
+        if text:
+            QApplication.clipboard().setText(text); self.got.insertItem(0, QListWidgetItem(icon('edit-paste'), _('Text copied: ') + text[:60]))
+        self.notch.take_notification(_('From the phone'), ', '.join(os.path.basename(p) for p in paths) or text[:80], 'phone', force=True)
+
+
+# ---------------------------------------------------------------- Text from the screen
+class GrabPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.grab_btn = self.button(_('Draw a box over text on the screen'), 'edit-select-text', self.grab, primary=True)
+        v.addWidget(self.grab_btn)
+        self.list = QListWidget(); self.list.itemDoubleClicked.connect(lambda it: (QApplication.clipboard().setText(it.data(Qt.UserRole)),
+                                                                                    self.status_line.setText(_('Copied again.'))))
+        v.addWidget(self.list, 1)
+        self.status_line = self.sub(); v.addWidget(self.status_line)
+
+    def refresh(self):
+        ok = bool(shutil.which('tesseract'))
+        self.grab_btn.setEnabled(ok)
+        self.status_line.setText(_('The text is read on this computer and copied; double-click a line to copy it again.') if ok else
+                                 _('Needs the tesseract-ocr package (and tesseract-ocr-por, -ind for Portuguese and Indonesian).'))
+        self.list.clear()
+        for t in nd.load('grabbed', [])[:20]:
+            if isinstance(t, str):
+                it = QListWidgetItem(' '.join(t.split())[:120]); it.setData(Qt.UserRole, t); self.list.addItem(it)
+
+    def grab(self):
+        import eduka_notch_extras as ex
+        self.notch.close_notch()
+        QTimer.singleShot(350, lambda: ex.grab_screen_text(self.notch, self.done))
+
+    def done(self, text):
+        if text:
+            QApplication.clipboard().setText(text)
+            items = [text] + [t for t in nd.load('grabbed', []) if isinstance(t, str) and t != text]
+            nd.save('grabbed', items[:20])
+            self.notch.take_notification(_('Text copied'), ' '.join(text.split())[:100], 'edit-copy', force=True)
+        else:
+            self.notch.take_notification(_('No text found'), '', 'dialog-information', force=True)
+
+
+# ---------------------------------------------------------------- Bookmarks
+class BookmarksPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.filter = QComboBox(); self.filter.currentIndexChanged.connect(lambda *_a: self.fill())
+        v.addLayout(self.row(self.filter, self.button(_('Save the copied link'), 'edit-paste', self.paste), None, stretch_at=0))
+        self.list = QListWidget(); self.list.itemDoubleClicked.connect(lambda it: open_path(it.data(Qt.UserRole)['url']))
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu); self.list.customContextMenuRequested.connect(self.menu)
+        v.addWidget(self.list, 1)
+        self.url = QLineEdit(); self.url.setPlaceholderText('https://…')
+        self.title = QLineEdit(); self.title.setPlaceholderText(_('Name'))
+        self.cat = QLineEdit(); self.cat.setPlaceholderText(_('Group, e.g. School')); self.cat.setFixedWidth(self.s(130))
+        v.addLayout(self.row(self.url, self.title, self.cat, self.button('+', None, self.add), stretch_at=0))
+        self.status_line = self.sub(); v.addWidget(self.status_line)
+
+    def items(self):
+        return [b for b in nd.load('bookmarks', []) if isinstance(b, dict) and str(b.get('url', '')).startswith(('http://', 'https://'))]
+
+    def refresh(self):
+        cats = sorted({b.get('cat') or _('Links') for b in self.items()})
+        cur = self.filter.currentData()
+        self.filter.blockSignals(True); self.filter.clear(); self.filter.addItem(_('All groups'), '')
+        for c in cats:
+            self.filter.addItem(c, c)
+        self.filter.setCurrentIndex(max(0, self.filter.findData(cur))); self.filter.blockSignals(False)
+        self.fill()
+
+    def fill(self):
+        want = self.filter.currentData() or ''
+        self.list.clear()
+        for b in self.items():
+            if want and (b.get('cat') or _('Links')) != want:
+                continue
+            it = QListWidgetItem(icon('internet-web-browser'), f"{b.get('title') or b['url']}   ·   {b.get('cat') or _('Links')}")
+            it.setToolTip(b['url']); it.setData(Qt.UserRole, b); self.list.addItem(it)
+        self.status_line.setText(_('Double-click to open in the web browser.'))
+
+    def add(self, url=None, title=''):
+        url = (url or self.url.text()).strip()
+        if not url.startswith(('http://', 'https://')):
+            self.status_line.setText(_('A link starts with http:// or https://')); return
+        title = title or self.title.text().strip() or url.split('/')[2]
+        items = [b for b in self.items() if b['url'] != url]
+        items.insert(0, {'url': url, 'title': title[:80], 'cat': self.cat.text().strip()[:30]})
+        nd.save('bookmarks', items[:300]); self.url.clear(); self.title.clear(); self.refresh()
+
+    def paste(self):
+        text = QApplication.clipboard().text().strip()
+        if text.startswith(('http://', 'https://')) and ' ' not in text:
+            self.add(text)
+        else:
+            self.status_line.setText(_('The clipboard holds no link.'))
+
+    def menu(self, pos):
+        it = self.list.itemAt(pos)
+        if it is None:
+            return
+        b = it.data(Qt.UserRole)
+        m = QMenu(self)
+        m.addAction(icon('internet-web-browser'), _('Open'), lambda: open_path(b['url']))
+        m.addAction(icon('edit-copy'), _('Copy the link'), lambda: QApplication.clipboard().setText(b['url']))
+        m.addAction(icon('edit-delete'), _('Remove'), lambda: (nd.save('bookmarks', [x for x in self.items() if x['url'] != b['url']]), self.refresh()))
+        m.exec_(self.list.mapToGlobal(pos))
+
+
+# ---------------------------------------------------------------- Control
+class ControlPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        sound, sl = self.card(_('Sound'))
+        self.volume = QSlider(Qt.Horizontal); self.volume.setRange(0, 100); self.volume.sliderReleased.connect(self.set_volume)
+        self.mute = QToolButton(); self.mute.setObjectName('notchIcon'); self.mute.setCheckable(True)
+        self.mute.setIcon(icon('audio-volume-muted')); self.mute.clicked.connect(self.set_mute)
+        sl.addLayout(self.row(self.mute, self.volume, stretch_at=1))
+        self.output = QComboBox(); self.output.activated.connect(self.choose_output); sl.addWidget(self.output)
+        self.mic = QComboBox(); self.mic.activated.connect(self.choose_mic); sl.addWidget(self.mic)
+        sl.addWidget(self.button(_('Sound settings…'), 'audio-volume-high',
+                                 lambda: (self.notch.close_notch(), self.notch.settings_requested.emit('sound'))))
+        sl.addStretch(1)
+        row.addWidget(sound, 5)
+        screen, cl = self.card(_('Screen'))
+        self.bright = QSlider(Qt.Horizontal); self.bright.setRange(10, 100); self.bright.sliderReleased.connect(self.set_bright)
+        cl.addLayout(self.row(QLabel('☀'), self.bright, stretch_at=1))
+        self.night = QPushButton(icon('redshift-status-on', 'weather-clear-night'), ' ' + _('Night light')); self.night.setCheckable(True)
+        self.night.clicked.connect(lambda on: set_night_light(on))
+        cl.addWidget(self.night)
+        cl.addWidget(self.button(_('Screens and projector…'), 'video-display', self.screens))
+        if shutil.which('tesseract'):
+            import eduka_notch_extras as ex
+            cl.addWidget(self.button(_('Copy text from the screen'), 'edit-select-text',
+                                     lambda: (self.notch.close_notch(), QTimer.singleShot(350, lambda: ex.grab_screen_text(
+                                         self.notch, lambda t: (QApplication.clipboard().setText(t) if t else None))))))
+        cl.addStretch(1)
+        row.addWidget(screen, 4)
+
+    def refresh(self):
+        st = self.notch.status or {}
+        self.volume.setValue(int(st.get('volume') or 0)); self.mute.setChecked(bool(st.get('muted')))
+        self.night.setChecked(NIGHT['on'])
+        read = self.notch.helpers.get('read_brightness')
+        value, method = read() if read else (None, None)
+        self.bright.setEnabled(value is not None); self.bright.setValue(int(value or 100)); self._bright_method = method
+
+        def fill(devs):
+            self.output.clear()
+            for d in (devs or {}).get('sinks', []):
+                self.output.addItem(icon('audio-speakers', 'audio-card'), d['description'], d['name'])
+            self.output.setCurrentIndex(max(0, self.output.findData((devs or {}).get('default', ''))))
+        outs = self.notch.helpers.get('output_devices')
+        if outs:
+            run_in_thread(self, outs, fill)
+        self.mic.clear()
+        default = quiet_run(['pactl', 'get-default-source'], 2).strip()
+        for line in quiet_run(['pactl', 'list', 'short', 'sources'], 3).splitlines():
+            parts = line.split('\t')
+            if len(parts) > 1 and not parts[1].endswith('.monitor'):
+                self.mic.addItem(icon('audio-input-microphone'), parts[1].split('.')[-1].replace('_', ' '), parts[1])
+        self.mic.setCurrentIndex(max(0, self.mic.findData(default)))
+        self.mic.setVisible(self.mic.count() > 0)
+
+    def set_volume(self):
+        run_detached(['pactl', 'set-sink-volume', '@DEFAULT_SINK@', f'{self.volume.value()}%'])
+        if self.notch.panel is not None:
+            QTimer.singleShot(400, getattr(self.notch.panel, 'update_status_icons', lambda: None))
+
+    def set_mute(self, on):
+        run_detached(['pactl', 'set-sink-mute', '@DEFAULT_SINK@', '1' if on else '0'])
+
+    def choose_output(self, _i):
+        fn = self.notch.helpers.get('choose_output')
+        if fn and self.output.currentData():
+            fn(self.output.currentData())
+
+    def choose_mic(self, _i):
+        if self.mic.currentData():
+            run_detached(['pactl', 'set-default-source', self.mic.currentData()])
+
+    def set_bright(self):
+        fn = self.notch.helpers.get('set_brightness')
+        if fn:
+            fn(self.bright.value(), getattr(self, '_bright_method', None))
+
+    def screens(self):
+        self.notch.close_notch()
+        if self.notch.panel is not None and hasattr(self.notch.panel, 'show_screen_chooser'):
+            QTimer.singleShot(200, self.notch.panel.show_screen_chooser)
+
+
+# ---------------------------------------------------------------- Wi-Fi & Bluetooth
+def wifi_list():
+    out = quiet_run(['nmcli', '-t', '-f', 'IN-USE,SSID,SIGNAL,SECURITY', 'device', 'wifi', 'list', '--rescan', 'auto'], 15)
+    seen, nets = set(), []
+    for line in out.splitlines():
+        parts = re.split(r'(?<!\\):', line)
+        if len(parts) < 4 or not parts[1] or parts[1] in seen:
+            continue
+        seen.add(parts[1])
+        nets.append({'active': parts[0] == '*', 'ssid': parts[1].replace('\\:', ':'), 'signal': int(parts[2] or 0),
+                     'secure': bool(parts[3].strip() and parts[3].strip() != '--')})
+    saved = {l.split(':')[0] for l in quiet_run(['nmcli', '-t', '-f', 'NAME,TYPE', 'connection', 'show'], 5).splitlines()
+             if l.endswith(':802-11-wireless')}
+    for n in nets:
+        n['saved'] = n['ssid'] in saved
+    return sorted(nets, key=lambda n: (not n['active'], -n['signal']))
+
+
+def bt_list():
+    out = quiet_run(['bluetoothctl', 'devices', 'Paired'], 5) or quiet_run(['bluetoothctl', 'paired-devices'], 5)
+    devs = []
+    for line in out.splitlines():
+        m = re.match(r'Device ([0-9A-F:]{17}) (.+)', line.strip())
+        if m:
+            info = quiet_run(['bluetoothctl', 'info', m.group(1)], 4)
+            bat = re.search(r'Battery Percentage: \S+ \((\d+)\)', info)
+            devs.append({'mac': m.group(1), 'name': m.group(2), 'connected': 'Connected: yes' in info,
+                         'battery': int(bat.group(1)) if bat else None})
+    return devs
+
+
+class NetworkPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        wifi, wl = self.card(_('Wi-Fi'))
+        self.wifi_on = QPushButton(_('Wi-Fi on')); self.wifi_on.setCheckable(True)
+        self.wifi_on.clicked.connect(lambda on: (run_detached(['nmcli', 'radio', 'wifi', 'on' if on else 'off']), QTimer.singleShot(1500, self.refresh)))
+        wl.addLayout(self.row(self.wifi_on, None, self.button('', 'view-refresh', self.refresh)))
+        self.nets = QListWidget(); self.nets.itemDoubleClicked.connect(self.connect_wifi); wl.addWidget(self.nets, 1)
+        self.password = QLineEdit(); self.password.setEchoMode(QLineEdit.Password); self.password.setPlaceholderText(_('Password of the network'))
+        self.password.returnPressed.connect(lambda: self.connect_wifi(self.nets.currentItem())); self.password.hide()
+        wl.addWidget(self.password)
+        row.addWidget(wifi, 5)
+        bt, bl = self.card(_('Bluetooth'))
+        self.bt_on = QPushButton(_('Bluetooth on')); self.bt_on.setCheckable(True)
+        self.bt_on.clicked.connect(lambda on: (run_detached(['bluetoothctl', 'power', 'on' if on else 'off']), QTimer.singleShot(1500, self.refresh)))
+        bl.addWidget(self.bt_on)
+        self.devs = QListWidget(); self.devs.itemDoubleClicked.connect(self.toggle_bt); bl.addWidget(self.devs, 1)
+        bl.addWidget(self.button(_('Pair a new device…'), 'list-add',
+                                 lambda: (self.notch.close_notch(), self.notch.settings_requested.emit('bluetooth'))))
+        row.addWidget(bt, 4)
+        self.status_line = self.sub(); bl.addWidget(self.status_line)
+
+    def refresh(self):
+        st = self.notch.status or {}
+        self.wifi_on.setChecked(bool(st.get('wifi_on'))); self.bt_on.setChecked(bool(st.get('bt_on')))
+        self.bt_on.setEnabled(bool(st.get('bt_hw'))); self.status_line.setText(_('Searching…'))
+
+        def fill(res):
+            if not isinstance(res, tuple):
+                return
+            nets, devs = res
+            self.nets.clear()
+            for n in nets:
+                bars = '▂▄▆█'[:max(1, min(4, n['signal'] // 25 + 1))]
+                it = QListWidgetItem(icon('network-wireless'), f"{'✓ ' if n['active'] else ''}{n['ssid']}   {bars}{'  🔒' if n['secure'] else ''}")
+                it.setData(Qt.UserRole, n); self.nets.addItem(it)
+            self.devs.clear()
+            for d in devs:
+                text = d['name'] + ('  · ' + _('connected') if d['connected'] else '') + (f"  🔋{d['battery']}%" if d['battery'] is not None else '')
+                it = QListWidgetItem(icon('bluetooth'), text); it.setData(Qt.UserRole, d); self.devs.addItem(it)
+            self.status_line.setText(_('Double-click to connect or disconnect.'))
+        run_in_thread(self, lambda: (wifi_list(), bt_list()), fill)
+
+    def connect_wifi(self, it):
+        n = it.data(Qt.UserRole) if it is not None else None
+        if not isinstance(n, dict) or n['active']:
+            return
+        if n['secure'] and not n['saved'] and not self.password.text():
+            self.password.show(); self.password.setFocus(); self.status_line.setText(_('Type the password, then Enter.')); return
+        cmd = ['nmcli', 'connection', 'up', 'id', n['ssid']] if n['saved'] else \
+            ['nmcli', 'device', 'wifi', 'connect', n['ssid']] + (['password', self.password.text()] if n['secure'] else [])
+        self.status_line.setText(_('Connecting…')); self.password.clear(); self.password.hide()
+
+        def done(res):
+            ok = isinstance(res, subprocess.CompletedProcess) and res.returncode == 0
+            self.status_line.setText(_('Connected.') if ok else _('Could not connect.'))
+            self.refresh()
+        run_in_thread(self, lambda: subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40), done)
+
+    def toggle_bt(self, it):
+        d = it.data(Qt.UserRole)
+        if isinstance(d, dict):
+            self.status_line.setText(_('Connecting…'))
+            run_in_thread(self, lambda: subprocess.run(['bluetoothctl', 'disconnect' if d['connected'] else 'connect', d['mac']],
+                                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25),
+                          lambda _r: self.refresh())
+
+
+# ---------------------------------------------------------------- Notifications
+class NotificationsPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
+        self.dnd = QPushButton(icon('notifications-disabled'), ' ' + _('Do Not Disturb')); self.dnd.setCheckable(True)
+        self.dnd.clicked.connect(self.set_dnd)
+        v.addLayout(self.row(self.dnd, None, self.button(_('Clear all'), 'edit-clear-all', self.clear)))
+        self.list = QListWidget(); self.list.setWordWrap(True); v.addWidget(self.list, 1)
+
+    def center(self):
+        return self.notch.helpers.get('notifications')
+
+    def refresh(self):
+        self.dnd.setChecked(bool(self.notch.helpers.get('dnd', lambda: False)()))
+        self.list.clear()
+        center = self.center()
+        items = list(getattr(center, 'items', []) or [])
+        for n in items[:60]:
+            when = time.strftime('%H:%M', time.localtime(float(n.get('time', 0) or 0)))
+            ic = n.get('icon') or 'dialog-information'
+            it = QListWidgetItem(QIcon(ic) if str(ic).startswith('/') else icon(ic, 'dialog-information'),
+                                 f"{n.get('app', '')} · {when}\n{n.get('summary', '')}" + (f"\n{n.get('body', '')[:160]}" if n.get('body') else ''))
+            self.list.addItem(it)
+        if not items:
+            self.list.addItem(QListWidgetItem(_('No notifications.')))
+
+    def set_dnd(self, on):
+        setter = self.notch.helpers.get('set_dnd')
+        if setter:
+            setter(on)
+
+    def clear(self):
+        center = self.center()
+        if center is not None and hasattr(center, 'clear'):
+            center.clear()
+        self.refresh()
+
+
+# ---------------------------------------------------------------- System
+class SystemPage(Page):
+    def build(self):
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        stats, sl = self.card()
+        self.rows = {}
+        for key, title in (('cpu', _('Processor')), ('temp', _('Temperature')), ('mem', _('Memory')), ('disk', _('Disk')),
+                           ('battery', _('Battery'))):
+            name = QLabel(title); name.setMinimumWidth(self.s(92))
+            bar = QProgressBar(); bar.setRange(0, 100); bar.setTextVisible(False)
+            value = self.sub(); value.setMinimumWidth(self.s(120)); value.setWordWrap(False)
+            sl.addLayout(self.row(name, bar, value, stretch_at=1)); self.rows[key] = (name, bar, value)
+        self.extra = self.sub(); sl.addWidget(self.extra); sl.addStretch(1)
+        row.addWidget(stats, 3)
+        tools, tl = self.card()
+        import eduka_notch_extras as ex
+        for text, ic, action in ((_('Screenshot'), 'applets-screenshooter', lambda: run_detached(['eduka-shortcut', 'screenshot-region'])),
+                                 (_('Screens and projector'), 'video-display', lambda: self.notch.panel and self.notch.panel.show_screen_chooser()),
+                                 (_('Task manager'), 'utilities-system-monitor', lambda: run_detached(['eduka-shortcut', 'task-manager'])),
+                                 (_('Pick a color on the screen'), 'color-picker', lambda: ex.pick_color(self.notch))):
+            b = QPushButton(icon(ic), ' ' + text); b.setCursor(Qt.PointingHandCursor); b.setStyleSheet('text-align:left;')
+            b.clicked.connect(lambda _c=False, a=action: (self.notch.close_notch(), QTimer.singleShot(300, a)))
+            tl.addWidget(b)
+        tl.addStretch(1)
+        row.addWidget(tools, 2)
+
+    def refresh(self):
+        self.tick()
+
+    def set_row(self, key, pct, text, visible=True):
+        name, bar, value = self.rows[key]
+        for w in (name, bar, value):
+            w.setVisible(visible)
+        bar.setValue(int(max(0, min(100, pct)))); value.setText(text)
+
+    def tick(self):
+        cpu = self.notch.cpu_percent(); self.set_row('cpu', cpu, f'{cpu:.0f} %')
+        t = nd.cpu_temperature(); self.set_row('temp', (t or 0), f'{t:.0f} °C' if t else '—', t is not None)
+        mem = nd.memory_use()
+        if mem:
+            self.set_row('mem', mem[0] * 100, _('{u} of {t} GB').replace('{u}', f'{mem[1]:.1f}').replace('{t}', f'{mem[2]:.1f}'))
+        disk = nd.disk_use(str(Path.home()))
+        if disk:
+            self.set_row('disk', disk[0] * 100, _('{n} GB free').replace('{n}', f'{disk[1]:.0f}'))
+        b = (self.notch.status or {}).get('battery')
+        self.set_row('battery', b['capacity'] if b else 0, f"{b['capacity']} %" if b else '', b is not None)
+        up = nd.uptime_seconds()
+        day = nd.screen_time().get(dt.date.today().isoformat(), {})
+        self.extra.setText(_('On for {t}').replace('{t}', nd.duration_text(up, _))
+                           + (('  ·  ' + _('Screen time today: {t}').replace('{t}', nd.duration_text(day.get('total', 0), _))) if day else ''))
+
+
+# ---------------------------------------------------------------- Weather
+WEATHER_ICONS = {'clear': 'weather-clear', 'partly': 'weather-few-clouds', 'cloudy': 'weather-overcast', 'fog': 'weather-fog',
+                 'drizzle': 'weather-showers-scattered', 'rain': 'weather-showers', 'snow': 'weather-snow',
+                 'storm': 'weather-storm', 'showers': 'weather-showers'}
+
+
+def fetch_forecast(lat, lon, days):
+    import json
+    import urllib.request
+    url = ('https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&daily=weather_code,temperature_2m_max,'
+           'temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=%d' % (lat, lon, days))
+    req = urllib.request.Request(url, headers={'User-Agent': nd.USER_AGENT})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        d = json.loads(r.read(1_000_000).decode('utf-8'))
+    daily = d.get('daily') or {}
+    out = []
+    for i, day in enumerate(daily.get('time') or []):
+        out.append({'day': day, 'code': int((daily.get('weather_code') or [0])[i] or 0),
+                    'max': (daily.get('temperature_2m_max') or [None])[i], 'min': (daily.get('temperature_2m_min') or [None])[i],
+                    'rain': (daily.get('precipitation_probability_max') or [None])[i]})
+    nd.write_json(nd.CACHE_DIR/'forecast.json', {'time': time.time(), 'days': out})
+    return out
+
+
+class WeatherPage(Page):
+    def build(self):
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(8))
+        now, nl = self.card()
+        self.now_icon = QLabel(); self.now_temp = QLabel(); self.now_temp.setObjectName('notchBig')
+        self.now_text = QLabel(); self.now_text.setObjectName('notchTitle'); self.now_text.setWordWrap(True)
+        words = QVBoxLayout(); words.addWidget(self.now_text); self.now_sub = self.sub(); words.addWidget(self.now_sub)
+        nl.addLayout(self.row(self.now_icon, self.now_temp, words, None))
+        v.addWidget(now)
+        self.days = QHBoxLayout(); self.days.setSpacing(self.s(6)); v.addLayout(self.days, 1)
+        self.status_line = self.sub(); v.addWidget(self.status_line)
+
+    def refresh(self):
+        w = self.notch.helpers.get('weather', lambda: None)()
+        try:
+            from eduka_common import WEATHER_KINDS, WEATHER_TEXT, read_panel_config
+            on = read_panel_config().get('weather', True) is not False
+        except Exception:
+            WEATHER_KINDS, WEATHER_TEXT, on = {}, {}, True
+        if not w:
+            self.now_text.setText(_('No weather yet')); self.now_temp.setText('')
+            self.now_sub.setText(_('The weather of Eduka-Panel (Open-Meteo) is used: Eduka-Settings → Clock & Weather.'))
+            return
+        self.now_icon.setPixmap(icon(WEATHER_ICONS.get(w.get('kind'), 'weather-overcast')).pixmap(QSize(self.s(56), self.s(56))))
+        self.now_temp.setText(f"{round(w['temp'])}°")
+        self.now_text.setText(_(WEATHER_TEXT.get(w.get('kind'), 'Cloudy')) + ' · ' + str(w.get('city', '')))
+        rng = f"{round(w['tmin'])}° – {round(w['tmax'])}°" if w.get('tmin') is not None and w.get('tmax') is not None else ''
+        self.now_sub.setText(rng + (f"  ·  {_('wind')} {round(w.get('wind', 0))} km/h" if w.get('wind') else ''))
+        cache = nd.read_json(nd.CACHE_DIR/'forecast.json', {})
+        if cache.get('days') and time.time() - float(cache.get('time', 0)) < 3600:
+            self.show_days(cache['days'], WEATHER_KINDS)
+        elif on and w.get('lat') is not None:
+            self.status_line.setText(_('Fetching the forecast…'))
+            run_in_thread(self, lambda: fetch_forecast(w['lat'], w['lon'], self.cfg['weather_days']),
+                          lambda res: self.show_days(res if isinstance(res, list) else cache.get('days', []), WEATHER_KINDS))
+
+    def show_days(self, days, kinds):
+        while self.days.count():
+            item = self.days.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        for d in days[:self.cfg['weather_days']]:
+            c, cl = self.card()
+            when = QDate.fromString(d['day'], 'yyyy-MM-dd')
+            name = QLabel(QLocale().toString(when, 'ddd d')); name.setAlignment(Qt.AlignCenter); name.setObjectName('notchTitle')
+            pic = QLabel(); pic.setAlignment(Qt.AlignCenter)
+            pic.setPixmap(icon(WEATHER_ICONS.get(kinds.get(d['code'], 'cloudy'), 'weather-overcast')).pixmap(QSize(self.s(32), self.s(32))))
+            t = QLabel(f"{round(d['max'])}° / {round(d['min'])}°" if d['max'] is not None else '—'); t.setAlignment(Qt.AlignCenter)
+            r = self.sub(f"☔ {d['rain']}%" if d.get('rain') is not None else ''); r.setAlignment(Qt.AlignCenter)
+            for w in (name, pic, t, r):
+                cl.addWidget(w)
+            self.days.addWidget(c)
+        self.status_line.setText(_('Weather: Open-Meteo (open source)') if days else _('No forecast (no internet).'))
+
+
+PAGES = {'dashboard': DashboardPage, 'music': MusicPage, 'radio': RadioPage, 'calendar': CalendarPage, 'todo': TodoPage,
+         'notes': NotesPage, 'world': WorldPage, 'teleprompter': TeleprompterPage, 'currency': CurrencyPage,
+         'progress': ProgressPage, 'timer': TimerPage, 'health': HealthPage, 'screentime': ScreenTimePage, 'away': AwayPage,
+         'ai': AiPage, 'translate': TranslatePage, 'shelf': ShelfPage, 'phone': PhonePage, 'grab': GrabPage,
+         'bookmarks': BookmarksPage, 'control': ControlPage, 'network': NetworkPage, 'notifications': NotificationsPage,
+         'system': SystemPage, 'weather': WeatherPage}
+
+
+def create(key, notch):
+    page = PAGES[key](notch)
+    page.setObjectName('notchPage-' + key)
+    return page

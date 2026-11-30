@@ -371,17 +371,18 @@ def add_app_admin_actions(menu, app, owner):
     if in_edu:
         try:
             import eduka_levels
-            current=eduka_levels.levels_for(app); own=eduka_levels.has_own_levels(app)
+            # 1.1.29: one level per program, so each class finds its own.
+            current=eduka_levels.level_for(app); own=eduka_levels.has_own_levels(app)
             sub=RoundedMenu(menu); sub.setTitle(_('Class level')); sub.setIcon(get_icon('applications-education'))
-            def toggle(key, a=app):
-                levels=set(eduka_levels.levels_for(a))
-                levels.symmetric_difference_update({key})
-                eduka_levels.set_levels(a, [k for k in eduka_levels.LEVEL_KEYS if k in levels] or ['all'])
+            from PyQt5.QtWidgets import QActionGroup
+            group=QActionGroup(sub); group.setExclusive(True)
+            def choose(key, a=app):
+                eduka_levels.set_level(a, key)
                 QTimer.singleShot(0, owner.window().refresh_apps)
             for key in eduka_levels.LEVEL_KEYS:
                 act=sub.addAction(_(eduka_levels.full_name(key)))
-                act.setCheckable(True); act.setChecked(key in current)
-                act.triggered.connect(lambda _c=False, k=key: toggle(k))
+                act.setCheckable(True); act.setChecked(key == current); act.setActionGroup(group)
+                act.triggered.connect(lambda _c=False, k=key: choose(k))
             sub.addSeparator()
             auto=sub.addAction(_('Automatic (as Eduka-Desktop sorts it)'))
             auto.setCheckable(True); auto.setChecked(not own)
@@ -1463,7 +1464,7 @@ class EdukaMenu(QWidget):
         return start + len(apps)
 
     def add_level_sections(self, groups, category, high_contrast=False, orca_enabled=False):
-        """One titled section per class level (a program can be in several)."""
+        """One titled section per class level (each program is in one)."""
         import eduka_levels
         pos=0
         for n, (key, apps) in enumerate(groups):

@@ -115,8 +115,8 @@ class LeaveScreen(QWidget):
         self.card=QFrame(); self.card.setObjectName('card')
         v=QVBoxLayout(self.card); v.setContentsMargins(32, 26, 32, 26); v.setSpacing(16)
         head=QHBoxLayout(); head.setSpacing(14)
-        logo='/usr/share/Edukasaun/Logo/Edukasaun Logo.png'
-        avatar=QLabel(); avatar.setPixmap((QIcon(logo) if os.path.exists(logo) else QIcon(str(START_ICON))).pixmap(48, 48)); head.addWidget(avatar)
+        logo=login_logo()          # 1.1.29: /usr/share/EdukasaunOS/Eduka-Menu, else the file of older ISOs
+        avatar=QLabel(); avatar.setPixmap((QIcon(logo) if logo else QIcon(str(START_ICON))).pixmap(48, 48)); head.addWidget(avatar)
         names=QVBoxLayout(); names.setSpacing(2)
         self.title=QLabel(f'{greeting_text(lang=self.lang)}, {user_display_name()}'.rstrip(', ')); self.title.setObjectName('title'); names.addWidget(self.title)
         self.sub=QLabel(_('Save your work first. Click what you want to do; Esc cancels.')); self.sub.setObjectName('sub'); names.addWidget(self.sub)

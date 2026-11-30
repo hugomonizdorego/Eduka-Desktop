@@ -685,6 +685,12 @@ def save_panel_state(**values):
     try: write_json(PANEL_STATE, data)
     except Exception: pass
 
+def notch_enabled():
+    """Eduka-Notch on (its own switch, or the default of this computer)."""
+    raw=read_panel_config().get('notch')
+    on=raw.get('enabled') if isinstance(raw, dict) else None
+    return (hardware_tier() != 'light') if on is None else bool(on)
+
 def dnd_enabled():
     return bool(read_panel_state().get('dnd', False))
 
@@ -978,6 +984,18 @@ class NotificationServer(QObject):
         elif timeout > 0: timeout=max(2500, min(30000, timeout))
         if nid in self.bubbles:
             self.close_bubble(nid, None)
+        # 1.1.29: Eduka-Notch shows it for a moment at the top instead of the
+        # bubble in the corner (not urgent ones, not ones with buttons).
+        notch=getattr(self.panel, '_notch', None)
+        keys=[str(k) for k in actions[0::2]]
+        if notch is not None and urgency < 2 and all(k == 'default' for k in keys):
+            click=(lambda n=nid: self.invoke(n, 'default')) if 'default' in keys else self.panel.notification_popup
+            peek_icon=str(item.get('icon') or icon or '')
+            if peek_icon.startswith('file://'):
+                peek_icon=QUrl(peek_icon).toLocalFile()
+            if notch.take_notification(item['summary'] or item['app'], item['body'], peek_icon or 'dialog-information', click,
+                                       max(3.0, min(8.0, (timeout or 5000) / 1000))):
+                return nid
         bubble=NotificationBubble(self, nid, item['app'], item, item['summary'], item['body'], actions, timeout, urgency >= 2)
         self.bubbles[nid]=bubble; self.order.append(nid)
         while len(self.order) > self.MAX_VISIBLE:
@@ -1879,6 +1897,9 @@ QToolButton#acChevron{{background:{u['btn_bg']};border:1px solid {u['btn_border'
 QToolButton#acChevron:hover{{border:1px solid {u['accent']};}}
 QToolButton#acSync{{background:{u['btn_bg']};border:1px solid {u['btn_border']};border-radius:13px;padding:0;}}
 QToolButton#acSync:hover{{border:1px solid {u['accent']};}}
+QToolButton#acNotch{{background:{u['btn_bg']};border:1px solid {u['btn_border']};border-radius:13px;padding:0;}}
+QToolButton#acNotch:hover{{border:1px solid {u['accent']};}}
+QToolButton#acNotch:checked{{background:{u['accent']};border:1px solid {u['accent']};}}
 QFrame#mediaRow{{background:transparent;border:1px solid transparent;border-radius:12px;}}
 QFrame#mediaRow:hover{{background:{u['tile']};border:1px solid {u['btn_border']};}}
 MarqueeLabel#mediaTitle{{font-size:13px;font-weight:800;color:{u['title']};}}
@@ -1946,6 +1967,16 @@ class ActionCenter(PopupFrame):
         self.sync_button.setToolTip(_('Sync time: the clock and the time zone follow the internet'))
         self.sync_button.setAccessibleName(_('Sync time')); self.sync_button.clicked.connect(self.sync_time)
         top.addWidget(self.sync_button)
+        # Eduka-Notch (1.1.29): shown or hidden from here; right-click opens its settings.
+        self.notch_button=QToolButton(); self.notch_button.setObjectName('acNotch'); self.notch_button.setFixedSize(26,26)
+        self.notch_button.setIconSize(QSize(16,16)); self.notch_button.setCheckable(True); self.notch_button.setCursor(Qt.PointingHandCursor)
+        self.notch_button.setIcon(get_icon('eduka-notch','view-restore'))
+        self.notch_button.setToolTip(_('Eduka-Notch: show or hide (right-click: its settings)')); self.notch_button.setAccessibleName('Eduka-Notch')
+        self.notch_button.clicked.connect(self.toggle_notch_enabled)
+        self.notch_button.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.notch_button.customContextMenuRequested.connect(lambda _p: self.launch('eduka-settings --page notch'))
+        self.notch_button.setChecked(notch_enabled())
+        top.addWidget(self.notch_button)
         self.grip=GripBar(); top.addWidget(self.grip, 1)
         self.mode_button=QToolButton(); self.mode_button.setObjectName('acChevron'); self.mode_button.setFixedSize(26,26); self.mode_button.setIconSize(QSize(11,11)); self.mode_button.setCursor(Qt.PointingHandCursor)
         self.mode_button.clicked.connect(lambda: self.set_compact(not self.compact, remember=True)); top.addWidget(self.mode_button)
@@ -2425,9 +2456,10 @@ class ActionCenter(PopupFrame):
             shown=[t for k, t in self.tiles.items() if k != 'bluetooth' or want]
             self.layout_tiles(shown)
         self.set_tile('airplane', bool(st.get('airplane')), wifi_on is not None, 'Turn all wireless radios off')
-        self.set_tile('display', False, True, 'Monitor and resolution settings')
+        self.set_tile('display', False, True, 'Projector and screens: duplicate, extend … (right-click: Display settings)')
         self.set_tile('dnd', dnd_enabled(), True, tr('dnd', self.lang)+': only urgent notifications pop up')
         self.set_tile('settings', False, True, 'Eduka-Settings — right-click for LXQt Settings')
+        self.notch_button.blockSignals(True); self.notch_button.setChecked(notch_enabled()); self.notch_button.blockSignals(False)
         vol=st.get('volume')
         self.vol_slider.blockSignals(True); self.vol_slider.setEnabled(vol is not None); self.vol_slider.setValue(int(vol or 0)); self.vol_slider.blockSignals(False)
         self.vol_value.setText(f'{vol}%' if vol is not None else '—')
@@ -2506,7 +2538,8 @@ class ActionCenter(PopupFrame):
                 safe_popen(['nmcli','radio','all','off'])
                 if st.get('bt_on'): safe_popen(['bluetoothctl','power','off'])
         elif key == 'display':
-            self.launch('eduka-settings --page display'); return
+            # 1.1.29: the projector choice (duplicate, extend ...), like Super+P.
+            self.close(); QTimer.singleShot(120, self.panel.show_screen_chooser); return
         elif key == 'dnd':
             save_panel_state(dnd=not dnd_enabled()); self.set_tile('dnd', dnd_enabled(), True, self.tiles['dnd'].toolTip())
             self.panel.update_notification_badge(); return
@@ -2515,6 +2548,11 @@ class ActionCenter(PopupFrame):
         # Optimistic feedback, then confirm with a fresh status read.
         t=self.tiles[key]; self.set_tile(key, not bool(t.property('on')), t.isEnabled(), t.toolTip())
         QTimer.singleShot(700, self.panel.update_status_icons)
+
+    def toggle_notch_enabled(self, on):
+        """The same switch as Eduka-Settings → Eduka-Notch."""
+        cfg=dict(read_panel_config().get('notch') or {}); cfg['enabled']=bool(on)
+        save_panel_config({'notch': cfg})
 
     def tile_settings(self, key):
         # 1.1.28: every setting opens its page of Eduka-Settings, the one place for settings.
@@ -3837,6 +3875,8 @@ class EdukaPanel(QWidget):
         self._app_match_cache={}; self._app_match_stamp=None; self._task_order=[]; self._button_seq=0
         self.notifications=NotificationCenter(self); self.notifications.changed.connect(self.update_notification_badge)
         self.build_ui(); translate_tree(self); self.load_config(); self.setup_watcher(); self.setup_screen_tracking()
+        QTimer.singleShot(1500, self.setup_screen_watcher)
+        QTimer.singleShot(2200, self.apply_notch)
         self._osd=None; self._cmd_server=None; QTimer.singleShot(400, self.start_command_socket)
         # Memory (0.11 RC3): a warning before the computer starts to freeze,
         # and the panel gives freed memory back when the memory saver is on.
@@ -4063,6 +4103,125 @@ class EdukaPanel(QWidget):
         watch(QApplication.primaryScreen())
         QApplication.instance().primaryScreenChanged.connect(lambda scr: (watch(scr), self._screen_timer.start(300)))
 
+    # ---------------------------------------------------------------- Eduka-Notch
+    def apply_notch(self):
+        """Eduka-Notch (1.1.29): made the first time it is on, changed or
+        hidden when Eduka-Settings changes it."""
+        try:
+            import eduka_notch as en
+        except Exception:
+            return
+        cfg=en.notch_config(read_panel_config().get('notch'), light=hardware_tier() == 'light')
+        notch=getattr(self, '_notch', None)
+        if not cfg['enabled']:
+            if notch is not None:
+                notch.stop()
+            return
+        if notch is None:
+            notch=en.NotchWindow(self, self.notch_helpers())
+            notch.settings_requested.connect(lambda page: launch_app('eduka-settings --page '+(page if re.fullmatch(r'[a-z]{2,24}', str(page)) else 'notch')))
+            self._notch=notch
+        notch.apply_config(cfg, ui_colors(), self._composited)
+        notch.set_status(self.last_status or {})
+        if self._fullscreen_hidden:
+            notch.set_covered(True)
+        if not notch.clock.isActive():
+            notch.clock.start(15000)
+        notch.start()
+
+    def notch_helpers(self):
+        """What Eduka-Notch shares with Eduka-Panel and the Action Center:
+        music, the alarm sound, the weather, Do Not Disturb, the favorites,
+        the notifications, the sound outputs and the brightness."""
+        def favorites():
+            out=[]
+            for key in read_favorites()[:12]:
+                app=app_by_pin_key(key)
+                if app and not is_desktop_shell_app(app):
+                    out.append((app.get('name') or key, get_icon(app.get('icon') or 'application-x-executable'), lambda a=app: launch_entry(a)))
+            return out
+        def set_dnd(on):
+            save_panel_state(dnd=bool(on)); self.update_notification_badge()
+            ac=self.action_center
+            if ac is not None and ac.isVisible():
+                ac.set_tile('dnd', dnd_enabled(), True, ac.tiles['dnd'].toolTip())
+        def set_bright(value, method):
+            set_brightness(value, method or read_brightness()[1]); QTimer.singleShot(300, self.update_status_icons)
+        return {'players': mpris_players, 'chime': lambda times=2: play_alarm_sound(times),
+                'weather': lambda: self.weather if getattr(self, '_weather_on', True) else None,
+                'dnd': dnd_enabled, 'set_dnd': set_dnd, 'favorites': favorites, 'notifications': self.notifications,
+                'output_devices': output_devices, 'choose_output': choose_output_device,
+                'read_brightness': read_brightness, 'set_brightness': set_bright}
+
+    def active_program(self):
+        """(WM_CLASS, name) of the window in front, for Eduka-Notch (screen
+        time per program, hiding while chosen programs are in front)."""
+        wid=self._last_active_wid
+        for w, _title, wmclass, app, _key in getattr(self, '_task_windows', []):
+            if w == wid:
+                return wmclass, (app or {}).get('name') or wmclass.split('.')[-1]
+        return '', ''
+
+    def toggle_notch(self):
+        notch=getattr(self, '_notch', None)
+        if notch is None or not notch.cfg.get('enabled'):
+            launch_app('eduka-settings --page notch'); return
+        notch.toggle()
+
+    def setup_screen_watcher(self):
+        """Projectors, TVs and monitors (1.1.29): a cable plugged in shows the
+        choice (or the arrangement remembered for it); unplugged, the
+        computer's own screen comes back."""
+        self._screen_watcher=None; self._screen_chooser=None
+        if session_type() != 'x11':
+            return
+        try:
+            import eduka_screens_ui as esu
+            self._esu=esu
+            self._screen_watcher=esu.ScreenWatcher(self)
+            self._screen_watcher.connected_new.connect(lambda outs, new: self.show_screen_chooser(outs, new))
+            self._screen_watcher.changed.connect(self.screens_changed_notice)
+        except Exception:
+            self._screen_watcher=None
+
+    def show_screen_chooser(self, outputs=None, new=None):
+        """Only this screen · Duplicate · Extend · Only the second screen (Super+P)."""
+        try:
+            import eduka_screens as es, eduka_screens_ui as esu
+        except Exception:
+            launch_app('eduka-settings --page display'); return
+        if session_type() != 'x11' or not es.available():
+            launch_app('eduka-settings --page display'); return
+        self.close_popups()
+        old=getattr(self, '_screen_chooser', None)
+        if old is not None:
+            old.hide(); old.deleteLater()
+        # Made again each time, so it follows the theme.
+        self._screen_chooser=esu.ScreenChooser(popup_qss(), is_dark_theme())
+        self._screen_chooser.chosen.connect(self.screen_mode_chosen)
+        self._screen_chooser.settings_requested.connect(lambda: launch_app('eduka-settings --page display'))
+        outs=outputs if outputs is not None else es.query(probe=True)
+        self._screen_chooser.show_for(outs, new)
+
+    def screen_mode_chosen(self, mode):
+        import eduka_screens as es, eduka_screens_ui as esu
+        outs=es.query()
+        cfg=es.remembered(outs) or {}
+        direction=cfg.get('direction', 'right') if mode == 'extend' else 'right'
+        def done(ok, msg):
+            if not ok and msg != 'undone':
+                self.notify_server.notify_local(_('The screens could not be changed'), msg[:200], 'dialog-warning', [])
+        esu.apply_mode(mode, direction, outputs=outs, qss=popup_qss(), done=done)
+
+    def screens_changed_notice(self, what):
+        texts={'unplugged': _('The second screen was unplugged; this screen shows the desktop again.'),
+               'remembered': _('The screens show the picture you chose the last time.'),
+               'mirror': _('A second screen was connected: the same picture on both screens.'),
+               'extend': _('A second screen was connected: one large desktop over both screens.')}
+        body=texts.get(what)
+        if body:
+            self.notify_server.notify_local(_('Screens'), body + ' ' + _('Super+P changes it.'), 'video-display', [])
+
     def screen_changed(self):
         self.load_config()
         # picom 12.0 stopped drawing correctly after a monitor change (#1338).
@@ -4125,6 +4284,7 @@ class EdukaPanel(QWidget):
         self.load_config()
         self.update_tasks()
         self.update_status_icons()
+        QTimer.singleShot(150, self.apply_notch)
     def load_config(self):
         icon_theme_setup(force=True); cfg=read_panel_config(); self.current_cfg=cfg
         desktop_cfg=read_desktop_config(); high_contrast=bool(desktop_cfg.get('visual_accessibility', False)); self.hearing_accessibility=bool(desktop_cfg.get('hearing_accessibility', False)); theme=effective_theme(cfg.get('theme_style')); liquid=theme == THEME_LIQUID and self._composited; dark=theme in DARK_THEMES; low=theme == THEME_LOW; trans=theme == THEME_TRANSPARENT and self._composited
@@ -4465,11 +4625,15 @@ class EdukaPanel(QWidget):
     def hide_for_active_window(self, wid, reason):
         self._fullscreen_hidden=True; self._fullscreen_wid=self.normalize_window_id(wid); self._hidden_reason=reason
         self.clear_screen_space(); self.hide()
+        if getattr(self, '_notch', None) is not None and reason in ('fullscreen', 'borderless-fullscreen'):
+            self._notch.set_covered(True)
         registry_update('panel', {'hidden_for_window': True, 'hidden_reason': reason, 'covering_window': self._fullscreen_wid, 'version': VERSION})
 
     def restore_after_covering_window(self):
         self._fullscreen_hidden=False; self._fullscreen_wid=''; self._hidden_reason=''
         self.show(); self.raise_()
+        if getattr(self, '_notch', None) is not None:
+            self._notch.set_covered(False)
         self.reserve_screen_space(max(34, min(58, int(self.current_cfg.get('height',42)))))
         registry_update('panel', {'hidden_for_window': False, 'version': VERSION})
 
@@ -4663,6 +4827,10 @@ class EdukaPanel(QWidget):
 
     def before_restart(self):
         self.stop_window_spy()
+        if getattr(self, '_screen_watcher', None) is not None:
+            self._screen_watcher.stop()
+        if getattr(self, '_notch', None) is not None:
+            self._notch.stop()
         if self._tp_proc is not None:
             try: self._tp_proc.kill()
             except Exception: pass
@@ -5189,6 +5357,7 @@ class EdukaPanel(QWidget):
             if key: active_pin_keys.add(key)
             windows.append((wid,title,wmclass,app,key))
             current.append(wid)
+        self._task_windows=windows
 
         # 1) Pinned launchers that are not already active.
         pinned_keys=read_pinned_apps()
@@ -5207,6 +5376,11 @@ class EdukaPanel(QWidget):
         if active_wid and active_wid != self.normalize_window_id(hex(int(self.winId()))):
             self._last_active_wid=active_wid
             self.remember_active_window(self.normalize_window_id(active_wid))
+        notch=getattr(self, '_notch', None)
+        if notch is not None:
+            program=self.active_program()[0].lower()
+            if program != notch.active_class:
+                notch.set_active_program(program)
         for key in list(self.pinned_buttons.keys()):
             if key not in visible_pins:
                 self.pinned_buttons.pop(key).deleteLater()
@@ -5546,6 +5720,8 @@ class EdukaPanel(QWidget):
         self.notif.setText(((f' {self.notifications.unread} new' if self.notifications.unread else ' Alerts')) if self.hearing_accessibility else '')
         if self.action_center is not None and self.action_center.isVisible():
             self.action_center.refresh(st)
+        if getattr(self, '_notch', None) is not None:
+            self._notch.set_status(st)
         if self._tray_compact:
             for w in self.tray_status_widgets(): w.hide()
 
@@ -5708,6 +5884,10 @@ class EdukaPanel(QWidget):
             self.close_popups(); QTimer.singleShot(60, self.clipboard_popup)
         elif cmd == 'reload-windows':
             self.reload_window_prefs()
+        elif cmd == 'notch':
+            QTimer.singleShot(40, self.toggle_notch)
+        elif cmd == 'screens':
+            QTimer.singleShot(60, self.show_screen_chooser)
 
     def close_popups(self):
         """Eduka-Desktop opens: an open popup (it holds the keyboard and the
@@ -5755,6 +5935,12 @@ class EdukaPanel(QWidget):
     def show_osd(self, kind):
         if self._osd is None:
             self._osd=OsdBubble(self)
+        notch=getattr(self, '_notch', None)
+        if notch is not None and notch.cfg.get('enabled') and notch.cfg.get('hud') and not notch.covered and not notch.is_open:
+            # 1.1.29: Eduka-Notch shows it (the bubble stays for when it is off).
+            self._osd=NotchOsd(notch, self._osd)
+        elif isinstance(self._osd, NotchOsd):
+            self._osd=self._osd.bubble
         if kind == 'volume':
             o=_run_text(['pactl','get-sink-volume','@DEFAULT_SINK@']) or ''
             m=re.search(r'(\d+)%', o); value=int(m.group(1)) if m else int(self.last_status.get('volume') or 0)
@@ -5767,6 +5953,14 @@ class EdukaPanel(QWidget):
             self._osd.show_notice('microphone-sensitivity-muted' if muted else 'audio-input-microphone', 'Microphone off' if muted else 'Microphone on')
         elif kind in ('touchpad-on', 'touchpad-off'):
             self._osd.show_notice('input-touchpad', 'Touchpad on' if kind == 'touchpad-on' else 'Touchpad off')
+
+class NotchOsd:
+    """OsdBubble's show_notice(), shown in Eduka-Notch instead."""
+    def __init__(self, notch, bubble):
+        self.notch=notch; self.bubble=bubble.bubble if isinstance(bubble, NotchOsd) else bubble
+    def show_notice(self, icon, text, value=None):
+        if not self.notch.hud(icon, _(text), value):
+            self.bubble.show_notice(icon, text, value)
 
 PANEL_LOCK = RUNTIME_DIR/'panel.lock'
 
