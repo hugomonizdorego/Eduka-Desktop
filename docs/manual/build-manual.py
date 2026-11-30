@@ -11,7 +11,7 @@ real Eduka-Desktop session in English. Each language becomes an HTML page,
 which Chromium (Playwright, print-pdf.js) prints to
 Edukasaun-Desktop-Guide-<lang>.pdf in this folder.
 """
-import html, importlib, os, re, subprocess, sys
+import html, importlib, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

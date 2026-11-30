@@ -27,6 +27,7 @@ from catalog_0111 import NEW_0111
 from catalog_0112 import RC3_ROWS
 from catalog_0113 import PRESTABLE_ROWS
 from catalog_1128 import ROWS_1128
+from catalog_1129 import ROWS_1129
 from fix_tetun import TETUN_FIX, TETUN_WORDS
 
 OUT = HERE.parents[1]/'usr'/'share'/'edukasaun-desktop'/'i18n'
@@ -105,7 +106,10 @@ def main():
     # Edukasaun Desktop Suite 1.1.28: the same for its texts.
     have |= {r[0] for r in new_0113}
     new_1128 = [r for r in ROWS_1128 if r[0] not in have]
-    for row in prior + new_0112 + new_0113 + new_1128:
+    # Edukasaun Desktop Suite 1.1.29: the same for its texts.
+    have |= {r[0] for r in new_1128}
+    new_1129 = [r for r in ROWS_1129 if r[0] not in have]
+    for row in prior + new_0112 + new_0113 + new_1128 + new_1129:
         en, pt, idn, tet = row
         tet = TETUN_FIX.get(en, tet)
         for a, b in TETUN_WORDS:

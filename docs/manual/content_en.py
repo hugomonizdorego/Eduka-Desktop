@@ -5,11 +5,11 @@
 HTML_LANG = 'en'
 FILE_SUFFIX = 'English'
 TITLE = 'Edukasaun Desktop Suite — User Guide'
-SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick and Eduka-Settings'
+SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch and Eduka-Settings'
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, November 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.28.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.29.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -24,21 +24,18 @@ SECTIONS = [
         ['**Eduka-Panel**', 'The bar at the bottom: MENU button, taskbar, workspaces, status icons, notifications and the clock.'],
         ['**Action Center**', 'Opens from the clock: calendar and agenda, quick switches, volume, brightness and the session buttons.'],
         ['**Eduka-Quick**', 'A round, see-through quick launcher for the programs used most ([[Super+Q]]).'],
+        ['**Eduka-Notch**', 'A small pill at the top of the screen with the time, a class timer, the music and 25 modules ([[Super+Alt+N]]).'],
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
-    ('h3', 'What is new in 1.1.28'),
+    ('h3', 'What is new in 1.1.29'),
     ('ul', [
-        'From this version on, a release is named only by its number: Edukasaun Desktop Suite 1.1.28.',
-        'Eduka-Desktop opens fast, also on old computers, and answers at once.',
-        'The **Edukasaun** category is sorted by the class levels of the school system of Timor-Leste.',
-        'Programs can be **uninstalled** from their right-click menu; parts of the system are protected.',
-        'Eduka-Quick starts a program only when you click it, and its new **Edukasaun** slice holds every learning program.',
-        '**Eduka-Settings** is the one place for every setting, with new pages for Wi-Fi & Network, Bluetooth, Power & Battery, '
-        'Printers and Default Programs.',
-        'Workspaces are added, renamed and removed with a right click on the panel; the Action Center no longer needs a scroll bar.',
+        '**Eduka-Notch**: a small pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.',
+        'Around Eduka-Notch: the **Buddy**, **Snap Zones** for windows, a teleprompter and a color picker.',
+        '**Projectors, TVs and second monitors**: when a cable is plugged in, choose Only this screen, Duplicate, Extend or Only the second screen.',
+        'Wallpapers, login screen pictures, start menu logos and account pictures live in **/usr/share/EdukasaunOS**.',
+        'Each learning program has one class level in the **Edukasaun** category.',
         'Smooth on computers with 2 GB of memory; transparency and effects from 4 GB.',
-        'SDDM is the one login screen, and the themes are Qt and LXQt themes only.',
     ]),
     ('note', 'The pictures in this guide show the English interface. Eduka-Desktop is also translated into Tetun, Portuguese '
              'and Indonesian (Eduka-Settings → Language & Time).'),
@@ -184,6 +181,57 @@ SECTIONS = [
     ]),
     ('img', 'quick-edukasaun', 'The Edukasaun slice of Eduka-Quick: every learning program.', 'third'),
 ]),
+('notch', 'Eduka-Notch', [
+    ('p', '**Eduka-Notch** is the small pill in the middle of the top edge of the screen. Closed, it shows the time on the left '
+          'and the battery (or the date) on the right, a small wave while music plays, the song in a line under it and the '
+          'countdown of a running timer. New notifications and the volume and microphone keys show in it for a moment.'),
+    ('img', 'notch-closed', 'Eduka-Notch closed, and the Buddy beside it.'),
+    ('p', 'Rest the pointer on the pill, click it or press [[Super+Alt+N]] to open it. The tabs at the top are the modules; a '
+          'click on a tab shows it. The pin keeps the notch open, the gear opens its settings, [[Esc]] or a click elsewhere '
+          'closes it. A double right-click tucks it away as a thin handle; a click brings it back. It steps aside while a video '
+          'or a presentation fills the screen.'),
+    ('img', 'notch-open', 'Eduka-Notch open with the Dashboard: the time, quick switches and favorite programs.'),
+    ('h3', 'The modules'),
+    ('table', ['Group', 'Modules'], [
+        ['Music', '**Music & lyrics** (the song playing, its picture, synced lyrics), **Radio** (internet radio stations).'],
+        ['Schedule & notes', '**Calendar** (the agenda of the Action Center and school calendars), **To-do**, **Notes** with '
+                             'flashcards, **World clock** with a meeting planner, **Teleprompter**, **Currency**, **Day progress**.'],
+        ['Focus & body', '**Pomodoro & timer** (class timer, Pomodoro, stopwatch), **Health** (water, breaks, rest for the eyes, '
+                         'breathing), **Screen time**, **When the PC is left** (lock, sleep or shut down).'],
+        ['AI', '**AI chat** and **Translation** with Claude (a key of the school) or Ollama (a school server, without internet).'],
+        ['Files & screen', '**Shelf & drop** (drop files on the notch; zip, smaller photos, videos and PDFs), **Files from a '
+                           'phone**, **Text from the screen**, **Bookmarks**.'],
+        ['PC control', '**Dashboard**, **Control** (volume, sound output, brightness, night light), **Wi-Fi & Bluetooth**, '
+                       '**Notifications**, **System**, **Weather**.'],
+    ]),
+    ('img', 'notch-modules', 'Some modules: To-do, Calendar, Pomodoro & timer, World clock, Music & lyrics and Notes.'),
+    ('tip', 'To-dos understand everyday words in English, Tetun, Portuguese and Indonesian: "Maths homework tomorrow 2pm", '
+            '"aban tuku 10", "besok jam 2 siang" or "Read every day". In Notes, lines like "question :: answer" become flashcards.'),
+    ('h3', 'Files from a phone'),
+    ('p', 'In **Files from a phone** press **Receive**: a QR code and an address appear. A phone in the same Wi-Fi opens it, '
+          'chooses photos, videos or files (or types a text) and sends them; they arrive on the shelf and in Downloads → '
+          'Eduka-Notch. The address holds a secret word, only phones in the school network are answered, and receiving stops '
+          'by itself after 15 minutes without use.'),
+    ('h3', 'The Buddy and Snap Zones'),
+    ('p', 'The **Buddy** is a small cat, dog or owl beside the notch: its eyes follow the pointer, it bobs to the music and '
+          'dozes when the computer is left alone. Drag it anywhere; a double-click opens Eduka-Notch, a right-click hides it. '
+          'With **Snap Zones** on, drag a window by its title to the notch: halves, thirds, quarters and the whole screen '
+          'appear; drop the window on one and it takes that place.'),
+    ('img', 'notch-snap', 'Snap Zones: a window dragged to the notch goes to the right half.'),
+    ('h3', 'Eduka-Notch in the Action Center and in Eduka-Settings'),
+    ('p', 'The small button next to the time-sync button at the top of the Action Center shows or hides Eduka-Notch; a '
+          'right-click on it opens its settings. **Eduka-Settings → Eduka-Notch** has four tabs: **Eduka-Notch** (on or off, '
+          'style, place, size, opening and hiding, the closed notch, notifications, a backup), **Modules** (switch on what you '
+          'need), **Features** (lyrics, radio, calendars, reminders, world clock, currency, timers, health, Away, AI, files from '
+          'a phone, weather) and **Buddy & more** (Buddy, Snap Zones and the Dock).'),
+    ('img2', [('action-center-notch', 'The Eduka-Notch button of the Action Center.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Modules.'),
+    ('note', 'The style "The theme of Eduka-Desktop" follows the theme of the desktop (light, dark, Liquid Glass, Transparan). '
+             'On computers with the light set of Eduka-Desktop (Performance) Eduka-Notch starts switched off. The idea comes from '
+             'Poni by Alim AJ (poni.web.id).'),
+    ('warn', 'AI chat and translation send only what is typed there. Claude needs the internet and an API key of the school '
+             '(Features → AI); the key is kept in a file only your account can read.'),
+]),
 ('notifications', 'Notifications', [
     ('p', 'Programs show short messages at the bottom right, above the clock. They disappear by themselves after a few seconds; '
           'the bell icon on the panel keeps the latest ones. Click it to read them again or to clear them.'),
@@ -273,6 +321,9 @@ SECTIONS = [
         '**Effects**: animations and the compositor (Automatic is right for most computers).',
         '**Wallpaper & Desktop**: pictures from /usr/share/background/Edukasaun or your own, a slideshow, and which icons the desktop shows.',
     ]),
+    ('note', 'The pictures of the system are in /usr/share/EdukasaunOS: Backgrounds (wallpapers), SDDM Wallpaper (the login '
+             'screen), Eduka-Menu (the start button and logos) and Avatar (account pictures). Eduka-Settings shows each folder on '
+             'its page.'),
 ]),
 ('desktop-panel', 'Eduka-Desktop, Eduka-Quick and Eduka-Panel settings', [
     ('p', '**Eduka-Desktop**: the size of the menu, Grid or List, the categories shown, tile colors and accessibility helpers.'),
@@ -334,12 +385,23 @@ SECTIONS = [
     ('ul', [
         '**Scale** (75 to 200 %): makes text, icons, panels and windows bigger or smaller together. The recommended scale is marked. '
         'The new scale is used after logging out and in.',
-        '**Screens and Resolution**: arrange two monitors or a projector (LXQt monitor settings). [[Super+P]] changes the projector mode.',
+        '**Screens, projectors and TVs**: see below.',
         '**Graphics**: the graphics cards and their drivers, with advice when a driver or its firmware is missing. On laptops with '
         'two cards, games and programs that ask for it start on the dedicated card; any program can be started there from its '
         'right-click menu in Eduka-Desktop.',
     ]),
-    ('img', 'settings-display', 'Display: the kind of computer and the scale.'),
+    ('h3', 'Projectors, TVs and second monitors'),
+    ('p', 'When a projector, TV or second monitor is plugged in, Eduka-Panel asks what to show: **Only this screen**, '
+          '**Duplicate** (the same picture on both screens, for lessons), **Extend** (one large desktop over both screens) or '
+          '**Only the second screen**. Click a choice or press its number. [[Super+P]] and the **Display** tile of the Action '
+          'Center open the same choice at any time; the choice is remembered for that screen.'),
+    ('img', 'screen-chooser', 'A second screen was connected: what should be shown?'),
+    ('p', 'A new picture is kept only when you press **Keep** within 15 seconds, so a screen that cannot show it never stays dark. '
+          'When the cable is unplugged, the desktop comes back to the computer\'s own screen.'),
+    ('p', '**Eduka-Settings → Display** shows the screens connected with a cable: **Detect screens**, the four choices, where '
+          'the second screen stands, and for each screen the resolution, the refresh rate, turning and the main screen (the '
+          'screen of Eduka-Panel). For the sound of a TV or projector, choose its HDMI output in **Sound**.'),
+    ('img', 'settings-display', 'Eduka-Settings → Display with a laptop and a projector.'),
 ]),
 ('sound', 'Sound', [
     ('p', 'Sound problems are common on Linux computers, so Eduka-Settings has a complete **Sound** page with three tabs. It works '

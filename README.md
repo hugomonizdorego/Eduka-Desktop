@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.1.28** (package 1.1.28). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.1.29** (package 1.1.29). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.1.28_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.1.29_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.1.28_all.deb
+   rm ./edukasaun-desktop-menu_1.1.29_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,9 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.1.28.txt` (release notes of 1.1.28; those of 0.11 Pre-Stable, RC3,
-RC2 and RC are in `README_0.11-prestable.txt`).
+`README_1.1.29.txt` (release notes of 1.1.29; those of 1.1.28 are in
+`README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_0.11-prestable.txt`).
 
 ## User guide (PDF)
 
@@ -220,6 +221,38 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.1.29: projectors and TVs, Eduka-Notch, /usr/share/EdukasaunOS
+
+- **Screens, projectors and TVs** (`eduka_screens.py`, `eduka_screens_ui.py`,
+  `eduka_settings_screens.py`): a cable plugged in shows *Only this screen*,
+  *Duplicate*, *Extend* or *Only the second screen* (or the choice remembered
+  for that screen); Super+P and the Display tile of the Action Center open
+  it; a new picture is undone after 15 seconds unless *Keep* is pressed.
+  Eduka-Settings → Display: Detect screens, arrangement, resolution, refresh
+  rate, turning, main screen and what to do when a screen is plugged in.
+- **/usr/share/EdukasaunOS**: `Backgrounds`, `SDDM Wallpaper` (`Default.png`
+  is the login default), `Eduka-Menu` (start button pictures and logos) and
+  `Avatar`; Eduka-Settings uses each folder on its page. `eduka-sddm-apply`
+  uses gallery pictures in place and copies checked own pictures to
+  `/var/lib/edukasaun-desktop/login-screen`.
+- **One class level per program** in the Edukasaun category.
+- **Eduka-Notch** (`eduka_notch.py`, `eduka_notch_modules.py`,
+  `eduka_notch_extras.py`, `eduka_notch_data.py`, `eduka_notch_claude.py`,
+  `eduka_notch_ollama.py`): a pill at the top of the screen inside
+  Eduka-Panel with 25 modules (Dashboard, Music & lyrics, Radio, Calendar,
+  To-do, Notes, World clock, Teleprompter, Currency, Day progress, Pomodoro &
+  timer, Health, Screen time, When the PC is left, AI chat, Translation,
+  Shelf & drop, Files from a phone, Text from the screen, Bookmarks,
+  Control, Wi-Fi & Bluetooth, Notifications, System, Weather), notifications
+  and volume in the notch, a Buddy, Snap Zones (XCB, no Xlib error can end
+  the panel), a teleprompter strip and a color picker. The idea comes from
+  Poni by Alim AJ (poni.web.id); no code of Poni is used. AI: Claude through
+  the official `anthropic` library (installed per account into
+  `~/.local/share/eduka-desktop/claude-sdk`, key in a 0600 file) or Ollama.
+- **Eduka-Settings → Eduka-Notch** (`eduka_settings_notch.py`): four tabs
+  built from `eduka_notch.OPTIONS`, backup and restore; the Action Center has
+  an Eduka-Notch switch.
 
 ## 1.1.28: one place for settings, class levels, uninstall, Qt themes only, hardware tiers
 

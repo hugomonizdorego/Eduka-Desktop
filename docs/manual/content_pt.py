@@ -4,12 +4,12 @@
 HTML_LANG = 'pt'
 FILE_SUFFIX = 'Portugues'
 TITLE = 'Edukasaun Desktop Suite — Guia do Utilizador'
-SUBTITLE = 'Versão {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick e Eduka-Settings'
+SUBTITLE = 'Versão {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch e Eduka-Settings'
 COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas, sobre a sessão LXQt do Debian. '
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, novembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'da versão 1.1.28. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'da versão 1.1.29. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -24,22 +24,18 @@ SECTIONS = [
         ['**Eduka-Panel**', 'A barra em baixo: botão MENU, barra de tarefas, áreas de trabalho, ícones de estado, notificações e relógio.'],
         ['**Centro de ações**', 'Abre a partir do relógio: calendário e agenda, interruptores rápidos, volume, brilho e botões da sessão.'],
         ['**Eduka-Quick**', 'Um lançador rápido redondo e transparente para os programas mais usados ([[Super+Q]]).'],
+        ['**Eduka-Notch**', 'Uma pequena pílula no topo do ecrã com a hora, um temporizador de aula, a música e 25 módulos ([[Super+Alt+N]]).'],
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
-    ('h3', 'Novidades da versão 1.1.28'),
+    ('h3', 'Novidades da versão 1.1.29'),
     ('ul', [
-        'A partir desta versão, uma versão é designada apenas pelo seu número: Edukasaun Desktop Suite 1.1.28.',
-        'O Eduka-Desktop abre depressa, também em computadores antigos, e responde de imediato.',
-        'A categoria **Edukasaun** está ordenada pelos níveis de ensino do sistema educativo de Timor-Leste.',
-        'Os programas podem ser **desinstalados** a partir do menu do botão direito; as partes do sistema estão protegidas.',
-        'O Eduka-Quick só inicia um programa quando clica nele, e a nova fatia **Edukasaun** reúne todos os programas de aprendizagem.',
-        'O **Eduka-Settings** é o único lugar para todas as definições, com páginas novas para Wi-Fi e rede, Bluetooth, Energia e '
-        'bateria, Impressoras e Programas predefinidos.',
-        'As áreas de trabalho são adicionadas, renomeadas e removidas com o botão direito no painel; o Centro de ações já não '
-        'precisa de barra de deslocamento.',
-        'Funciona com fluidez em computadores com 2 GB de memória; transparência e efeitos a partir de 4 GB.',
-        'O SDDM é o único ecrã de entrada e os temas são apenas temas Qt e LXQt.',
+        '**Eduka-Notch**: uma pequena pílula no topo do ecrã com 25 módulos: música e letras, calendário, tarefas, notas, temporizadores, saúde, conversa com IA e tradução, ficheiros do telemóvel e mais.',
+        'À volta do Eduka-Notch: o **Buddy**, as **zonas de encaixe** para janelas, um teleponto e um seletor de cor.',
+        '**Projetores, televisores e segundos monitores**: quando se liga um cabo, escolha Só este ecrã, Duplicar, Estender ou Só o segundo ecrã.',
+        'Os fundos, as imagens do ecrã de entrada, os logótipos do menu iniciar e as imagens das contas ficam em **/usr/share/EdukasaunOS**.',
+        'Cada programa de aprendizagem tem um só nível de ensino na categoria **Edukasaun**.',
+        'Funciona com fluidez com 2 GB de memória; transparência e efeitos a partir de 4 GB.',
     ]),
     ('note', 'As imagens deste guia mostram a interface em inglês. O Eduka-Desktop também está traduzido em português, tétum e '
              'indonésio (Eduka-Settings → Idioma e hora).'),
@@ -187,6 +183,57 @@ SECTIONS = [
     ]),
     ('img', 'quick-edukasaun', 'A fatia Edukasaun do Eduka-Quick: todos os programas de aprendizagem.', 'third'),
 ]),
+('notch', 'Eduka-Notch', [
+    ('p', 'O **Eduka-Notch** é a pequena pílula no meio da margem de cima do ecrã. Fechado, mostra a hora à esquerda e a bateria '
+          '(ou a data) à direita, uma pequena onda enquanto a música toca, a canção numa linha por baixo e a contagem decrescente '
+          'de um temporizador ativo. As novas notificações e as teclas de volume e de microfone aparecem nele por um momento.'),
+    ('img', 'notch-closed', 'O Eduka-Notch fechado e o Buddy ao lado.'),
+    ('p', 'Pouse o ponteiro na pílula, clique nela ou prima [[Super+Alt+N]] para o abrir. Os separadores em cima são os módulos; um '
+          'clique num separador mostra-o. O alfinete mantém o entalhe aberto, a roda dentada abre as definições, [[Esc]] ou um '
+          'clique noutro sítio fecha-o. Um duplo clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se '
+          'enquanto um vídeo ou uma apresentação ocupa o ecrã.'),
+    ('img', 'notch-open', 'O Eduka-Notch aberto com o painel geral: a hora, interruptores rápidos e programas favoritos.'),
+    ('h3', 'Os módulos'),
+    ('table', ['Grupo', 'Módulos'], [
+        ['Música', '**Música e letras** (a canção a tocar, a sua imagem, letras sincronizadas), **Rádio** (estações da internet).'],
+        ['Agenda e notas', '**Calendário** (a agenda do Centro de ações e calendários da escola), **Tarefas**, **Notas** com '
+                           'cartões, **Relógio mundial** com planeador de reuniões, **Teleponto**, **Moeda**, **Progresso do dia**.'],
+        ['Foco e corpo', '**Pomodoro e temporizador** (temporizador de aula, Pomodoro, cronómetro), **Saúde** (água, pausas, '
+                         'descanso dos olhos, respiração), **Tempo de ecrã**, **Quando o PC fica sozinho** (bloquear, suspender, encerrar).'],
+        ['IA', '**Conversa com IA** e **Tradução** com o Claude (uma chave da escola) ou o Ollama (um servidor da escola, sem internet).'],
+        ['Ficheiros e ecrã', '**Prateleira** (largue ficheiros no entalhe; zip, fotos, vídeos e PDF mais pequenos), **Ficheiros '
+                             'do telemóvel**, **Texto do ecrã**, **Marcadores**.'],
+        ['Controlo do PC', '**Painel geral**, **Controlo** (volume, saída de som, brilho, luz noturna), **Wi-Fi e Bluetooth**, '
+                           '**Notificações**, **Sistema**, **Meteorologia**.'],
+    ]),
+    ('img', 'notch-modules', 'Alguns módulos: Tarefas, Calendário, Pomodoro, Relógio mundial, Música e Notas.'),
+    ('tip', 'As tarefas entendem palavras do dia a dia em inglês, tétum, português e indonésio: "TPC de matemática amanhã 14h", '
+            '"aban tuku 10", "besok jam 2 siang" ou "Ler todos os dias". Nas notas, linhas como "pergunta :: resposta" tornam-se cartões.'),
+    ('h3', 'Ficheiros do telemóvel'),
+    ('p', 'Em **Ficheiros do telemóvel** prima **Receber**: aparecem um código QR e um endereço. Um telemóvel na mesma rede Wi-Fi '
+          'abre-o, escolhe fotos, vídeos ou ficheiros (ou escreve um texto) e envia; chegam à prateleira e a Transferências → '
+          'Eduka-Notch. O endereço tem uma palavra secreta, só os telemóveis da rede da escola são atendidos e a receção para '
+          'sozinha após 15 minutos sem uso.'),
+    ('h3', 'O Buddy e as zonas de encaixe'),
+    ('p', 'O **Buddy** é um pequeno gato, cão ou mocho ao lado do entalhe: os olhos seguem o ponteiro, abana ao ritmo da música e '
+          'dormita quando o computador fica sozinho. Arraste-o para onde quiser; um duplo clique abre o Eduka-Notch, um clique '
+          'direito esconde-o. Com as **zonas de encaixe** ligadas, arraste uma janela pelo título até ao entalhe: aparecem metades, '
+          'terços, quartos e o ecrã inteiro; largue a janela num deles e ela ocupa esse lugar.'),
+    ('img', 'notch-snap', 'Zonas de encaixe: uma janela arrastada para o entalhe vai para a metade direita.'),
+    ('h3', 'O Eduka-Notch no Centro de ações e no Eduka-Settings'),
+    ('p', 'O pequeno botão ao lado do botão de sincronizar a hora, no topo do Centro de ações, mostra ou esconde o Eduka-Notch; '
+          'um clique direito nele abre as definições. **Eduka-Settings → Eduka-Notch** tem quatro separadores: **Eduka-Notch** '
+          '(ligar ou desligar, estilo, lugar, tamanho, abrir e esconder, o entalhe fechado, notificações, cópia de segurança), '
+          '**Módulos** (ligue o que precisa), **Funções** (letras, rádio, calendários, lembretes, relógio mundial, moeda, '
+          'temporizadores, saúde, ausência, IA, ficheiros do telemóvel, meteorologia) e **Buddy e mais** (Buddy, zonas de encaixe e doca).'),
+    ('img2', [('action-center-notch', 'O botão do Eduka-Notch no Centro de ações.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Módulos.'),
+    ('note', 'O estilo "O tema do Eduka-Desktop" segue o tema do ambiente de trabalho (claro, escuro, Liquid Glass, Transparan). '
+             'Nos computadores com o conjunto leve do Eduka-Desktop (Desempenho) o Eduka-Notch começa desligado. A ideia vem do '
+             'Poni de Alim AJ (poni.web.id).'),
+    ('warn', 'A conversa com IA e a tradução só enviam o que lá se escreve. O Claude precisa da internet e de uma chave de API da '
+             'escola (Funções → IA); a chave fica num ficheiro que só a sua conta pode ler.'),
+]),
 ('notifications', 'Notificações', [
     ('p', 'Os programas mostram mensagens curtas em baixo à direita, por cima do relógio. Desaparecem sozinhas passados alguns '
           'segundos; o ícone das notificações no painel guarda as últimas. Clique nele para as ler outra vez ou para as apagar.'),
@@ -283,6 +330,8 @@ SECTIONS = [
         '**Efeitos**: animações e o compositor (Automático serve para a maioria dos computadores).',
         '**Fundo e ambiente de trabalho**: imagens de /usr/share/background/Edukasaun ou suas, uma apresentação de imagens, e os ícones do ambiente de trabalho.',
     ]),
+    ('note', 'As imagens do sistema estão em /usr/share/EdukasaunOS: Backgrounds (fundos), SDDM Wallpaper (o ecrã de entrada), '
+             'Eduka-Menu (o botão iniciar e os logótipos) e Avatar (imagens das contas). O Eduka-Settings mostra cada pasta na sua página.'),
 ]),
 ('desktop-panel', 'Definições do Eduka-Desktop, Eduka-Quick e Eduka-Panel', [
     ('p', '**Eduka-Desktop**: o tamanho do menu, Grelha ou Lista, as categorias mostradas, as cores dos mosaicos e as ajudas de acessibilidade.'),
@@ -345,12 +394,23 @@ SECTIONS = [
     ('ul', [
         '**Escala** (75 a 200 %): torna o texto, os ícones, os painéis e as janelas maiores ou mais pequenos ao mesmo tempo. A escala '
         'recomendada está marcada. A nova escala é usada depois de terminar a sessão e voltar a entrar.',
-        '**Ecrãs e resolução**: organizar dois monitores ou um projetor (definições de monitores do LXQt). [[Super+P]] muda o modo do projetor.',
+        '**Ecrãs, projetores e televisores**: ver abaixo.',
         '**Gráficos**: as placas gráficas e os seus controladores, com conselhos quando falta um controlador ou o seu firmware. Em '
         'portáteis com duas placas, os jogos e programas que o pedem iniciam na placa dedicada; qualquer programa pode ser iniciado '
         'nela a partir do seu menu do botão direito no Eduka-Desktop.',
     ]),
-    ('img', 'settings-display', 'Ecrã: o tipo de computador e a escala.'),
+    ('h3', 'Projetores, televisores e segundos monitores'),
+    ('p', 'Quando se liga um projetor, uma televisão ou um segundo monitor, o Eduka-Panel pergunta o que mostrar: **Só este ecrã**, '
+          '**Duplicar** (a mesma imagem nos dois ecrãs, para as aulas), **Estender** (um grande ambiente de trabalho nos dois '
+          'ecrãs) ou **Só o segundo ecrã**. Clique numa escolha ou prima o seu número. [[Super+P]] e o botão **Ecrã** do Centro '
+          'de ações abrem a mesma escolha a qualquer momento; a escolha fica guardada para esse ecrã.'),
+    ('img', 'screen-chooser', 'Foi ligado um segundo ecrã: o que deve ser mostrado?'),
+    ('p', 'Uma nova imagem só fica quando prime **Manter** dentro de 15 segundos, assim um ecrã que não a consegue mostrar nunca '
+          'fica escuro. Quando se desliga o cabo, o ambiente de trabalho volta ao ecrã do próprio computador.'),
+    ('p', '**Eduka-Settings → Ecrã** mostra os ecrãs ligados com cabo: **Detetar ecrãs**, as quatro escolhas, onde fica o segundo '
+          'ecrã e, para cada ecrã, a resolução, a frequência, a rotação e o ecrã principal (o ecrã do Eduka-Panel). Para o som de '
+          'uma televisão ou projetor, escolha a sua saída HDMI em **Som**.'),
+    ('img', 'settings-display', 'Eduka-Settings → Ecrã com um portátil e um projetor.'),
 ]),
 ('sound', 'Som', [
     ('p', 'Os problemas de som são frequentes nos computadores com Linux, por isso o Eduka-Settings tem uma página **Som** completa com '
