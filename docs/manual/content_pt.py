@@ -6,10 +6,10 @@ FILE_SUFFIX = 'Portugues'
 TITLE = 'Edukasaun Desktop Suite — Guia do Utilizador'
 SUBTITLE = 'Versão {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch e Eduka-Settings'
 COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas, sobre a sessão LXQt do Debian. '
-              'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, novembro de 2026.')
+              'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'da versão 1.1.29. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.29 e 1.1.30. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -28,6 +28,12 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.1.30'),
+    ('ul', [
+        '**Diretamente para o ambiente de trabalho**: o Openbox, o gestor de janelas do Edukasaun Desktop Suite, vem com ele, tal como '
+        'o gestor de ficheiros do LXQt e o ecrã de entrada SDDM com o tema Edukasaun. Depois do ecrã de entrada e no sistema live o '
+        'ambiente de trabalho começa logo; o LXQt já não pergunta "Welcome to LXQt – Please select your default Window Manager".',
+    ]),
     ('h3', 'Novidades da versão 1.1.29'),
     ('ul', [
         '**Eduka-Notch**: uma pequena pílula no topo do ecrã com 25 módulos: música e letras, calendário, tarefas, notas, temporizadores, saúde, conversa com IA e tradução, ficheiros do telemóvel e mais.',

@@ -6,9 +6,9 @@ FILE_SUFFIX = 'Tetun'
 TITLE = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór'
 SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch no Eduka-Settings'
 COVER_META = ('Desktop husi **Edukasaun OS**, halo ba eskola sira, iha sesaun LXQt Debian nian. '
-              'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Novembru 2026.')
+              'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Dezembru 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór (Tetun)'
-TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.29. '
+TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.29 no 1.1.30. '
              'Imajen sira hatudu interface iha lian inglés; naran inglés hakerek iha parénteze.')
 LABELS = {'contents': 'Konteúdu', 'tip': 'Sujestaun', 'note': 'Nota', 'warn': 'Importante'}
 
@@ -28,6 +28,12 @@ SECTIONS = [
         ['**Eduka-Settings**', 'Fatin ida de\'it ba konfigurasaun hotu: aparénsia, panel, janela, rede, Bluetooth, enerjia, impresora, ekran, son, tekladu, mouse, utilizadór no seluk tan.'],
     ]),
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
+    ('h3', 'Buat foun iha 1.1.30'),
+    ('ul', [
+        '**Tama kedas ba desktop**: Openbox, jestór janela Edukasaun Desktop Suite nian, mai hamutuk ho nia, hanesan jestór arkivu '
+        'LXQt no ekran tama SDDM ho tema Edukasaun. Hafoin ekran tama no iha sistema live, desktop loke kedas; LXQt la husu tan '
+        '"Welcome to LXQt – Please select your default Window Manager".',
+    ]),
     ('h3', 'Buat foun iha 1.1.29'),
     ('ul', [
         "**Eduka-Notch**: pílula ki'ik ida iha ekran nia leten ho módulu 25: múzika no liriku, kalendáriu, tarefa, nota, kronómetru, saúde, koalia ho IA no tradusaun, file husi telemóvel no seluk tan.",

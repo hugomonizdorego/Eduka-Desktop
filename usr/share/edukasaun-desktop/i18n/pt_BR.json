@@ -254,6 +254,7 @@
  "Open File Manager": "Abrir gerenciador de arquivos",
  "Open in the middle of the screen (not at the mouse)": "Abrir no meio da tela (não junto ao mouse)",
  "Open your files": "Abrir os seus arquivos",
+ "Openbox is the window manager of Edukasaun Desktop Suite and comes with it, like the LXQt file manager and the SDDM login screen with the Edukasaun theme: after the login screen and on the live system the desktop starts at once, without LXQt asking for a window manager (\"Welcome to LXQt\").": "O Openbox é o gerenciador de janelas do Edukasaun Desktop Suite e vem com ele, tal como o gerenciador de arquivos do LXQt e a tela de entrada SDDM com o tema Edukasaun: depois da tela de entrada e no sistema live, o ambiente de trabalho começa logo, sem o LXQt perguntar pelo gerenciador de janelas (\"Welcome to LXQt\").",
  "Opens a terminal that installs LightDM and this greeter (asks for your password)": "Abre um terminal que instala o LightDM e este greeter (pede a sua senha)",
  "Opens a terminal that installs fprintd and libpam-fprintd (asks for your password)": "Abre um terminal que instala o fprintd e o libpam-fprintd (pede a sua senha)",
  "Opens the real login screen in test mode; close it with Alt+F4": "Abre a tela de entrada real em modo de teste; feche com Alt+F4",

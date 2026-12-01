@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.1.29** (package 1.1.29). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.1.30** (package 1.1.30). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -20,22 +20,22 @@ md5sums (without the conffiles), and refuses to build when `DEBIAN/control`,
 Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 (no errors or warnings; one documented override for the LXQt menu category).
 
-## Install in the Cubic terminal (chroot)
+## Install in the chroot of the ISO
 
-1. Copy the `.deb` into the Cubic terminal (drag and drop it into the terminal
-   window, or use the Cubic "Copy" button). It lands in the current folder.
+1. Copy the `.deb` into the chroot of the ISO (for example into `/root`, the
+   folder of the root terminal).
 2. Install it with apt so dependencies are pulled from the Debian repository:
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.1.29_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.1.30_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.1.29_all.deb
+   rm ./edukasaun-desktop-menu_1.1.30_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.1.29.txt` (release notes of 1.1.29; those of 1.1.28 are in
-`README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.1.30.txt` (release notes of 1.1.30; those of 1.1.29 and 1.1.28 are
+in `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -137,10 +137,12 @@ and other greeters.
 
 ## Window manager and transparency
 
-- LXQt asks for a window manager when `window_manager` is empty. The package
-  fills it in `/etc/skel/.config/lxqt/session.conf` and existing accounts
-  (preferring xfwm4, then KWin, then Openbox); the session launcher does the
-  same at login. A chosen window manager is never changed.
+- LXQt asks for a window manager ("Welcome to LXQt") when `window_manager`
+  is empty or names a program that is not installed. Openbox comes with the
+  package (1.1.30), and at every login, before LXQt starts, the session
+  launcher fills an empty value or replaces one whose program is gone
+  (Openbox first, then xfwm4, KWin, Marco, Fluxbox, IceWM and
+  `x-window-manager`). A working choice is never changed.
 - Transparency needs a compositor. xfwm4 and KWin have one built in; with
   Openbox, Eduka-Panel starts `picom` (xrender, no shadows). Without any
   compositor Eduka uses an opaque look instead of black areas, and Liquid
@@ -221,6 +223,24 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.1.30: Openbox, PCManFM-Qt and SDDM come with the package
+
+- **No "Welcome to LXQt"**: LXQt asks for a window manager when none is
+  installed (its list then holds only "Other ..."). `DEBIAN/control` depends
+  on `openbox | xfwm4` (was recommended), `pcmanfm-qt` and `sddm`.
+- `lxqt-defaults.sh`: `eduka_wm_usable()`; `eduka_ensure_window_manager()`
+  also replaces a `window_manager=` whose program is gone (first word, or a
+  full path such as the Compiz wrapper); `x-window-manager` is the last
+  candidate. `eduka-desktop-session` calls it before `eduka-session-prepare`,
+  whose `windows_shortcuts()` reads the same window manager (Openbox first,
+  `x-window-manager` resolved to its program).
+- `DEBIAN/postinst`: on a new installation and on the update from a version
+  before 1.1.30, SDDM becomes the display manager
+  (`/etc/X11/default-display-manager`, `display-manager.service`); the
+  Edukasaun theme and the Eduka-Desktop session were already set there and
+  now always find SDDM configured first.
+- `live-autologin`: `boot=casper` too, with the user of `/etc/casper.conf`.
 
 ## 1.1.29: projectors and TVs, Eduka-Notch, /usr/share/EdukasaunOS
 

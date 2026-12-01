@@ -7,9 +7,9 @@ FILE_SUFFIX = 'English'
 TITLE = 'Edukasaun Desktop Suite — User Guide'
 SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch and Eduka-Settings'
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
-              'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, November 2026.')
+              'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, December 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.29.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.29 and 1.1.30.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -28,6 +28,12 @@ SECTIONS = [
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
+    ('h3', 'What is new in 1.1.30'),
+    ('ul', [
+        '**Straight into the desktop**: Openbox, the window manager of Edukasaun Desktop Suite, comes with it, like the LXQt file manager '
+        'and the SDDM login screen with the Edukasaun theme. After the login screen and on the live system the desktop starts at once; '
+        'LXQt no longer asks "Welcome to LXQt – Please select your default Window Manager".',
+    ]),
     ('h3', 'What is new in 1.1.29'),
     ('ul', [
         '**Eduka-Notch**: a small pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.',
