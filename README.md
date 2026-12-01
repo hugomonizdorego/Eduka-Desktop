@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.1.30** (package 1.1.30). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.1** (package 1.2.1). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.1.30_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.1_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.1.30_all.deb
+   rm ./edukasaun-desktop-menu_1.2.1_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.1.30.txt` (release notes of 1.1.30; those of 1.1.29 and 1.1.28 are
-in `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.1.txt` (release notes of 1.2.1; those of 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -223,6 +223,26 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.1: LXQt dependencies, Eduka-Notch off, Eduka-Quick on, three desktop icons
+
+- `DEBIAN/control`: Depends adds `lxqt-globalkeys` (every shortcut, Super+Q),
+  `lxqt-policykit`, `lxqt-qtplugin`, `gvfs` (Trash, Computer, drives) and
+  `pkexec`; Recommends holds the LXQt tools that help (lxqt-config,
+  lxqt-powermanagement, lxqt-runner, lxqt-sudo, lxqt-archiver, qterminal,
+  featherpad, qps, screengrab, xscreensaver, obconf-qt, pavucontrol-qt,
+  gvfs-backends); `lxqt-admin` moved to Suggests. No media player or picture
+  viewer is pulled in.
+- `eduka-uninstall-apply`: recommended LXQt tools are not protected any more;
+  `gvfs` is. `eduka_common.open_terminal()` notifies when no terminal exists.
+- Eduka-Notch: `notch_config()` and `notch_enabled()` default to off;
+  `notch_off_once()` (Eduka-Panel) switches it off once per account
+  (`notch_off_121` in the panel state). `eduka_settings_notch.OnOffSwitch`
+  at the top of each tab, all bound to one value (`_nt_switch()`).
+- Desktop icons: `eduka_wallpaper.SHORTCUTS` is Home, Trash, Computer;
+  `eduka-session-prepare` `desktop_icons()` sets them once per account
+  (marker `desktop-icons-1.2.1`), keeps Network out and removes
+  pcmanfm-qt's `network.desktop`.
 
 ## 1.1.30: Openbox, PCManFM-Qt and SDDM come with the package
 

@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.29 e 1.1.30. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.29, 1.1.30 e 1.2.1. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -28,6 +28,17 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.1'),
+    ('ul', [
+        '**O Eduka-Notch começa desligado**: ligue-o quando for preciso com o **interruptor Ligado/Desligado** no topo de cada '
+        'separador de Eduka-Settings → Eduka-Notch, ou com o seu botão no Centro de ações.',
+        'O **Eduka-Quick** funciona desde a primeira entrada e no sistema live: prima [[Super+Q]].',
+        'O ambiente de trabalho mostra a **Pasta pessoal, o Lixo e o Computador**; a Rede já não aparece, e o Computador e o '
+        'Lixo abrem sem o erro "Operation not supported".',
+        'As ferramentas do LXQt de que o Eduka-Desktop precisa vêm com ele — terminal, editor de texto, arquivador, gestor de '
+        'tarefas, capturas de ecrã, bloqueio do ecrã, Preferências do LXQt — e cada uma pode ser desinstalada. Nenhum leitor '
+        'multimédia nem visualizador de imagens é instalado com ele.',
+    ]),
     ('h3', 'Novidades da versão 1.1.30'),
     ('ul', [
         '**Diretamente para o ambiente de trabalho**: o Openbox, o gestor de janelas do Edukasaun Desktop Suite, vem com ele, tal como '
@@ -235,7 +246,8 @@ SECTIONS = [
     ('img2', [('action-center-notch', 'O botão do Eduka-Notch no Centro de ações.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
     ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Módulos.'),
     ('note', 'O estilo "O tema do Eduka-Desktop" segue o tema do ambiente de trabalho (claro, escuro, Liquid Glass, Transparan). '
-             'Nos computadores com o conjunto leve do Eduka-Desktop (Desempenho) o Eduka-Notch começa desligado. A ideia vem do '
+             'O Eduka-Notch começa desligado; o interruptor Ligado/Desligado no topo de cada separador de Eduka-Settings → '
+             'Eduka-Notch liga-o. A ideia vem do '
              'Poni de Alim AJ (poni.web.id).'),
     ('warn', 'A conversa com IA e a tradução só enviam o que lá se escreve. O Claude precisa da internet e de uma chave de API da '
              'escola (Funções → IA); a chave fica num ficheiro que só a sua conta pode ler.'),

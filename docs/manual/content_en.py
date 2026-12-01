@@ -9,7 +9,7 @@ SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, December 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.29 and 1.1.30.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.29, 1.1.30 and 1.2.1.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -28,6 +28,16 @@ SECTIONS = [
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
+    ('h3', 'What is new in 1.2.1'),
+    ('ul', [
+        '**Eduka-Notch starts switched off**: switch it on when it is needed with the **On/Off switch** at the top of each tab of '
+        'Eduka-Settings → Eduka-Notch, or with its button in the Action Center.',
+        '**Eduka-Quick** works from the first login and in the live system: press [[Super+Q]].',
+        'The desktop shows **Home, Trash and Computer**; Network is no longer shown, and Computer and Trash open without the '
+        'error "Operation not supported".',
+        'The LXQt tools Eduka-Desktop needs come with it — terminal, text editor, archiver, task manager, screenshots, screen '
+        'lock, LXQt Preferences — and each can be uninstalled again. No media player or picture viewer is installed with it.',
+    ]),
     ('h3', 'What is new in 1.1.30'),
     ('ul', [
         '**Straight into the desktop**: Openbox, the window manager of Edukasaun Desktop Suite, comes with it, like the LXQt file manager '
@@ -233,7 +243,7 @@ SECTIONS = [
     ('img2', [('action-center-notch', 'The Eduka-Notch button of the Action Center.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
     ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Modules.'),
     ('note', 'The style "The theme of Eduka-Desktop" follows the theme of the desktop (light, dark, Liquid Glass, Transparan). '
-             'On computers with the light set of Eduka-Desktop (Performance) Eduka-Notch starts switched off. The idea comes from '
+             'Eduka-Notch starts switched off; the On/Off switch at the top of each tab of Eduka-Settings → Eduka-Notch turns it on. The idea comes from '
              'Poni by Alim AJ (poni.web.id).'),
     ('warn', 'AI chat and translation send only what is typed there. Claude needs the internet and an API key of the school '
              '(Features → AI); the key is kept in a file only your account can read.'),

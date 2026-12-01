@@ -8,7 +8,7 @@ SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('Desktop husi **Edukasaun OS**, halo ba eskola sira, iha sesaun LXQt Debian nian. '
               'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Dezembru 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór (Tetun)'
-TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.29 no 1.1.30. '
+TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.29, 1.1.30 no 1.2.1. '
              'Imajen sira hatudu interface iha lian inglés; naran inglés hakerek iha parénteze.')
 LABELS = {'contents': 'Konteúdu', 'tip': 'Sujestaun', 'note': 'Nota', 'warn': 'Importante'}
 
@@ -28,6 +28,17 @@ SECTIONS = [
         ['**Eduka-Settings**', 'Fatin ida de\'it ba konfigurasaun hotu: aparénsia, panel, janela, rede, Bluetooth, enerjia, impresora, ekran, son, tekladu, mouse, utilizadór no seluk tan.'],
     ]),
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
+    ('h3', 'Buat foun iha 1.2.1'),
+    ('ul', [
+        '**Eduka-Notch hahú mate**: liga nia bainhira presiza ho **xave Moris/Mate** iha tab ida-idak nia leten iha '
+        'Eduka-Settings → Eduka-Notch, ka ho nia butaun iha Sentru Asaun.',
+        '**Eduka-Quick** servisu dezde tama dala uluk no iha sistema live: hanehan [[Super+Q]].',
+        'Desktop hatudu **Pasta uma, Lixu no Komputadór**; Network la hatudu tan, no Komputadór no Lixu loke la ho erru '
+        '"Operation not supported".',
+        'Ferramenta LXQt sira ne\'ebé Eduka-Desktop presiza mai hamutuk ho nia — terminál, editór testu, arkivadór, jestór knaar, '
+        'kaptura ekran, xave ekran, Preferénsia LXQt — no ida-idak bele desinstala fali. La iha leitór multimédia ka '
+        'hatudu-imajen ida mak instala hamutuk.',
+    ]),
     ('h3', 'Buat foun iha 1.1.30'),
     ('ul', [
         '**Tama kedas ba desktop**: Openbox, jestór janela Edukasaun Desktop Suite nian, mai hamutuk ho nia, hanesan jestór arkivu '
@@ -230,8 +241,8 @@ SECTIONS = [
           'telemóvel, tempu) no **Buddy no seluk** (Buddy, Snap Zones no Dock).'),
     ('img2', [('action-center-notch', 'Botaun Eduka-Notch iha Sentru Asaun.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
     ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Módulu.'),
-    ('note', 'Estilu "Tema Eduka-Desktop nian" tuir desktop nia tema (naroman, nakukun, Liquid Glass, Transparan). Iha komputadór '
-             'ho grupu kmaan Eduka-Desktop nian (Performansa) Eduka-Notch hahú mate. Ideia mai husi Poni husi Alim AJ (poni.web.id).'),
+    ('note', 'Estilu "Tema Eduka-Desktop nian" tuir desktop nia tema (naroman, nakukun, Liquid Glass, Transparan). Eduka-Notch '
+             'hahú mate; xave Moris/Mate iha tab ida-idak nia leten iha Eduka-Settings → Eduka-Notch liga nia. Ideia mai husi Poni husi Alim AJ (poni.web.id).'),
     ('warn', 'Koalia ho IA no tradusaun haruka de\'it saida mak hakerek iha ne\'ebá. Claude presiza internet no xave API eskola '
              'nian (Funsaun → IA); xave rai iha file ida ne\'ebé ita-nia konta de\'it mak bele lee.'),
 ]),
