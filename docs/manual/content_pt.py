@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.29, 1.1.30 e 1.2.1. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.30, 1.2.1 e 1.2.2. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -28,6 +28,24 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.2'),
+    ('ul', [
+        '**O Eduka-Panel pode ocultar-se**: **Mostrar sempre** (Always show), **Ocultar sempre** (Always hide) ou **Ocultar de '
+        'forma inteligente** (Smart hide), em Eduka-Settings → Eduka-Panel → Modo de apresentação. Oculto, os programas usam o '
+        'ecrã inteiro; pouse o ponteiro na margem do ecrã e o painel volta.',
+        '**O brilho funciona no LXQt**: os controlos deslizantes e as teclas de brilho de um portátil mudam o ecrã logo e '
+        'mostram o valor.',
+        '**Escala do ecrã de imediato**: um novo tamanho é usado sem terminar a sessão.',
+        '**Mais fluido**: o painel responde logo a um clique e o Eduka-Desktop abre depressa, também na primeira vez.',
+        '**Este computador** na primeira página do Eduka-Settings: modelo, processador, memória, armazenamento, gráficos, ecrã e '
+        'bateria, com **Copiar detalhes**.',
+        '**Eduka-Notch**: segue o tema sem caixas escuras, pode ser transparente, fica atrás dos programas e vem para a frente na '
+        'margem superior, mostra a **bandeira** do país, **cumprimenta** de manhã, ao meio-dia, à tarde e à noite, e marca os '
+        '**feriados nacionais** no seu calendário.',
+        '**Música**: pode escolher qualquer leitor de música no Eduka-Notch, e **a letra acompanha a música**.',
+        '**Avisos** de sismos, tsunamis, tempestades e mau tempo perto do computador: no Eduka-Notch, ou no relógio do Centro de '
+        'ações com uma notificação que permanece.',
+    ]),
     ('h3', 'Novidades da versão 1.2.1'),
     ('ul', [
         '**O Wi-Fi e o som funcionam logo**: os controladores e o firmware das placas de Wi-Fi, som, Bluetooth e gráficas, o '
@@ -174,6 +192,12 @@ SECTIONS = [
     ('p', 'Clique com o botão direito numa parte vazia do painel para o mudar para outro lado do ecrã, para mudar as pontas (ovais, '
           'arredondadas ou quadradas) e para abrir as definições do painel. O Eduka-Panel mantém o seu lugar por cima das janelas '
           'maximizadas; só os programas em ecrã inteiro (vídeos, jogos, apresentações) o tapam.'),
+    ('h3', 'Ocultar o painel'),
+    ('p', 'Eduka-Settings → Eduka-Panel → **Modo de apresentação** (Display mode) tem três escolhas. **Mostrar sempre** mantém o '
+          'painel no ecrã. **Ocultar sempre** dá o ecrã inteiro aos programas: pouse o ponteiro na margem do ecrã onde o painel '
+          'fica e ele volta; desaparece de novo quando o ponteiro sai. **Ocultar de forma inteligente** mostra o painel enquanto '
+          'nenhuma janela cobre o seu lugar e oculta-o quando uma janela o cobre.'),
+    ('img', 'settings-panel-mode', 'Eduka-Settings → Eduka-Panel: Posição e Modo de apresentação.'),
 ]),
 ('action-center', 'O Centro de ações', [
     ('p', 'Clique no relógio do painel (ou prima [[Super+A]]) para abrir o Centro de ações. Clique outra vez no relógio, prima [[Esc]] '
@@ -189,6 +213,9 @@ SECTIONS = [
         '**Calendário e agenda**: escolha um dia e prima **+ Agenda** para escrever uma nota ou um lembrete com hora.',
         'Barras de **volume e brilho** com **−** e **+**; a seta ao lado do volume escolhe o dispositivo de saída.',
         '**Bloquear, Terminar sessão, Reiniciar, Desligar** em baixo.',
+        '**Avisos**: um sismo, tsunami, ciclone, cheia, vulcão ou mau tempo perto do computador aparece no cartão do relógio com '
+        'uma animação que pulsa, a sua fonte e a hora; clique nele para o marcar como lido. Com o Eduka-Notch desligado, uma '
+        'notificação permanece até ser lida e o relógio do painel pisca.',
         'A pega em cima torna o Centro de ações maior ou menor; a seta em cima à direita liga o modo compacto.',
         'Tudo cabe sem barra de deslocamento; em ecrãs pequenos os cartões aproximam-se e a última notificação fica atrás do '
         'ícone das notificações.',
@@ -212,12 +239,31 @@ SECTIONS = [
     ('p', 'O **Eduka-Notch** é a pequena pílula no meio da margem de cima do ecrã. Fechado, mostra a hora à esquerda e a bateria '
           '(ou a data) à direita, uma pequena onda enquanto a música toca, a canção numa linha por baixo e a contagem decrescente '
           'de um temporizador ativo. As novas notificações e as teclas de volume e de microfone aparecem nele por um momento.'),
-    ('img', 'notch-closed', 'O Eduka-Notch fechado e o Buddy ao lado.'),
+    ('img', 'notch-closed', 'O Eduka-Notch fechado: a hora, a bandeira do país, a onda da música e a linha da letra.'),
+    ('p', 'O Eduka-Notch fica **atrás dos programas**: um programa que se abre, ou uma janela grande, tapa-o. Pouse o ponteiro na '
+          'margem de cima, por cima dele, e ele vem para a frente; uma notificação também o traz para a frente por um momento. '
+          'Eduka-Settings → Eduka-Notch → **Programas** (Programs) mantém-no sempre à frente. Segue o tema do Eduka-Desktop e pode '
+          'ser **transparente** (Look → See-through).'),
+    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch: Transparência, a bandeira e Programas.'),
     ('p', 'Pouse o ponteiro na pílula, clique nela ou prima [[Super+Alt+N]] para o abrir. Os separadores em cima são os módulos; um '
           'clique num separador mostra-o. O alfinete mantém o entalhe aberto, a roda dentada abre as definições, [[Esc]] ou um '
           'clique noutro sítio fecha-o. Um duplo clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se '
           'enquanto um vídeo ou uma apresentação ocupa o ecrã.'),
     ('img', 'notch-open', 'O Eduka-Notch aberto com o painel geral: a hora, interruptores rápidos e programas favoritos.'),
+    ('h3', 'Música, letras, cumprimentos e feriados'),
+    ('p', '**Música e letras** mostra a música de qualquer leitor (VLC, Rhythmbox, Audacious, Spotify, Firefox ou Chromium com o '
+          'YouTube …); com dois leitores, uma lista escolhe aquele que os botões controlam, e sem leitor os que estão instalados '
+          'podem ser abertos daqui. Com **Letras sincronizadas** ligadas (Eduka-Settings → Eduka-Notch → Features), as linhas '
+          'acompanham a música; **−0.5 s** e **+0.5 s** deslocam-nas quando um vídeo começa com uma introdução. As letras vêm de um '
+          'servidor Lyrica da escola (o endereço em Features) ou do LRCLIB.'),
+    ('img', 'notch-music', 'Música e letras: o leitor, a música e a linha que está a ser cantada.'),
+    ('p', 'De manhã, ao meio-dia, à tarde e à noite, o Eduka-Notch **cumprimenta** com a data e a meteorologia, na língua do '
+          'Eduka-Desktop. O seu **calendário** marca a vermelho os feriados nacionais do país (Timor-Leste está incluído, os outros '
+          'países vêm da internet) e conta os dias até ao próximo.'),
+    ('img', 'notch-calendar', 'O calendário do Eduka-Notch com os feriados de Timor-Leste.'),
+    ('p', 'Os **avisos** de sismos, tsunamis, tempestades e mau tempo perto do computador aparecem no Eduka-Notch, com a fonte e a '
+          'hora (ligam-se e desligam-se em Eduka-Settings → Relógio e meteorologia).'),
+    ('img', 'notch-alert', 'Um aviso no Eduka-Notch: um sismo a 61 km.'),
     ('h3', 'Os módulos'),
     ('table', ['Grupo', 'Módulos'], [
         ['Música', '**Música e letras** (a canção a tocar, a sua imagem, letras sincronizadas), **Rádio** (estações da internet).'],
@@ -274,6 +320,10 @@ SECTIONS = [
           'definição**, no topo da barra lateral, pesquisa em todas. A barra lateral tem quatro grupos; as páginas sobre o mesmo '
           'assunto partilham uma entrada com separadores em cima.'),
     ('img', 'settings-overview', 'Todas as definições (All Settings), a primeira página do Eduka-Settings.'),
+    ('p', 'No topo de **Todas as definições**, **Este computador** (This computer) mostra a marca e o modelo, o processador, a '
+          'memória, o armazenamento, os gráficos, o ecrã, a bateria e o sistema. **Copiar detalhes** copia-os, para um professor, '
+          'uma oficina de reparação ou um fórum. Uma página desliza com a roda do rato sem mudar pelo caminho uma caixa de escolha '
+          'ou um controlo deslizante; clique primeiro num controlo para o mudar com a roda.'),
     ('p', 'A maior parte das alterações é usada logo. **Aplicar** ([[Ctrl+S]]) aplica tudo e mantém a janela aberta; **Guardar e fechar** '
           'aplica e fecha. As definições do computador inteiro (outras contas, ecrã de entrada, Controlo parental, impressões '
           'digitais) pedem a palavra-passe de um administrador. **Repor as predefinições do Eduka-Desktop…** (Desempenho e '
@@ -423,13 +473,15 @@ SECTIONS = [
     ('ul', [
         '**Escala**: 75, 85, 95, 100, 125, 150, 175 ou 200 %, ou **Tamanho à escolha** em passos de 5 % com o controlo '
         'deslizante, **−** e **+** (ou a roda do rato depois de clicar no controlo): torna o texto, os ícones, os painéis e as '
-        'janelas maiores ou mais pequenos ao mesmo tempo. A escala recomendada está marcada. A nova escala é usada depois de '
-        'terminar a sessão e voltar a entrar.',
+        'janelas maiores ou mais pequenos ao mesmo tempo. A escala recomendada está marcada. Uma nova escala é usada de imediato: '
+        'o Eduka-Panel, o Eduka-Desktop, os ícones do ambiente de trabalho e o Eduka-Settings reiniciam com ela; os programas '
+        'abertos mantêm o seu tamanho até serem reiniciados.',
         '**Ecrãs, projetores e televisores**: ver abaixo.',
         '**Gráficos**: as placas gráficas e os seus controladores, com conselhos quando falta um controlador ou o seu firmware. Em '
         'portáteis com duas placas, os jogos e programas que o pedem iniciam na placa dedicada; qualquer programa pode ser iniciado '
         'nela a partir do seu menu do botão direito no Eduka-Desktop.',
     ]),
+    ('img', 'settings-display-scale', 'Ecrã → Escala: um clique num tamanho usa-o de imediato.'),
     ('h3', 'Projetores, televisores e segundos monitores'),
     ('p', 'Quando se liga um projetor, uma televisão ou um segundo monitor, o Eduka-Panel pergunta o que mostrar: **Só este ecrã**, '
           '**Duplicar** (a mesma imagem nos dois ecrãs, para as aulas), **Estender** (um grande ambiente de trabalho nos dois '
@@ -612,7 +664,7 @@ SECTIONS = [
         ['Um programa bloqueou', 'Espere, ou [[Ctrl+Alt+Esc]] → Forçar fecho.'],
         ['Remover um programa', 'Clique nele com o botão direito no Eduka-Desktop → Desinstalar…'],
         ['O menu ou o painel parecem errados', 'Manutenção → Recarregar o Eduka-Desktop / Reiniciar o Eduka-Panel.'],
-        ['Está tudo pequeno ou grande demais', 'Ecrã → Escala, depois termine a sessão e volte a entrar.'],
+        ['Está tudo pequeno ou grande demais', 'Ecrã → Escala (usada de imediato).'],
         ['O computador está lento', 'Desempenho: Leve, Eduka-Low-Theme, zram e earlyoom (capítulo "Computadores antigos").'],
         ['Esqueceu a palavra-passe', 'Um administrador muda-a em Utilizadores; com a entrada por impressão digital pode definir uma nova depois de entrar com o dedo.'],
     ]),

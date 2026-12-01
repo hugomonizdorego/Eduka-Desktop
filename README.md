@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.1** (package 1.2.1). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.2** (package 1.2.2). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.1_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.2_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.1_all.deb
+   rm ./edukasaun-desktop-menu_1.2.2_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.1.txt` (release notes of 1.2.1; those of 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.2.txt` (release notes of 1.2.2; those of 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -223,6 +223,35 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.2: panel hide modes, brightness, live scale, smoother, notch, warnings
+
+- Eduka-Panel: `hide_mode` (`show`, `hide`, `smart`) in the panel settings;
+  hidden, the strut is zero, the panel slides off its edge and is unmapped,
+  an edge poll of the pointer brings it back. `eduka_x11` (new) reads windows,
+  WM_CLASS, titles, states, types and frames through XCB (libxcb1 via ctypes)
+  instead of `wmctrl`, `xprop` and `xwininfo`; window rectangles are converted
+  between real and Qt pixels (`QT_SCALE_FACTOR`).
+- `eduka_brightness` (new): systemd-logind `SetBrightness` (busctl or gdbus),
+  then brightnessctl, then the sysfs file; xrandr for screens without a
+  backlight. `eduka-shortcut brightness-up|brightness-down` and the
+  `XF86MonBrightnessUp/Down` and `Shift+Control+F6/F7` keys.
+- Live display scale: `eduka_device.use_saved_scale()` (called when
+  `eduka_common` is imported and by `eduka-shortcut`) sets `QT_SCALE_FACTOR`,
+  `GDK_SCALE` and `GDK_DPI_SCALE` from `display.json`; Eduka-Settings restarts
+  Eduka-Panel, the Eduka-Desktop daemon (`restart` command),
+  `pcmanfm-qt --desktop` (`eduka_device.py --restart-desktop`, only when no file
+  manager window is open) and itself (`--page display --show scale`).
+- `eduka_sysinfo` (new): this computer on Eduka-Settings → All Settings.
+  `WheelGuard` in `eduka_common`: choice boxes, number boxes and sliders take
+  the mouse wheel only after a click.
+- Eduka-Notch: QSS hover/pressed rules for every control, `opacity`,
+  `layer` (`behind`/`front`, EWMH ABOVE/BELOW through XCB), `flag`,
+  `greetings`, `holidays`, `holiday_country`, `lyrics_server`.
+  `eduka_mpris`, `eduka_lyrics` (Lyrica, LRCLIB), `eduka_place` (GeoJS or the
+  time zone), `eduka_holidays` (Nager.Date, Timor-Leste built in).
+- `eduka_alerts` (new): USGS, BMKG, GDACS and Open-Meteo; state in
+  `~/.cache/eduka-desktop/alerts.json`; panel setting `alerts`.
 
 ## 1.2.1: hardware dependencies, sound and Wi-Fi, slimmer popups, scale, LXQt tools
 

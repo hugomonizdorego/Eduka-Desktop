@@ -8,7 +8,7 @@ SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('Desktop husi **Edukasaun OS**, halo ba eskola sira, iha sesaun LXQt Debian nian. '
               'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Dezembru 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór (Tetun)'
-TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.29, 1.1.30 no 1.2.1. '
+TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.30, 1.2.1 no 1.2.2. '
              'Imajen sira hatudu interface iha lian inglés; naran inglés hakerek iha parénteze.')
 LABELS = {'contents': 'Konteúdu', 'tip': 'Sujestaun', 'note': 'Nota', 'warn': 'Importante'}
 
@@ -28,6 +28,23 @@ SECTIONS = [
         ['**Eduka-Settings**', 'Fatin ida de\'it ba konfigurasaun hotu: aparénsia, panel, janela, rede, Bluetooth, enerjia, impresora, ekran, son, tekladu, mouse, utilizadór no seluk tan.'],
     ]),
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
+    ('h3', 'Buat foun iha 1.2.2'),
+    ('ul', [
+        '**Eduka-Panel bele subar**: **Hatudu nafatin** (Always show), **Subar nafatin** (Always hide) ka **Subar matenek** '
+        '(Smart hide) iha Eduka-Settings → Eduka-Panel → Modu hatudu. Bainhira subar, programa sira uza ekran tomak; tau kursór '
+        'iha ekran nia ninin no panel mosu fali.',
+        '**Naroman servisu iha LXQt**: slider no xave naroman laptop nian muda ekran kedas no hatudu nia valór.',
+        '**Eskala ekran kedas**: tamañu foun uza la presiza sai husi sesaun.',
+        '**Liu suave**: panel simu klik kedas no Eduka-Desktop loke lalais, mós dala uluk.',
+        '**Komputadór ida-ne\'e** iha Eduka-Settings nia pájina dahuluk: modelu, prosesadór, memória, armazenamentu, grafiku, ekran '
+        'no bateria, ho **Kopia detalle**.',
+        '**Eduka-Notch**: tuir tema la ho kaixa nakukun, bele haree liu, hela iha programa sira nia kotuk no mai oin iha ekran nia '
+        'ninin leten, hatudu nasaun nia **bandeira**, **kumprimenta** iha dadeer, loraik, lokraik no kalan, no marka **feriadu '
+        'nasionál** iha nia kalendáriu.',
+        '**Múzika**: bele hili leitór múzika saida de\'it iha Eduka-Notch, no **liriku tuir kantiga**.',
+        '**Avizu** ba rai-nakdoko, tsunami, anin-boot no tempu aat besik komputadór: iha Eduka-Notch, ka iha relójiu Sentru Asaun '
+        'nian ho notifikasaun ida ne\'ebé hela nafatin.',
+    ]),
     ('h3', 'Buat foun iha 1.2.1'),
     ('ul', [
         '**Wi-Fi no son la\'o kedas**: driver no firmware husi kartaun Wi-Fi, son, Bluetooth no gráfiku, PipeWire no '
@@ -172,6 +189,12 @@ SECTIONS = [
     ('p', 'Klik liman-loos iha parte mamuk panel nian atu muda nia ba ekran nia sorin seluk, atu muda nia rohan (ovál, kabuar ka '
           'kuadradu) no atu loke konfigurasaun panel. Eduka-Panel hela iha nia fatin iha janela boot (maximiza) sira nia leten; '
           'de\'it programa iha ekran tomak (vídeo, jogu, aprezentasaun) mak taka nia.'),
+    ('h3', 'Subar panel'),
+    ('p', 'Eduka-Settings → Eduka-Panel → **Modu hatudu** (Display mode) iha hili tolu. **Hatudu nafatin** husik panel iha ekran. '
+          '**Subar nafatin** fó ekran tomak ba programa sira: tau kursór iha ekran nia ninin ne\'ebé panel hela no nia mosu fali; '
+          'nia lakon fali bainhira kursór sai. **Subar matenek** hatudu panel durante janela ida la taka nia fatin no subar nia '
+          'bainhira janela ida taka.'),
+    ('img', 'settings-panel-mode', 'Eduka-Settings → Eduka-Panel: Pozisaun no Modu hatudu.'),
 ]),
 ('action-center', 'Sentru Asaun', [
     ('p', 'Klik relójiu iha panel (ka hanehan [[Super+A]]) atu loke Sentru Asaun. Klik fali relójiu, hanehan [[Esc]] ka klik iha li\'ur '
@@ -187,6 +210,9 @@ SECTIONS = [
         '**Kalendáriu no ajenda**: hili loron ida no hanehan **+ Ajenda** atu hakerek nota ka lembrete ho oras.',
         '**Volume no brillu** ho **−** no **+**; seta iha volume nia sorin hili ekipamentu saída.',
         '**Xave, Sai, Hahú fali, Hamate** iha okos.',
+        '**Avizu**: rai-nakdoko, tsunami, siklone, inundasaun, vulkaun ka tempu aat besik komputadór mosu iha kartaun relójiu ho '
+        'animasaun ne\'ebé mamuk-nakonu, nia fonte no nia oras; klik nia atu marka lee ona. Bainhira Eduka-Notch mate, notifikasaun '
+        'ida hela to\'o ema lee no relójiu iha panel lakan-lakan.',
         'Kabun iha leten halo Sentru Asaun boot liu ka ki\'ik liu; seta iha leten loos liga modu kompaktu.',
         'Buat hotu tama la ho barra rola; iha ekran ki\'ik kartaun sira besik malu no notifikasaun ikus hein iha ikone '
         'notifikasaun nia kotuk.',
@@ -210,11 +236,30 @@ SECTIONS = [
     ('p', '**Eduka-Notch** mak pílula ki\'ik iha ekran nia leten, iha klaran. Bainhira taka, nia hatudu oras iha karuk no bateria '
           '(ka data) iha loos, onda ki\'ik bainhira múzika toka, kanta nia naran iha liña ida iha okos no konta tun kronómetru '
           'ne\'ebé la\'o hela. Notifikasaun foun no tekla volume no mikrofone sai iha nia laran ba momentu ida.'),
-    ('img', 'notch-closed', 'Eduka-Notch taka, no Buddy iha nia sorin.'),
+    ('img', 'notch-closed', 'Eduka-Notch taka: oras, nasaun nia bandeira, onda múzika no liriku nia liña.'),
+    ('p', 'Eduka-Notch hela **iha programa sira nia kotuk**: programa ida ne\'ebé loke, ka janela boot ida, taka nia. Tau kursór '
+          'iha ninin leten, nia leten, no nia mai oin; notifikasaun ida mós lori nia ba oin ba momentu ida. Eduka-Settings → '
+          'Eduka-Notch → **Programa** (Programs) bele husik nia iha oin nafatin. Nia tuir Eduka-Desktop nia tema no bele **haree '
+          'liu** (Look → See-through).'),
+    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch: Haree liu, bandeira no Programa.'),
     ('p', 'Tau kursór iha pílula, klik nia ka hanehan [[Super+Alt+N]] atu loke. Tab sira iha leten mak módulu; klik tab ida atu '
           'hatudu. Pin husik notch loke, roda loke nia konfigurasaun, [[Esc]] ka klik iha fatin seluk taka nia. Klik liman-loos dala '
           'rua subar nia sai kaer-fatin ki\'ik; klik ida lori fali. Nia hakat ba sorin bainhira vídeo ka aprezentasaun nakonu ekran.'),
     ('img', 'notch-open', 'Eduka-Notch loke ho Dashboard: oras, botaun lalais no programa favoritu.'),
+    ('h3', 'Múzika, liriku, kumprimentu no feriadu'),
+    ('p', '**Múzika no liriku** hatudu kantiga husi leitór saida de\'it (VLC, Rhythmbox, Audacious, Spotify, Firefox ka Chromium '
+          'ho YouTube …); ho leitór rua, lista ida hili ida ne\'ebé butaun sira kontrola, no se la iha leitór, bele hahú leitór '
+          'sira ne\'ebé instaladu husi iha ne\'e. Bainhira **Liriku sinkronizadu** moris (Eduka-Settings → Eduka-Notch → Features), '
+          'liña sira tuir kantiga; **−0.5 s** no **+0.5 s** muda sira bainhira vídeo hahú ho introdusaun. Liriku mai husi servidór '
+          'Lyrica eskola nian (nia enderesu iha Features) ka husi LRCLIB.'),
+    ('img', 'notch-music', 'Múzika no liriku: leitór, kantiga no liña ne\'ebé kanta hela.'),
+    ('p', 'Iha dadeer, loraik, lokraik no kalan Eduka-Notch **kumprimenta** ho data no tempu, iha Eduka-Desktop nia lian. Nia '
+          '**kalendáriu** marka nasaun nia feriadu nasionál ho kór mean (Timor-Leste tama ona, nasaun seluk mai husi internet) '
+          'no konta loron to\'o feriadu tuir mai.'),
+    ('img', 'notch-calendar', 'Eduka-Notch nia kalendáriu ho feriadu Timor-Leste nian.'),
+    ('p', '**Avizu** ba rai-nakdoko, tsunami, anin-boot no tempu aat besik komputadór mosu iha Eduka-Notch, ho sira-nia fonte no '
+          'oras (liga ka hamate iha Eduka-Settings → Relójiu no tempu).'),
+    ('img', 'notch-alert', 'Avizu ida iha Eduka-Notch: rai-nakdoko ida km 61 husi ne\'e.'),
     ('h3', 'Módulu sira'),
     ('table', ['Grupu', 'Módulu'], [
         ['Múzika', '**Múzika no liriku** (kanta ne\'ebé toka, nia imajen, liriku sinkronizadu), **Rádiu** (estasaun rádiu internet).'],
@@ -268,6 +313,10 @@ SECTIONS = [
           'konfigurasaun ida** iha barra sorin nia leten buka iha sira hotu. Barra sorin iha grupu haat; pájina kona-ba asuntu '
           'hanesan fahe entrada ida ho tab iha leten.'),
     ('img', 'settings-overview', 'Konfigurasaun hotu (All Settings), pájina dahuluk Eduka-Settings nian.'),
+    ('p', 'Iha **Konfigurasaun hotu** nia leten, **Komputadór ida-ne\'e** (This computer) hatudu marka no modelu, prosesadór, '
+          'memória, armazenamentu, grafiku, ekran, bateria no sistema. **Kopia detalle** kopia sira, ba profesór ida, fatin '
+          'hadi\'a ida ka fórum ida. Pájina ida bele halo scroll ho roda rato la troka kaixa hili ka slider ruma iha dalan; klik '
+          'kontrolu ida uluk atu muda nia ho roda.'),
     ('p', 'Mudansa barak liu uza kedas. **Aplika** ([[Ctrl+S]]) aplika buat hotu no janela kontinua loke; **Rai no Taka** aplika no '
           'taka. Konfigurasaun ba komputadór tomak (konta seluk, ekran tama, Kontrolu Inan-Aman, impresaun dijitál) husu liafuan-xave '
           'administradór nian. **Fila Eduka-Desktop ba padraun…** (Dezempeñu no manutensaun → Manutensaun) fila fali '
@@ -410,12 +459,14 @@ SECTIONS = [
     ('ul', [
         '**Eskala**: 75, 85, 95, 100, 125, 150, 175 ka 200 %, ka **Tamañu tuir hakarak** ho pasu 5 % ho slider, **−** no **+** '
         '(ka roda rato hafoin klik slider): halo testu, ikone, panel no janela boot liu ka ki\'ik liu hamutuk. Eskala ne\'ebé '
-        'rekomenda iha marka. Eskala foun uza hafoin sai no tama fali.',
+        'rekomenda iha marka. Eskala foun uza kedas: Eduka-Panel, Eduka-Desktop, ikone desktop no Eduka-Settings hahú fali ho nia; '
+        'programa sira ne\'ebé loke hela mantein sira-nia tamañu to\'o sira hahú fali.',
         '**Ekran, projetór no televizaun**: haree iha okos.',
         '**Gráfiku**: kartaun gráfiku sira no sira-nia driver, ho konsellu bainhira driver ka nia firmware falta. Iha laptop ho kartaun '
         'rua, jogu no programa ne\'ebé husu, hahú iha kartaun dedikadu; programa saida de\'it bele hahú iha ne\'ebá husi nia menu klik '
         'liman-loos iha Eduka-Desktop.',
     ]),
+    ('img', 'settings-display-scale', 'Ekran → Eskala: klik iha tamañu ida uza nia kedas.'),
     ('h3', 'Projetór, televizaun no monitór daruak'),
     ('p', 'Bainhira liga projetór, televizaun ka monitór daruak, Eduka-Panel husu saida mak atu hatudu: **Ekran ida-ne\'e de\'it**, '
           '**Duplika** (imajen hanesan iha ekran rua, ba lisaun), **Estende** (desktop boot ida iha ekran rua) ka **Ekran daruak '
@@ -594,7 +645,7 @@ SECTIONS = [
         ['Programa ida para', 'Hein, ka [[Ctrl+Alt+Esc]] → Taka ho forsa.'],
         ['Hasai programa ida', 'Klik liman-loos nia iha Eduka-Desktop → Desinstala…'],
         ['Menu ka panel la hanesan loos', 'Manutensaun → Karrega fali Eduka-Desktop / Hahú fali Eduka-Panel.'],
-        ['Buat hotu ki\'ik liu ka boot liu', 'Ekran → Eskala, depois sai no tama fali.'],
+        ['Buat hotu ki\'ik liu ka boot liu', 'Ekran → Eskala (uza kedas).'],
         ['Komputadór neineik', 'Dezempeñu: Kmaan, Eduka-Low-Theme, zram no earlyoom (kapítulu "Komputadór tuan").'],
         ['Haluha liafuan-xave', 'Administradór muda nia iha Utilizadór sira; ho tama impresaun dijitál ita bele tau liafuan-xave foun hafoin tama ho liman-fuan.'],
     ]),
