@@ -61,10 +61,15 @@ class AboutDialog(QDialog):
         details.setOpenExternalLinks(True)
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('Wi-Fi and sound work at once: the drivers and firmware of Wi-Fi, sound, Bluetooth and graphics cards, PipeWire and NetworkManager come with Edukasaun Desktop Suite.'),
+            _('Sound: the volume also works without pipewire-pulse; without sound the Sound popup says why, and "Check my sound" repairs it.'),
+            _('Wi-Fi: a wrong or changed password can be typed again at once; when no network is listed, the reason is shown with a button that helps.'),
+            _('Slimmer Eduka-Panel popups with − and + for the volume and the brightness; two workspaces to start with.'),
+            _('Display scale: 85 % and 95 % too, and any size from 75 to 200 % with the slider or − and +.'),
             _('Eduka-Notch starts switched off: switch it on in Eduka-Settings → Eduka-Notch, where every tab has an On/Off switch, or with its button in the Action Center.'),
             _('Eduka-Quick is ready from the first login and in the live system: press Super+Q.'),
             _('The desktop shows Home, Trash and Computer; Computer and Trash open without "Operation not supported".'),
-            _('The LXQt tools Edukasaun Desktop Suite needs come with it (terminal, text editor, archiver, task manager, screenshots, screen lock, LXQt Preferences) and can be uninstalled again; no media player or picture viewer is installed with it.'),
+            _('The LXQt tools and the programs of a school computer (Firefox ESR, Thunderbird, LibreOffice, GIMP, Transmission, Audacious, GParted) come with it and can each be uninstalled again.'),
             _('Openbox is the window manager of Edukasaun Desktop Suite and comes with it, like the LXQt file manager and the SDDM login screen with the Edukasaun theme: after the login screen and on the live system the desktop starts at once, without LXQt asking for a window manager ("Welcome to LXQt").'),
             _('Eduka-Notch: a pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.'),
             _('Around Eduka-Notch: the Buddy, Snap Zones for windows, a teleprompter and a color picker; everything is set in Eduka-Settings and follows the theme.'),

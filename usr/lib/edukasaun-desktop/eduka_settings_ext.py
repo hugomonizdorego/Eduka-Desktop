@@ -197,6 +197,25 @@ class AppChooser(QDialog):
         return it.data(Qt.UserRole) if it and not it.isHidden() else None
 
 
+class _StepSlider(QSlider):
+    """A slider that moves one step per notch of the mouse wheel (and
+    collects the small steps of a touchpad), 1.2.1. It takes the wheel once
+    it was clicked (or reached with Tab), so scrolling the page over it does
+    not change it by mistake."""
+    def __init__(self, *args):
+        super().__init__(*args); self._wheel = 0
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def wheelEvent(self, e):
+        if not self.hasFocus():
+            e.ignore(); return
+        self._wheel += e.angleDelta().y() or e.angleDelta().x()
+        while abs(self._wheel) >= 120:
+            sign = 1 if self._wheel > 0 else -1
+            self.setValue(self.value() + sign * self.singleStep()); self._wheel -= sign * 120
+        e.accept()
+
+
 def run_in_background(owner, func, done=None):
     """func() in a thread, done(result, error) back in the window's thread
     (Qt widgets are only touched there)."""
@@ -682,19 +701,40 @@ class ExtPages:
         cur = edev.read_display() or {'scale': 1.0, 'auto': False}
         rec = prof.get('recommended_scale', 1.0)
         from PyQt5.QtWidgets import QButtonGroup
-        grid = QGridLayout(); grid.setSpacing(10); self.scale_cards = {}; group = QButtonGroup(self)
+        grid = QGridLayout(); grid.setSpacing(8); self.scale_cards = {}; group = QButtonGroup(self); self.scale_group = group
         accent = theme_accent() if callable(theme_accent) else '#3b87d4'
+        # 1.2.1: 85 and 95 % too, four in a row.
         for i, value in enumerate(edev.SCALES):
-            text = f'{int(value * 100)} %' + ('\n' + _('Recommended') if value == rec else '')
+            text = f'{round(value * 100)} %' + ('\n' + _('Recommended') if value == rec else '')
             card = QToolButton(); card.setObjectName('posCard'); card.setCheckable(True); card.setText(text)
-            card.setIcon(QIcon(self.scale_preview(value, accent))); card.setIconSize(QSize(92, 58))
+            card.setIcon(QIcon(self.scale_preview(value, accent, 80, 50))); card.setIconSize(QSize(80, 50))
             card.setToolButtonStyle(Qt.ToolButtonTextUnderIcon); card.setCursor(Qt.PointingHandCursor)
-            card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed); card.setMinimumHeight(112)
-            card.setAccessibleName(_('Scale {n} percent').replace('{n}', str(int(value * 100))))
+            card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed); card.setMinimumHeight(100)
+            card.setAccessibleName(_('Scale {n} percent').replace('{n}', str(round(value * 100))))
             card.setChecked(abs(value - cur['scale']) < 0.01)
-            card.clicked.connect(lambda _c=False, v=value: self.set_display_scale(v))
-            group.addButton(card); grid.addWidget(card, i // 3, i % 3); self.scale_cards[value] = card
+            card.clicked.connect(lambda _c=False, v=value: (self.set_display_scale(v), self.show_scale_value(v)))
+            group.addButton(card); grid.addWidget(card, i // 4, i % 4); self.scale_cards[value] = card
         sc.addLayout(grid)
+        # Any size by hand (1.2.1): the slider, − and + (5 % a click) or the mouse wheel.
+        row = QHBoxLayout(); row.setSpacing(8)
+        row.addWidget(QLabel(_('Custom size')))
+        self.scale_slider = _StepSlider(Qt.Horizontal); self.scale_slider.setRange(75, 200)
+        self.scale_slider.setSingleStep(5); self.scale_slider.setPageStep(25)
+        self.scale_slider.setAccessibleName(_('Custom size')); self.scale_slider.setMinimumWidth(180)
+        steps = []
+        for text, delta, name in (('−', -5, _('Smaller')), ('+', 5, _('Bigger'))):
+            b = QToolButton(); b.setText(text); b.setFixedSize(34, 34); b.setAutoRepeat(True)
+            b.setAutoRepeatDelay(400); b.setAutoRepeatInterval(160); b.setCursor(Qt.PointingHandCursor)
+            b.setStyleSheet('font-size:16px;font-weight:800;'); b.setToolTip(name); b.setAccessibleName(name)
+            b.clicked.connect(lambda _c=False, d=delta: self.scale_slider.setValue(self.scale_slider.value() + d))
+            steps.append(b)
+        self.scale_value = QLabel(''); self.scale_value.setMinimumWidth(56); self.scale_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        row.addWidget(steps[0]); row.addWidget(self.scale_slider, 1); row.addWidget(steps[1]); row.addWidget(self.scale_value)
+        sc.addLayout(row)
+        self._scale_timer = QTimer(self); self._scale_timer.setSingleShot(True); self._scale_timer.setInterval(700)
+        self._scale_timer.timeout.connect(lambda: self.set_display_scale(self.scale_slider.value() / 100))
+        self.scale_slider.valueChanged.connect(self.scale_slider_moved)
+        self.show_scale_value(cur['scale'])
         self.scale_state = UI.hint_label(''); sc.addWidget(self.scale_state)
         actions = QHBoxLayout(); actions.addStretch(1)
         out = QPushButton(get_icon('system-log-out'), ' ' + _('Log out now')); out.clicked.connect(self.logout_for_scale)
@@ -731,6 +771,26 @@ class ExtPages:
         if any(c['virtual'] for c in cards):
             g.addWidget(UI.hint_label('This is a virtual machine: 3D graphics are drawn by the processor; the Eduka-Low-Theme is the fastest here.'))
 
+    def show_scale_value(self, value):
+        """The custom-size slider and its number follow a chosen size."""
+        slider = getattr(self, 'scale_slider', None)
+        if slider is None:
+            return
+        slider.blockSignals(True); slider.setValue(round(value * 100)); slider.blockSignals(False)
+        self.scale_value.setText(f'{round(value * 100)} %')
+
+    def scale_slider_moved(self, v):
+        snapped = int(round(v / 5.0) * 5)
+        if snapped != v:
+            self.scale_slider.blockSignals(True); self.scale_slider.setValue(snapped); self.scale_slider.blockSignals(False)
+        self.scale_value.setText(f'{snapped} %')
+        # The ready-made size with this value is marked, or none.
+        self.scale_group.setExclusive(False)
+        for value, card in self.scale_cards.items():
+            card.setChecked(round(value * 100) == snapped)
+        self.scale_group.setExclusive(True)
+        self._scale_timer.start()
+
     def update_scale_state(self, value, applied=False):
         running = os.environ.get('QT_SCALE_FACTOR', '1') or '1'
         try:
@@ -738,9 +798,9 @@ class ExtPages:
         except ValueError:
             running = 1.0
         rec = self._display_profile.get('recommended_scale', 1.0)
-        text = _('Recommended for this screen: {n} %.').replace('{n}', str(int(rec * 100)))
+        text = _('Recommended for this screen: {n} %.').replace('{n}', str(round(rec * 100)))
         if abs(running - value) > 0.01:
-            text += ' ' + _('{n} % is used after you log out and in again.').replace('{n}', str(int(value * 100)))
+            text += ' ' + _('{n} % is used after you log out and in again.').replace('{n}', str(round(value * 100)))
         self.scale_state.setText(text)
 
     def set_display_scale(self, value):
@@ -754,7 +814,7 @@ class ExtPages:
         except Exception as e:
             self.show_status(_('Not changed: ') + str(e), error=True); return
         self.update_scale_state(value)
-        self.show_status(_('Scale {n} % saved; log out to use it.').replace('{n}', str(int(value * 100))))
+        self.show_status(_('Scale {n} % saved; log out to use it.').replace('{n}', str(round(value * 100))))
 
     def logout_for_scale(self):
         if QMessageBox.question(self, _('Log out'), _('Log out now? Save your work in other programs first.'),

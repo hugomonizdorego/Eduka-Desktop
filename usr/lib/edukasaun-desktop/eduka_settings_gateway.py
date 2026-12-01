@@ -272,6 +272,10 @@ class GatewayPages:
         row.addStretch(1); row.addWidget(self.net_disc); row.addWidget(self.net_conn)
         c.addLayout(row)
         self.net_note = UI.hint_label(''); c.addWidget(self.net_note)
+        # 1.2.1: a repair for the reason no network is listed (switched off, unmanaged, driver).
+        self.net_fix = QPushButton(); self.net_fix.hide(); self.net_fix.clicked.connect(self.net_fix_problem)
+        r3 = QHBoxLayout(); r3.addWidget(self.net_fix); r3.addStretch(1); c.addLayout(r3)
+        self._net_problem = ('', '')
         s = p.new_card(_('Saved networks'))
         self.net_saved = QListWidget(); self.net_saved.setObjectName('deviceList'); self.net_saved.setMinimumHeight(140)
         self.net_saved.setIconSize(QSize(20, 20)); self.net_saved.currentRowChanged.connect(lambda _r: self.net_buttons())
@@ -353,7 +357,9 @@ class GatewayPages:
                 continue
             ssid = f[1]; sig = int(f[2] or 0) if f[2].isdigit() else 0
             if ssid not in nets or sig > nets[ssid]['signal'] or f[0] == '*':
-                nets[ssid] = {'ssid': ssid, 'signal': sig, 'secure': bool(f[3] and f[3] != '--'), 'active': f[0] == '*'}
+                secure = bool(f[3] and f[3] != '--')
+                nets[ssid] = {'ssid': ssid, 'signal': sig, 'secure': secure, 'active': f[0] == '*',
+                              'security': f[3] if secure else ''}
         self._net['wifi'] = sorted(nets.values(), key=lambda n: (not n['active'], -n['signal'], n['ssid'].casefold()))
         cur = self.net_list.currentItem().data(Qt.UserRole) if self.net_list.currentItem() else None
         self.net_list.clear()
@@ -363,9 +369,12 @@ class GatewayPages:
             it.setToolTip(f"{n['signal']} %"); self.net_list.addItem(it)
             if n['ssid'] == cur:
                 self.net_list.setCurrentItem(it)
+        self.net_fix.hide()
         if not self._net['wifi']:
             it = QListWidgetItem(_('No Wi-Fi networks found.') if self.net_wifi.isChecked() else _('Wi-Fi is off.'))
             it.setFlags(Qt.NoItemFlags); self.net_list.addItem(it)
+            if self.net_wifi.isChecked():
+                self.net_why(it)
         self._net['saved'] = []
         cur = self.net_saved.currentItem().data(Qt.UserRole) if self.net_saved.currentItem() else None
         self.net_saved.clear()
@@ -418,18 +427,73 @@ class GatewayPages:
             QTimer.singleShot(400, self.net_refresh)
         keep(self._net_jobs, Job(self, cmd, done, timeout=60, stdin=stdin))
 
+    def net_why(self, item):
+        """Why no Wi-Fi network is listed (eduka_network.problem(), 1.2.1)."""
+        import eduka_network
+        from eduka_settings_ext import run_in_background
+
+        def done(res, _err):
+            key, detail = res if isinstance(res, tuple) else ('', '')
+            self._net_problem = (key, detail)
+            if not key:
+                return
+            try:
+                item.setText(_(eduka_network.PROBLEMS.get(key, 'No Wi-Fi networks found.')).replace('{d}', detail or '?'))
+            except RuntimeError:
+                return           # the list was filled again meanwhile
+            label = eduka_network.FIXES.get(key)
+            if label:
+                self.net_fix.setText(_(label)); self.net_fix.show()
+        run_in_background(self, eduka_network.problem, done)
+
+    def net_fix_problem(self):
+        key, detail = self._net_problem
+        if key in ('no-driver', 'no-firmware'):
+            self.open_page('maintenance'); return
+        import eduka_network
+        from eduka_settings_ext import run_in_background
+        self.net_fix.setEnabled(False); self.net_note.setText(_('Working…'))
+
+        def done(_res, _err):
+            self.net_fix.setEnabled(True); self.net_note.setText('')
+            QTimer.singleShot(1500, lambda: self.net_refresh(rescan=True))
+        run_in_background(self, lambda: eduka_network.fix(key, detail), done)
+
+    def net_join(self, ssid, password='', security='', hidden=False):
+        """Connect through eduka_network (1.2.1): it works around the usual
+        NetworkManager failures, and a wrong password leaves nothing behind,
+        so the password is asked again."""
+        import eduka_network
+        from eduka_settings_ext import run_in_background
+        self.net_note.setText(_('Connecting…'))
+
+        def done(res, err):
+            ok, kind, msg = res if isinstance(res, tuple) else (False, 'other', str(err or ''))
+            if ok:
+                text = _('Connected to {n}').replace('{n}', ssid)
+                self.net_note.setText('✓ ' + text); self.show_status(text)
+            else:
+                why = _(eduka_network.ERRORS[kind]) if kind in eduka_network.ERRORS else (msg or _('unknown error'))
+                text = _('Could not do this: {m}').replace('{m}', why)
+                self.net_note.setText(text); self.show_status(text, error=True)
+                if kind == 'password' and not hidden:
+                    QTimer.singleShot(150, lambda: self.net_ask_password(ssid, security))
+            QTimer.singleShot(400, self.net_refresh)
+        run_in_background(self, lambda: eduka_network.connect(ssid, password, security, hidden=hidden), done)
+
+    def net_ask_password(self, ssid, security=''):
+        pw, ok = QInputDialog.getText(self, _('Wi-Fi password'), _('Password for {n}').replace('{n}', ssid), QLineEdit.Password)
+        if ok and pw:
+            self.net_join(ssid, pw, security)
+
     def net_connect(self):
         n = self.net_selected()
         if not n:
             return
         known = {s['name'] for s in self._net.get('saved', [])}
-        if n['ssid'] in known:
-            return self.net_run(['nmcli', 'connection', 'up', 'id', n['ssid']], _('Connected to {n}').replace('{n}', n['ssid']))
-        if not n['secure']:
-            return self.net_run(['nmcli', 'device', 'wifi', 'connect', n['ssid']], _('Connected to {n}').replace('{n}', n['ssid']))
-        pw, ok = QInputDialog.getText(self, _('Wi-Fi password'), _('Password for {n}').replace('{n}', n['ssid']), QLineEdit.Password)
-        if ok and pw:
-            self.net_run(['nmcli', 'device', 'wifi', 'connect', n['ssid'], 'password', pw], _('Connected to {n}').replace('{n}', n['ssid']))
+        if n['ssid'] in known or not n['secure']:
+            return self.net_join(n['ssid'], '', n.get('security', ''))
+        self.net_ask_password(n['ssid'], n.get('security', ''))
 
     def net_disconnect(self):
         n = self.net_selected()
@@ -446,10 +510,7 @@ class GatewayPages:
         if dlg.exec_() != QDialog.Accepted or not ssid.text().strip():
             return
         name = ssid.text().strip()[:32]
-        cmd = ['nmcli', 'device', 'wifi', 'connect', name, 'hidden', 'yes']
-        if pw.text():
-            cmd += ['password', pw.text()]
-        self.net_run(cmd, _('Connected to {n}').replace('{n}', name))
+        self.net_join(name, pw.text(), '', hidden=True)
 
     def net_toggle_wifi(self, on):
         self.net_run(['nmcli', 'radio', 'wifi', 'on' if on else 'off'], _('Wi-Fi on.') if on else _('Wi-Fi off.'))

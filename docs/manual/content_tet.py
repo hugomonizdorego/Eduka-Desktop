@@ -30,14 +30,22 @@ SECTIONS = [
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
     ('h3', 'Buat foun iha 1.2.1'),
     ('ul', [
+        '**Wi-Fi no son la\'o kedas**: driver no firmware husi kartaun Wi-Fi, son, Bluetooth no gráfiku, PipeWire no '
+        'NetworkManager mai hamutuk ho Edukasaun Desktop Suite.',
+        '**Son**: volume mós la\'o ho PipeWire mesak; bainhira la iha son, janela son hatete tanba saida no '
+        '**Haree ha\'u-nia son** buka kauza.',
+        '**Wi-Fi**: liafuan-xave sala ka muda bele hakerek fali kedas; bainhira la iha rede ida mosu, hatudu kauza ho butaun ida '
+        'ne\'ebé ajuda.',
+        '**Janela mihis liu** iha Eduka-Panel, ho **−** no **+** iha volume no naroman nia sorin.',
+        '**Eskala ekran**: mós 85 % no 95 %, no tamañu saida de\'it husi 75 to\'o 200 % ho **Tamañu tuir hakarak**.',
+        '**Área servisu rua** atu hahú; klik liman-loos númeru sira atu aumenta tan.',
         '**Eduka-Notch hahú mate**: liga nia bainhira presiza ho **xave Moris/Mate** iha tab ida-idak nia leten iha '
         'Eduka-Settings → Eduka-Notch, ka ho nia butaun iha Sentru Asaun.',
         '**Eduka-Quick** servisu dezde tama dala uluk no iha sistema live: hanehan [[Super+Q]].',
         'Desktop hatudu **Pasta uma, Lixu no Komputadór**; Network la hatudu tan, no Komputadór no Lixu loke la ho erru '
         '"Operation not supported".',
-        'Ferramenta LXQt sira ne\'ebé Eduka-Desktop presiza mai hamutuk ho nia — terminál, editór testu, arkivadór, jestór knaar, '
-        'kaptura ekran, xave ekran, Preferénsia LXQt — no ida-idak bele desinstala fali. La iha leitór multimédia ka '
-        'hatudu-imajen ida mak instala hamutuk.',
+        'Ferramenta LXQt sira no programa komputadór eskola nian (Firefox ESR, Thunderbird, LibreOffice, GIMP, Transmission, '
+        'Audacious, GParted) mai hamutuk, no ida-idak bele desinstala fali.',
     ]),
     ('h3', 'Buat foun iha 1.1.30'),
     ('ul', [
@@ -142,7 +150,7 @@ SECTIONS = [
     ]),
     ('img', 'task-menu', 'Menu klik liman-loos janela nian iha barra tarefa.', 'half'),
     ('h3', 'Área servisu'),
-    ('p', 'Númeru **1 2 3 4** mak área servisu virtuál: desktop ketak ba knaar oioin, ezemplu lisaun ida iha área 1 no navegadór iha '
+    ('p', 'Númeru **1 2** mak área servisu virtuál (rua atu hahú): desktop ketak ba knaar oioin, ezemplu lisaun ida iha área 1 no navegadór iha '
           'área 2. Klik númeru ida, rola iha númeru sira nia leten, ka hanehan [[Ctrl+Super+Left]] no [[Ctrl+Super+Right]]. Númeru '
           'área servisu hili iha Eduka-Settings → Janela no área servisu. Klik liman-loos númeru sira atu **aumenta**, **muda '
           'naran** ka **hasai** área servisu ida.'),
@@ -152,7 +160,7 @@ SECTIONS = [
         ['Disku ne\'ebé hasai', 'Hatudu USB no kartaun; hasai sira ho seguru.', 'Loke disku iha jestór arkivu.'],
         ['Rede', 'Rede Wi-Fi no ligasaun ho kabu.', 'Eduka-Settings → Wi-Fi no rede.'],
         ['Bluetooth', 'Liga ka hamate, liga ekipamentu ida (de\'it bainhira komputadór iha Bluetooth).', 'Eduka-Settings → Bluetooth; Haruka arkivu (ho Blueman).'],
-        ['Son', 'Volume, ekipamentu saída no interruptór Son moos.', 'Rola atu muda volume.'],
+        ['Son', 'Volume ho − no +, ekipamentu saída no interruptór Son moos; hatete tanba saida bainhira la iha son.', 'Rola atu muda volume.'],
         ['Bateria', 'Karga, tempu ne\'ebé hela no modu enerjia (laptop).', 'Eduka-Settings → Enerjia no bateria.'],
         ['Notifikasaun', 'Mensajen ikus sira; Keta disturba.', 'Konfigurasaun notifikasaun.'],
         ['Tekladu (US, PT …)', 'Muda tekladu nia lay-out.', 'Konfigurasaun tekladu.'],
@@ -177,7 +185,7 @@ SECTIONS = [
         'ida atu loke nia konfigurasaun.',
         '**Múzika no vídeo**: bainhira programa ida toka hela, molok, toka/pauza no tuir mai mosu iha leten.',
         '**Kalendáriu no ajenda**: hili loron ida no hanehan **+ Ajenda** atu hakerek nota ka lembrete ho oras.',
-        '**Volume no brillu**; seta iha volume nia sorin hili ekipamentu saída.',
+        '**Volume no brillu** ho **−** no **+**; seta iha volume nia sorin hili ekipamentu saída.',
         '**Xave, Sai, Hahú fali, Hamate** iha okos.',
         'Kabun iha leten halo Sentru Asaun boot liu ka ki\'ik liu; seta iha leten loos liga modu kompaktu.',
         'Buat hotu tama la ho barra rola; iha ekran ki\'ik kartaun sira besik malu no notifikasaun ikus hein iha ikone '
@@ -285,6 +293,9 @@ SECTIONS = [
         'Liña leten hatudu ligasaun, nia enderesu, interruptór Wi-Fi no **Modu aviaun**.',
         '**Rede Wi-Fi**: hili rede ida no hanehan **Liga**; rede ho xave husu nia liafuan-xave dala ida. **Buka fali** buka rede; '
         '**Rede subar…** liga ba rede ne\'ebé la hatudu nia naran.',
+        'Liafuan-xave sala ka muda husu fali. Bainhira la iha rede ida, pájina hatete tanba saida (la iha adaptadór Wi-Fi, la iha '
+        'driver ka firmware, mate, NetworkManager la uza) no fó butaun ida bainhira ajuda: **Liga Wi-Fi**, **Uza adaptadór '
+        'ne\'e** ka **Driver…**. Janela rede iha Eduka-Panel halo hanesan.',
         '**Rede ne\'ebé rai ona**: liga automátiku ka lae, **Enderesu…** ba enderesu fiksu (ezemplu ba servidór eskola nian) no '
         '**Haluha**. Muda rede ne\'ebé rai ona bele husu liafuan-xave administradór.',
         '**Opsaun barak liu (VPN, proxy)…** loke ferramenta ligasaun rede bainhira nia instala ona.',
@@ -397,8 +408,9 @@ SECTIONS = [
     ('p', 'Pájina **Ekran** hatudu komputadór oinsá mak Eduka-Desktop hetan (laptop, komputadór meza, tablet ka másina virtuál) no '
           'ekran nia medida.'),
     ('ul', [
-        '**Eskala** (75 to 200 %): halo testu, ikone, panel no janela boot liu ka ki\'ik liu hamutuk. Eskala ne\'ebé rekomenda iha marka. '
-        'Eskala foun uza hafoin sai no tama fali.',
+        '**Eskala**: 75, 85, 95, 100, 125, 150, 175 ka 200 %, ka **Tamañu tuir hakarak** ho pasu 5 % ho slider, **−** no **+** '
+        '(ka roda rato hafoin klik slider): halo testu, ikone, panel no janela boot liu ka ki\'ik liu hamutuk. Eskala ne\'ebé '
+        'rekomenda iha marka. Eskala foun uza hafoin sai no tama fali.',
         '**Ekran, projetór no televizaun**: haree iha okos.',
         '**Gráfiku**: kartaun gráfiku sira no sira-nia driver, ho konsellu bainhira driver ka nia firmware falta. Iha laptop ho kartaun '
         'rua, jogu no programa ne\'ebé husu, hahú iha kartaun dedikadu; programa saida de\'it bele hahú iha ne\'ebá husi nia menu klik '
@@ -575,10 +587,10 @@ SECTIONS = [
 ]),
 ('help', 'Problema no ajuda', [
     ('table', ['Problema', 'Saida mak atu halo'], [
-        ['La iha son', 'Son → hili saída ne\'ebé loos no hanehan "Teste rua"; Kualidade no hadi\'a → "Haree ha\'u-nia son".'],
+        ['La iha son', 'Klik altifalante iha panel: nia hatete tanba saida la iha son. Son → hili saída ne\'ebé loos no hanehan "Teste rua"; Kualidade no hadi\'a → "Haree ha\'u-nia son".'],
         ['Son kraak', 'Kualidade no hadi\'a → "Buffer son boot liu" no "Kartaun son hela moris", depois "Aplika no hahú fali son".'],
         ['Projetór la iha son', 'Hili saída HDMI ka perfíl HDMI kartaun nian.'],
-        ['Wi-Fi la la\'o', 'Wi-Fi no rede: hili rede no hanehan Liga. Se la iha rede: Manutensaun → Driver no firmware, instala firmware ne\'ebé hakerek iha ne\'ebá, depois hahú fali.'],
+        ['Wi-Fi la la\'o', 'Klik ikone rede no rede, depois hakerek liafuan-xave. Se la iha rede: janela hatete tanba saida no fó butaun (Liga Wi-Fi, Uza adaptadór ne\'e, Driver…); Manutensaun → Driver no firmware hakerek firmware atu instala, depois hahú fali.'],
         ['Programa ida para', 'Hein, ka [[Ctrl+Alt+Esc]] → Taka ho forsa.'],
         ['Hasai programa ida', 'Klik liman-loos nia iha Eduka-Desktop → Desinstala…'],
         ['Menu ka panel la hanesan loos', 'Manutensaun → Karrega fali Eduka-Desktop / Hahú fali Eduka-Panel.'],

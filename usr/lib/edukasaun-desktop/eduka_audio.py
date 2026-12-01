@@ -448,6 +448,14 @@ def restart_sound():
         ok = _systemctl_user('restart', *units, timeout=30)
     elif _unit_active('pulseaudio.service') or _unit_active('pulseaudio.socket'):
         ok = _systemctl_user('restart', 'pulseaudio.service', timeout=30)
+    elif shutil.which('pipewire') and _systemctl_user('cat', 'pipewire.service', timeout=5):
+        # 1.2.1: PipeWire is installed but was not started (no sound at all):
+        # start it with its PulseAudio server and WirePlumber, one by one
+        # (a unit that is not installed must not stop the others).
+        ok = False
+        for unit in ('pipewire.socket', 'pipewire.service', 'pipewire-pulse.socket', 'pipewire-pulse.service',
+                     'wireplumber.service'):
+            ok = _systemctl_user('start', unit, timeout=20) or ok
     else:
         ok = _restart_processes()
     time.sleep(1.5)
@@ -477,7 +485,13 @@ def _restart_processes():
         time.sleep(0.8)
         subprocess.run(['pulseaudio', '--start'], capture_output=True)
         return True
-    return False
+    started = False
+    for n in ('pipewire', 'wireplumber', 'pipewire-pulse'):      # 1.2.1: not running at all
+        if shutil.which(n):
+            subprocess.Popen([n], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            started = True
+            time.sleep(0.4)
+    return started
 
 
 def _running(name):

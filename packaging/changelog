@@ -6,21 +6,69 @@ edukasaun-desktop-menu (1.2.1) trixie; urgency=medium
     password dialogs of the administrator actions), lxqt-qtplugin (the
     Qt look and icons), gvfs (Trash, Computer and drives in the file
     manager and on the desktop) and pkexec, besides lxqt-session, Openbox,
-    PCManFM-Qt and SDDM. The LXQt tools and programs that help are
-    recommended, so apt installs them by default and each can be removed:
-    LXQt Preferences (lxqt-config), lxqt-powermanagement, lxqt-runner,
+    PCManFM-Qt and SDDM.
+  * Dependencies for the hardware, so that Wi-Fi and sound work at once:
+    pipewire-audio | pulseaudio (PipeWire with pipewire-pulse and
+    WirePlumber), pulseaudio-utils (pactl), alsa-utils, alsa-ucm-conf,
+    network-manager, wpasupplicant (Wi-Fi could not connect without it;
+    network-manager only recommends it), wireless-regdb, rfkill, bluez,
+    brightnessctl, xserver-xorg with xserver-xorg-input-libinput,
+    xserver-xorg-video-all and libgl1-mesa-dri, udisks2, ntfs-3g,
+    exfatprogs, dosfstools, and the firmware of Wi-Fi, sound, Bluetooth
+    and graphics cards: firmware-linux, firmware-linux-free,
+    firmware-misc-nonfree, firmware-realtek, firmware-iwlwifi,
+    firmware-atheros, firmware-brcm80211, firmware-sof-signed,
+    firmware-intel-sound, firmware-amd-graphics, firmware-intel-graphics
+    and bluez-firmware (Debian's non-free-firmware section).
+  * Recommended (installed by apt by default, each can be removed): the
+    LXQt tools (LXQt Preferences, lxqt-powermanagement, lxqt-runner,
     lxqt-sudo, LXQt Archiver, QTerminal, FeatherPad, Qps, ScreenGrab,
-    xscreensaver (screen lock), obconf-qt, pavucontrol-qt and
-    gvfs-backends (phones, network shares). lxqt-admin (replaced by
-    Eduka-Settings) is only suggested. No media player or picture viewer
-    is installed with the package. xscreensaver blanks the screen for an
-    account without its own ~/.xscreensaver (its 3D animations would keep
-    old computers busy).
-  * eduka-uninstall-apply: the recommended LXQt tools are no longer
-    protected (LXQt Preferences, power management, lxqt-sudo, the
-    notification daemon and the LXQt themes can be removed); gvfs is.
-    Without a terminal, the Terminal button and Ctrl+Alt+T say how to get
-    one instead of doing nothing.
+    xscreensaver, obconf-qt, pavucontrol-qt, gvfs-backends) and the
+    programs of a school computer: Firefox ESR, Thunderbird, LibreOffice
+    Writer, Calc and Impress, GIMP, Transmission, Audacious, Seahorse,
+    Gucharmap, GParted, udiskie, Blueman, pavucontrol; codecs (GStreamer,
+    libavcodec-extra), fonts (fonts-recommended, Liberation, Noto,
+    DejaVu), archive tools (zip, unzip, unrar, 7-Zip), file system tools
+    (btrfs, exFAT, HFS+, gdisk, parted), the processor microcode, more X
+    drivers and Mesa libraries, firmware-mediatek, iw and wireless-tools.
+    xscreensaver blanks the screen for an account without its own
+    ~/.xscreensaver.
+  * eduka-uninstall-apply: the recommended programs and LXQt tools can be
+    removed (LXQt Preferences, power management, lxqt-sudo, the
+    notification daemon and the LXQt themes too); what Edukasaun Desktop
+    Suite depends on stays protected. Without a terminal, the Terminal
+    button and Ctrl+Alt+T say how to get one.
+  * Sound (eduka_volume, new): volume and mute through pactl, else wpctl
+    (PipeWire without pipewire-pulse or without pactl), else amixer, for
+    Eduka-Panel, Eduka-Notch and the volume keys. Without pactl the
+    outputs come from WirePlumber. Before, the volume showed "-" and "No
+    output device" although PipeWire was running. The Sound popup says
+    why there is no sound (no sound system, no speakers or no driver) and
+    opens "Check my sound"; that check also starts PipeWire when it was
+    installed but not running.
+  * Wi-Fi (eduka_network, new) for Eduka-Panel, Eduka-Notch and
+    Eduka-Settings: connecting runs in the background; a saved network
+    whose password changed and a wrong new password open the password
+    field again (a failed try no longer leaves a profile behind that
+    blocked the next one); "key-mgmt: property is missing" of
+    NetworkManager is worked around with a full profile (WPA2 or WPA3).
+    When no network is listed, the reason is shown: no adapter, no driver
+    or firmware, switched off by a key or switch, switched off, not
+    managed by NetworkManager, or wpa_supplicant missing, with "Switch
+    Wi-Fi on", "Use this adapter" or "Drivers..." where it helps.
+  * Eduka-Panel: slimmer popups (smaller margins, rows, sliders and
+    widths for Sound, Network, Battery, Bluetooth, Touchpad and Drives);
+    the Wi-Fi list is as tall as its networks; a popup that grows stays
+    above the panel. - and + beside the volume and brightness sliders of
+    the Sound and Battery popups, the Action Center and Eduka-Notch (5 %
+    a click, held down they repeat).
+  * Workspaces: two to start with instead of four, once per account (new
+    accounts, the live account and older accounts that kept the four of
+    the window manager and did not name workspace 3 or 4); more are added
+    with a right click on the switcher or in Eduka-Settings.
+  * Display scale: 85 % and 95 % besides 75, 100, 125, 150, 175 and 200 %,
+    and any size from 75 to 200 % in steps of 5 % with the slider, - and
+    + or the mouse wheel (once the slider was clicked).
   * Eduka-Notch starts switched off on every computer; an account that had
     it on finds it off once after the update. Eduka-Settings ->
     Eduka-Notch has an On/Off switch at the top of each of its four tabs
@@ -32,7 +80,8 @@ edukasaun-desktop-menu (1.2.1) trixie; urgency=medium
     accounts, the live account, older accounts), keeps Network away at
     every login and removes the Network shortcut pcmanfm-qt left. Computer
     and Trash no longer show "Operation not supported" (gvfs).
-  * About: what is new in 1.2.1. Version 1.2.1.
+  * About: what is new in 1.2.1. Translations (Portuguese, Indonesian,
+    Tetun). Version 1.2.1.
 
  -- Edukasaun OS <dev@edukasaun.org>  Tue, 01 Dec 2026 18:00:00 +0000
 

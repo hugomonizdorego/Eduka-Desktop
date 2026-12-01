@@ -42,6 +42,33 @@ def icon(name, fallback=ICON_FALLBACK):
     return QIcon.fromTheme(name, QIcon.fromTheme(fallback))
 
 
+_SOUND = {}
+
+
+def sound_later(name, *args, **kw):
+    """eduka_volume.<name>(...) in a thread, one call after the other: the
+    volume and mute work with pactl, wpctl or amixer (1.2.1)."""
+    import threading
+    lock = _SOUND.setdefault('lock', threading.Lock())
+
+    def work():
+        with lock:
+            try:
+                import eduka_volume
+                getattr(eduka_volume, name)(*args, **kw)
+            except Exception:
+                pass
+    threading.Thread(target=work, daemon=True).start()
+
+
+def mic_muted():
+    try:
+        import eduka_volume
+        return bool(eduka_volume.read(mic=True)[1])
+    except Exception:
+        return False
+
+
 def quiet_run(cmd, timeout=8):
     """Output of a short command ('' when it is missing or fails)."""
     if not shutil.which(cmd[0]):
@@ -101,6 +128,22 @@ class Page(QWidget):
             else:
                 r.addWidget(w, 1 if i == stretch_at else 0)
         return r
+
+    def steps(self, slider, apply, less, more):
+        """− and + beside a slider (1.2.1): 5 % a click, held down it repeats."""
+        out = []
+        for text, sign, name in (('−', -1, less), ('+', 1, more)):
+            b = QToolButton(); b.setObjectName('notchIcon'); b.setText(text); b.setCursor(Qt.PointingHandCursor)
+            b.setAutoRepeat(True); b.setAutoRepeatDelay(350); b.setAutoRepeatInterval(140)
+            b.setAccessibleName(name); b.setToolTip(name)
+
+            def move(_c=False, sign=sign):
+                v = slider.value()
+                target = (v // 5 + 1) * 5 if sign > 0 else (-(-v // 5) - 1) * 5
+                slider.setValue(max(slider.minimum(), min(slider.maximum(), target)))
+                apply()
+            b.clicked.connect(move); out.append(b)
+        return out
 
     def say(self, title, text='', icon_name='dialog-information'):
         """A short word in the closed notch, or in the status line here."""
@@ -251,7 +294,7 @@ class DashboardPage(Page):
         elif key == 'dark':
             set_dark_theme(on)
         elif key == 'mic':
-            run_detached(['pactl', 'set-source-mute', '@DEFAULT_SOURCE@', '1' if on else '0'])
+            sound_later('set_mute', bool(on), mic=True)
             self.notch.hud('microphone-sensitivity-muted' if on else 'audio-input-microphone',
                            _('Microphone off') if on else _('Microphone on'))
         elif key == 'dnd':
@@ -267,7 +310,7 @@ class DashboardPage(Page):
 
     def states(self):
         st = self.notch.status or {}
-        mic = 'yes' in quiet_run(['pactl', 'get-source-mute', '@DEFAULT_SOURCE@'], 2).lower()
+        mic = mic_muted()
         return {'wifi': bool(st.get('wifi_on')), 'bluetooth': bool(st.get('bt_on')), 'awake': keep_awake(),
                 'dark': dark_theme_on(), 'mic': mic, 'dnd': bool(self.notch.helpers.get('dnd', lambda: False)()),
                 'night': NIGHT['on']}
@@ -1719,7 +1762,8 @@ class ControlPage(Page):
         self.volume = QSlider(Qt.Horizontal); self.volume.setRange(0, 100); self.volume.sliderReleased.connect(self.set_volume)
         self.mute = QToolButton(); self.mute.setObjectName('notchIcon'); self.mute.setCheckable(True)
         self.mute.setIcon(icon('audio-volume-muted')); self.mute.clicked.connect(self.set_mute)
-        sl.addLayout(self.row(self.mute, self.volume, stretch_at=1))
+        less, more = self.steps(self.volume, self.set_volume, _('Volume down'), _('Volume up'))
+        sl.addLayout(self.row(self.mute, less, self.volume, more, stretch_at=2))
         self.output = QComboBox(); self.output.activated.connect(self.choose_output); sl.addWidget(self.output)
         self.mic = QComboBox(); self.mic.activated.connect(self.choose_mic); sl.addWidget(self.mic)
         sl.addWidget(self.button(_('Sound settings…'), 'audio-volume-high',
@@ -1728,7 +1772,9 @@ class ControlPage(Page):
         row.addWidget(sound, 5)
         screen, cl = self.card(_('Screen'))
         self.bright = QSlider(Qt.Horizontal); self.bright.setRange(10, 100); self.bright.sliderReleased.connect(self.set_bright)
-        cl.addLayout(self.row(QLabel('☀'), self.bright, stretch_at=1))
+        less, more = self.steps(self.bright, self.set_bright, _('Darker'), _('Brighter'))
+        self.bright_steps = (less, more)
+        cl.addLayout(self.row(QLabel('☀'), less, self.bright, more, stretch_at=2))
         self.night = QPushButton(icon('redshift-status-on', 'weather-clear-night'), ' ' + _('Night light')); self.night.setCheckable(True)
         self.night.clicked.connect(lambda on: set_night_light(on))
         cl.addWidget(self.night)
@@ -1748,6 +1794,8 @@ class ControlPage(Page):
         read = self.notch.helpers.get('read_brightness')
         value, method = read() if read else (None, None)
         self.bright.setEnabled(value is not None); self.bright.setValue(int(value or 100)); self._bright_method = method
+        for b in self.bright_steps:
+            b.setEnabled(value is not None)
 
         def fill(devs):
             self.output.clear()
@@ -1767,12 +1815,12 @@ class ControlPage(Page):
         self.mic.setVisible(self.mic.count() > 0)
 
     def set_volume(self):
-        run_detached(['pactl', 'set-sink-volume', '@DEFAULT_SINK@', f'{self.volume.value()}%'])
+        sound_later('set_volume', self.volume.value())
         if self.notch.panel is not None:
             QTimer.singleShot(400, getattr(self.notch.panel, 'update_status_icons', lambda: None))
 
     def set_mute(self, on):
-        run_detached(['pactl', 'set-sink-mute', '@DEFAULT_SINK@', '1' if on else '0'])
+        sound_later('set_mute', bool(on))
 
     def choose_output(self, _i):
         fn = self.notch.helpers.get('choose_output')
@@ -1803,8 +1851,9 @@ def wifi_list():
         if len(parts) < 4 or not parts[1] or parts[1] in seen:
             continue
         seen.add(parts[1])
+        secure = bool(parts[3].strip() and parts[3].strip() != '--')
         nets.append({'active': parts[0] == '*', 'ssid': parts[1].replace('\\:', ':'), 'signal': int(parts[2] or 0),
-                     'secure': bool(parts[3].strip() and parts[3].strip() != '--')})
+                     'secure': secure, 'security': parts[3].strip() if secure else ''})
     saved = {l.split(':')[0] for l in quiet_run(['nmcli', '-t', '-f', 'NAME,TYPE', 'connection', 'show'], 5).splitlines()
              if l.endswith(':802-11-wireless')}
     for n in nets:
@@ -1872,17 +1921,26 @@ class NetworkPage(Page):
         n = it.data(Qt.UserRole) if it is not None else None
         if not isinstance(n, dict) or n['active']:
             return
-        if n['secure'] and not n['saved'] and not self.password.text():
+        password = self.password.text() if n['secure'] else ''
+        if n['secure'] and not n['saved'] and not password:
             self.password.show(); self.password.setFocus(); self.status_line.setText(_('Type the password, then Enter.')); return
-        cmd = ['nmcli', 'connection', 'up', 'id', n['ssid']] if n['saved'] else \
-            ['nmcli', 'device', 'wifi', 'connect', n['ssid']] + (['password', self.password.text()] if n['secure'] else [])
         self.status_line.setText(_('Connecting…')); self.password.clear(); self.password.hide()
 
+        def work():
+            import eduka_network        # 1.2.1: retries and a clean state after a wrong password
+            return eduka_network.connect(n['ssid'], password, n.get('security', ''))
+
         def done(res):
-            ok = isinstance(res, subprocess.CompletedProcess) and res.returncode == 0
-            self.status_line.setText(_('Connected.') if ok else _('Could not connect.'))
+            ok, kind = (res[0], res[1]) if isinstance(res, tuple) else (False, 'other')
+            if ok:
+                self.status_line.setText(_('Connected.'))
+            elif kind == 'password':
+                self.status_line.setText(_('Wrong password, try again.'))
+                n['saved'] = False; self.password.show(); self.password.setFocus(); return
+            else:
+                self.status_line.setText(_('Could not connect.'))
             self.refresh()
-        run_in_thread(self, lambda: subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40), done)
+        run_in_thread(self, work, done)
 
     def toggle_bt(self, it):
         d = it.data(Qt.UserRole)

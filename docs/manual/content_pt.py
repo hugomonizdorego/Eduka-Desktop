@@ -30,14 +30,22 @@ SECTIONS = [
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
     ('h3', 'Novidades da versão 1.2.1'),
     ('ul', [
+        '**O Wi-Fi e o som funcionam logo**: os controladores e o firmware das placas de Wi-Fi, som, Bluetooth e gráficas, o '
+        'PipeWire e o NetworkManager vêm com o Edukasaun Desktop Suite.',
+        '**Som**: o volume também funciona só com o PipeWire; quando não há som, a janela do som diz porquê e '
+        '**Verificar o meu som** encontra a causa.',
+        '**Wi-Fi**: uma palavra-passe errada ou alterada pode ser escrita de novo logo; quando não aparece nenhuma rede, é '
+        'mostrada a causa com um botão que ajuda.',
+        '**Janelas mais finas** no Eduka-Panel, com **−** e **+** ao lado do volume e do brilho.',
+        '**Escala do ecrã**: também 85 % e 95 %, e qualquer tamanho de 75 a 200 % com **Tamanho à escolha**.',
+        '**Duas áreas de trabalho** para começar; clique nos números com o botão direito para adicionar mais.',
         '**O Eduka-Notch começa desligado**: ligue-o quando for preciso com o **interruptor Ligado/Desligado** no topo de cada '
         'separador de Eduka-Settings → Eduka-Notch, ou com o seu botão no Centro de ações.',
         'O **Eduka-Quick** funciona desde a primeira entrada e no sistema live: prima [[Super+Q]].',
         'O ambiente de trabalho mostra a **Pasta pessoal, o Lixo e o Computador**; a Rede já não aparece, e o Computador e o '
         'Lixo abrem sem o erro "Operation not supported".',
-        'As ferramentas do LXQt de que o Eduka-Desktop precisa vêm com ele — terminal, editor de texto, arquivador, gestor de '
-        'tarefas, capturas de ecrã, bloqueio do ecrã, Preferências do LXQt — e cada uma pode ser desinstalada. Nenhum leitor '
-        'multimédia nem visualizador de imagens é instalado com ele.',
+        'As ferramentas do LXQt e os programas de um computador escolar (Firefox ESR, Thunderbird, LibreOffice, GIMP, '
+        'Transmission, Audacious, GParted) vêm com ele, e cada um pode ser desinstalado.',
     ]),
     ('h3', 'Novidades da versão 1.1.30'),
     ('ul', [
@@ -144,7 +152,7 @@ SECTIONS = [
     ]),
     ('img', 'task-menu', 'O menu do botão direito de uma janela na barra de tarefas.', 'half'),
     ('h3', 'Áreas de trabalho'),
-    ('p', 'Os números **1 2 3 4** são as áreas de trabalho virtuais: ambientes separados para tarefas diferentes, por exemplo uma aula na '
+    ('p', 'Os números **1 2** são as áreas de trabalho virtuais (duas para começar): ambientes separados para tarefas diferentes, por exemplo uma aula na '
           'área 1 e o navegador na área 2. Clique num número, deslize sobre os números ou prima [[Ctrl+Super+Left]] e '
           '[[Ctrl+Super+Right]]. O número de áreas de trabalho define-se em Eduka-Settings → Janelas e áreas de trabalho. Clique '
           'nos números com o botão direito para **adicionar**, **mudar o nome** ou **remover** uma área de trabalho.'),
@@ -154,7 +162,7 @@ SECTIONS = [
         ['Unidades amovíveis', 'Lista as pens USB e cartões; ejete-os em segurança.', 'Abrir a unidade no gestor de ficheiros.'],
         ['Rede', 'Redes Wi-Fi e ligação por cabo.', 'Eduka-Settings → Wi-Fi e rede.'],
         ['Bluetooth', 'Ligar ou desligar, emparelhar um dispositivo (só quando o computador tem Bluetooth).', 'Eduka-Settings → Bluetooth; Enviar ficheiros (com o Blueman).'],
-        ['Som', 'Volume, dispositivo de saída e o interruptor Som nítido.', 'Deslize para mudar o volume.'],
+        ['Som', 'Volume com − e +, dispositivo de saída e o interruptor Som nítido; diz porquê quando não há som.', 'Deslize para mudar o volume.'],
         ['Bateria', 'Carga, tempo restante e modo de energia (portáteis).', 'Eduka-Settings → Energia e bateria.'],
         ['Notificações', 'As últimas mensagens; Não incomodar.', 'Definições de notificações.'],
         ['Teclado (US, PT …)', 'Muda a disposição do teclado.', 'Definições do teclado.'],
@@ -179,7 +187,7 @@ SECTIONS = [
         'num mosaico para abrir as suas definições.',
         '**Música e vídeo**: enquanto um programa toca, aparecem em cima anterior, reproduzir/pausa e seguinte.',
         '**Calendário e agenda**: escolha um dia e prima **+ Agenda** para escrever uma nota ou um lembrete com hora.',
-        'Barras de **volume e brilho**; a seta ao lado do volume escolhe o dispositivo de saída.',
+        'Barras de **volume e brilho** com **−** e **+**; a seta ao lado do volume escolhe o dispositivo de saída.',
         '**Bloquear, Terminar sessão, Reiniciar, Desligar** em baixo.',
         'A pega em cima torna o Centro de ações maior ou menor; a seta em cima à direita liga o modo compacto.',
         'Tudo cabe sem barra de deslocamento; em ecrãs pequenos os cartões aproximam-se e a última notificação fica atrás do '
@@ -294,6 +302,9 @@ SECTIONS = [
         'A linha de cima mostra a ligação, o seu endereço, o interruptor do Wi-Fi e o **Modo de avião**.',
         '**Redes Wi-Fi**: escolha uma rede e prima **Ligar**; uma rede com cadeado pede a palavra-passe uma vez. **Procurar de '
         'novo** procura redes; **Rede oculta…** liga a uma rede que não mostra o nome.',
+        'Uma palavra-passe errada ou alterada é pedida de novo. Quando não aparece nenhuma rede, a página diz porquê (sem '
+        'adaptador Wi-Fi, sem controlador ou firmware, desligado, não usado pelo NetworkManager) e oferece um botão quando '
+        'ajuda: **Ligar o Wi-Fi**, **Usar este adaptador** ou **Controladores…**. A janela de rede do Eduka-Panel faz o mesmo.',
         '**Redes guardadas**: ligar automaticamente ou não, **Endereço…** para um endereço fixo (por exemplo para um servidor da '
         'escola) e **Esquecer**. Alterar uma rede guardada pode pedir a palavra-passe de um administrador.',
         '**Mais opções (VPN, proxy)…** abre a ferramenta de ligações de rede quando está instalada.',
@@ -410,8 +421,10 @@ SECTIONS = [
     ('p', 'A página **Ecrã** mostra que tipo de computador o Eduka-Desktop encontrou (portátil, computador de secretária, tablet ou '
           'máquina virtual) e o tamanho do ecrã.'),
     ('ul', [
-        '**Escala** (75 a 200 %): torna o texto, os ícones, os painéis e as janelas maiores ou mais pequenos ao mesmo tempo. A escala '
-        'recomendada está marcada. A nova escala é usada depois de terminar a sessão e voltar a entrar.',
+        '**Escala**: 75, 85, 95, 100, 125, 150, 175 ou 200 %, ou **Tamanho à escolha** em passos de 5 % com o controlo '
+        'deslizante, **−** e **+** (ou a roda do rato depois de clicar no controlo): torna o texto, os ícones, os painéis e as '
+        'janelas maiores ou mais pequenos ao mesmo tempo. A escala recomendada está marcada. A nova escala é usada depois de '
+        'terminar a sessão e voltar a entrar.',
         '**Ecrãs, projetores e televisores**: ver abaixo.',
         '**Gráficos**: as placas gráficas e os seus controladores, com conselhos quando falta um controlador ou o seu firmware. Em '
         'portáteis com duas placas, os jogos e programas que o pedem iniciam na placa dedicada; qualquer programa pode ser iniciado '
@@ -592,10 +605,10 @@ SECTIONS = [
 ]),
 ('help', 'Problemas e ajuda', [
     ('table', ['Problema', 'O que fazer'], [
-        ['Sem som', 'Som → escolha a saída certa e prima "Testar ambos"; Qualidade e correções → "Verificar o meu som".'],
+        ['Sem som', 'Clique no altifalante do painel: diz porquê não há som. Som → escolha a saída certa e prima "Testar ambos"; Qualidade e correções → "Verificar o meu som".'],
         ['Som com estalidos', 'Qualidade e correções → "Memória de som maior" e "Manter a placa de som acordada", depois "Aplicar e reiniciar o som".'],
         ['O projetor não tem som', 'Escolha a saída HDMI ou o perfil HDMI da placa.'],
-        ['O Wi-Fi não funciona', 'Wi-Fi e rede: escolha a rede e prima Ligar. Nenhuma rede na lista: Manutenção → Controladores e firmware, instale o firmware indicado e reinicie.'],
+        ['O Wi-Fi não funciona', 'Clique no ícone de rede e na rede e escreva a palavra-passe. Nenhuma rede na lista: a janela diz porquê e oferece um botão (Ligar o Wi-Fi, Usar este adaptador, Controladores…); Manutenção → Controladores e firmware indica o firmware a instalar; depois reinicie.'],
         ['Um programa bloqueou', 'Espere, ou [[Ctrl+Alt+Esc]] → Forçar fecho.'],
         ['Remover um programa', 'Clique nele com o botão direito no Eduka-Desktop → Desinstalar…'],
         ['O menu ou o painel parecem errados', 'Manutenção → Recarregar o Eduka-Desktop / Reiniciar o Eduka-Panel.'],

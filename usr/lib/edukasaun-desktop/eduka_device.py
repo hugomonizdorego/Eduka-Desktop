@@ -44,7 +44,19 @@ NOT_KEYBOARD = re.compile(r'power button|sleep button|lid switch|video bus|consu
                           r'hp wmi|ideapad|thinkpad extra', re.I)
 VM_NAMES = re.compile(r'qemu|kvm|virtualbox|vmware|bochs|hyper-v|virtual machine|xen|parallels|bhyve', re.I)
 
-SCALES = (0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+# Ready-made sizes of Eduka-Settings → Display → Scale (85 and 95 % since
+# 1.2.1); any size from 75 to 200 % in steps of 5 % can be set by hand.
+SCALES = (0.75, 0.85, 0.95, 1.0, 1.25, 1.5, 1.75, 2.0)
+SCALE_MIN, SCALE_MAX, SCALE_STEP = 0.75, 2.0, 0.05
+
+
+def valid_scale(value):
+    """The scale rounded to steps of 5 %, or None outside 75-200 %."""
+    try:
+        value = round(round(float(value) / SCALE_STEP) * SCALE_STEP, 2)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if SCALE_MIN - 1e-9 <= value <= SCALE_MAX + 1e-9 else None
 
 
 def _read(path):
@@ -294,8 +306,8 @@ def read_display(cfg=None):
     try:
         data = json.loads(display_file(cfg).read_text(encoding='utf-8'))
         if isinstance(data, dict):
-            scale = float(data.get('scale', 1.0))
-            return {'scale': scale if scale in SCALES else 1.0, 'auto': bool(data.get('auto', False))}
+            scale = valid_scale(data.get('scale', 1.0))
+            return {'scale': scale or 1.0, 'auto': bool(data.get('auto', False))}
     except (OSError, ValueError, TypeError):
         pass
     return None
@@ -352,8 +364,10 @@ def apply_scale(scale, auto=False, cfg=None):
     """Save the display scale for the next login of Eduka-Desktop (and LXQt):
     the [Environment] of ~/.config/lxqt/session.conf, which lxqt-session
     gives to every program of the session."""
-    if scale not in SCALES:
-        raise ValueError('scale must be one of 75, 100, 125, 150, 175 or 200 %')
+    value = valid_scale(scale)
+    if value is None or abs(value - float(scale)) > 0.001:
+        raise ValueError('the scale must be 75 to 200 % in steps of 5 %')
+    scale = value
     cfg = Path(cfg or config_home())
     env = scale_environment(scale) if scale != 1.0 else {k: None for k in scale_environment(1.5)}
     _set_environment(cfg/'lxqt'/'session.conf', env)
@@ -376,10 +390,12 @@ def first_login_scale(cfg=None):
     except OSError:
         m = None
     if m:
-        try:
-            have = min(SCALES, key=lambda v: abs(v - float(m.group(1))))
-        except ValueError:
-            have = 1.0
+        have = valid_scale(m.group(1))
+        if have is None:
+            try:
+                have = SCALE_MIN if float(m.group(1)) < SCALE_MIN else SCALE_MAX
+            except ValueError:
+                have = 1.0
         path = display_file(cfg); path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({'scale': have, 'auto': False}) + '\n', encoding='utf-8')
         return None

@@ -137,34 +137,40 @@ def popup_qss():
         card=f'background:rgba(255,255,255,{c});border:1px solid rgba(0,120,90,30);'
     u=ui
     rc_=qcolor(u['accent']); ring=f'rgba({rc_.red()},{rc_.green()},{rc_.blue()},60)'
-    rb, rc=(24, 20) if theme == THEME_PASTEL else (18, 14)
+    rb, rc=(22, 18) if theme == THEME_PASTEL else (16, 12)
     return ('QFrame#popupBox{'+box+f'border-radius:{rb}px;}}'
             'QFrame#acCard{'+card+f'border-radius:{rc}px;}}'
             f'QLabel{{color:{u["text"]};font-size:13px;background:transparent;}}'
-            f'QLabel#popTitle{{font-size:15px;font-weight:800;color:{u["title"]};}}'
+            f'QLabel#popTitle{{font-size:14px;font-weight:800;color:{u["title"]};}}'
             f'QLabel#popSub{{font-size:12px;color:{u["sub"]};}}'
             f'QLabel#popHint{{font-size:11px;color:{u["sub"]};}}'
-            f'QPushButton{{border:1px solid {u["btn_border"]};border-radius:11px;padding:7px 10px;background:{u["btn_bg"]};color:{u["text"]};font-weight:700;}}'
+            f'QPushButton{{border:1px solid {u["btn_border"]};border-radius:10px;padding:5px 10px;background:{u["btn_bg"]};color:{u["text"]};font-weight:700;}}'
             f'QPushButton:hover{{background:{u["btn_hover"]};border:1px solid {u["accent"]};}}'
-            f'QPushButton#menuLink{{background:transparent;border:0;border-radius:9px;padding:7px 8px;text-align:left;font-weight:600;color:{u["text"]};}}'
+            f'QPushButton#menuLink{{background:transparent;border:0;border-radius:8px;padding:5px 6px;text-align:left;font-weight:600;color:{u["text"]};}}'
             f'QPushButton#menuLink:hover{{background:{u["row_hover"]};border:0;}}'
             f'QPushButton#menuLink:disabled{{color:{u["sub"]};}}'
             f'QFrame#popLine{{background:{u["btn_border"]};border:0;}}'
             'QFrame#switchRow{background:transparent;border:0;}'
-            f'QLineEdit{{background:{u["field"]};border:1px solid {u["btn_border"]};border-radius:10px;padding:6px 8px;color:{u["text"]};}}'
+            f'QLineEdit{{background:{u["field"]};border:1px solid {u["btn_border"]};border-radius:9px;padding:5px 8px;color:{u["text"]};}}'
             f'QLineEdit:focus{{border:1px solid {u["accent"]};}}'
             f'QPushButton#primaryButton{{background:{u["accent"]};color:#ffffff;border:1px solid {u["accent_border"]};}}'
             f'QPushButton#primaryButton:hover{{background:{u["accent_hover"]};}}'
             f'QPushButton#primaryButton:disabled{{background:{u["switch_off"]};color:{u["sub"]};border:1px solid {u["btn_border"]};}}'
-            f'QPushButton#switch{{min-width:52px;padding:5px 8px;border-radius:13px;background:{u["switch_off"]};color:{u["switch_off_text"]};}}'
+            f'QPushButton#switch{{min-width:48px;padding:4px 8px;border-radius:12px;background:{u["switch_off"]};color:{u["switch_off_text"]};}}'
             f'QPushButton#switch:checked{{background:{u["accent"]};color:#ffffff;border:1px solid {u["accent_border"]};}}'
-            'QPushButton#netRow{text-align:left;padding:8px 10px;border-radius:12px;background:transparent;border:1px solid transparent;}'
+            'QPushButton#netRow{text-align:left;padding:4px 8px;border-radius:10px;background:transparent;border:1px solid transparent;}'
             f'QPushButton#netRow:hover{{background:{u["row_hover"]};border:1px solid {u["accent"]};}}'
             f'QPushButton#netRow[active="true"]{{background:{u["row_active"]};border:1px solid {u["accent"]};}}'
-            f'QToolButton#roundIcon{{background:{u["btn_bg"]};border:1px solid {u["btn_border"]};border-radius:16px;padding:5px;}}'
+            f'QToolButton#roundIcon{{background:{u["btn_bg"]};border:1px solid {u["btn_border"]};border-radius:14px;padding:4px;}}'
             f'QToolButton#roundIcon:hover{{background:{u["btn_hover"]};border:1px solid {u["accent"]};}}'
             f'QToolButton#roundIcon:checked{{background:{u["accent"]};border:1px solid {u["accent_border"]};}}'
-            f'QComboBox{{background:{u["field"]};border:1px solid {u["btn_border"]};border-radius:10px;padding:5px 8px;color:{u["text"]};}}'
+            # − and + beside the volume and brightness sliders (1.2.1).
+            f'QToolButton#stepButton{{background:transparent;border:1px solid {u["btn_border"]};border-radius:11px;padding:0;'
+            f'min-width:22px;max-width:22px;min-height:22px;max-height:22px;font-size:15px;font-weight:800;color:{u["text"]};}}'
+            f'QToolButton#stepButton:hover{{background:{u["btn_hover"]};border:1px solid {u["accent"]};}}'
+            f'QToolButton#stepButton:pressed{{background:{u["accent"]};color:#ffffff;border:1px solid {u["accent_border"]};}}'
+            f'QToolButton#stepButton:disabled{{color:{u["sub"]};border:1px solid {u["btn_border"]};}}'
+            f'QComboBox{{background:{u["field"]};border:1px solid {u["btn_border"]};border-radius:9px;padding:3px 8px;color:{u["text"]};}}'
             f'QComboBox QAbstractItemView{{background:{u["cal"]};color:{u["text"]};selection-background-color:{u["accent"]};selection-color:#ffffff;border:1px solid {u["btn_border"]};outline:0;}}'
             'QScrollArea,QScrollArea>QWidget>QWidget{background:transparent;border:0;}'
             'QScrollBar:vertical{background:transparent;width:8px;margin:2px;}'
@@ -172,10 +178,10 @@ def popup_qss():
             'QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0px;}'
             # Slider: a soft track and a filled knob with a white ring; the
             # widget is tall enough that the knob is never cut off.
-            'QSlider:horizontal{min-height:26px;background:transparent;}'
-            f'QSlider::groove:horizontal{{height:8px;border-radius:4px;background:{u["groove"]};}}'
-            f'QSlider::sub-page:horizontal{{background:{u["accent"]};border-radius:4px;}}'
-            f'QSlider::handle:horizontal{{width:14px;height:14px;margin:-6px 0;border-radius:10px;background:{u["accent"]};border:3px solid {ring};}}'
+            'QSlider:horizontal{min-height:22px;background:transparent;}'
+            f'QSlider::groove:horizontal{{height:6px;border-radius:3px;background:{u["groove"]};}}'
+            f'QSlider::sub-page:horizontal{{background:{u["accent"]};border-radius:3px;}}'
+            f'QSlider::handle:horizontal{{width:12px;height:12px;margin:-6px 0;border-radius:9px;background:{u["accent"]};border:3px solid {ring};}}'
             f'QSlider::handle:horizontal:hover{{background:{u["accent_hover"]};}}'
             f'QSlider::sub-page:horizontal:disabled{{background:{u["groove_off"]};}}'
             f'QSlider::handle:horizontal:disabled{{background:{u["groove_off"]};}}'
@@ -184,8 +190,8 @@ def popup_qss():
 
 def popup_header(icon, title, subtitle=''):
     """Icon + title + subtitle row shared by the Sound and Network popups."""
-    row=QHBoxLayout(); row.setSpacing(10)
-    pic=QLabel(); pic.setPixmap(get_icon(icon,'preferences-system').pixmap(30,30)); row.addWidget(pic)
+    row=QHBoxLayout(); row.setSpacing(8)
+    pic=QLabel(); pic.setPixmap(get_icon(icon,'preferences-system').pixmap(24,24)); row.addWidget(pic)
     text=QVBoxLayout(); text.setSpacing(0)
     t=QLabel(title); t.setObjectName('popTitle'); sub=QLabel(subtitle); sub.setObjectName('popSub')
     text.addWidget(t); text.addWidget(sub); row.addLayout(text, 1)
@@ -220,12 +226,13 @@ class PopupFrame(QFrame):
         composited=compositor_running()
         if composited: self.setAttribute(Qt.WA_TranslucentBackground)
         self.box=QFrame(self); self.box.setObjectName('popupBox'); lay=QVBoxLayout(self); lay.setContentsMargins(*((6,6,6,6) if composited else (0,0,0,0))); lay.addWidget(self.box)
-        self.v=QVBoxLayout(self.box); self.v.setContentsMargins(16,14,16,14); self.v.setSpacing(10)
+        # 1.2.1: slimmer popups (smaller margins and gaps).
+        self.v=QVBoxLayout(self.box); self.v.setContentsMargins(12,10,12,10); self.v.setSpacing(6)
         # Without a compositor a translucent popup gets black corners: the
         # popup stays opaque and its corners are cut off with a mask.
         self.setStyleSheet(popup_qss())
         if not composited:
-            round_window_shape(self, 18)
+            round_window_shape(self, 16)
         self._fade=None
         # Popup shadows disabled in low resource mode to avoid sluggish LXQt/QEMU sessions.
         if read_panel_config().get('enable_shadows', False) and not read_panel_config().get('low_resource_mode', True):
@@ -239,6 +246,18 @@ class PopupFrame(QFrame):
         if anchor:
             panel, g=anchor
             QTimer.singleShot(0, lambda: self.move(panel.popup_position(self.width(), self.height(), g)) if self.isVisible() else None)
+
+    def resizeEvent(self, e):
+        # 1.2.1: Qt also grows a popup by itself when its content grows (after
+        # the layout ran); it then stays beside the panel instead of
+        # covering it.
+        super().resizeEvent(e)
+        anchor=getattr(self, '_anchor', None)
+        if anchor and self.isVisible() and e.oldSize().isValid() and e.size() != e.oldSize():
+            panel, g=anchor
+            pos=panel.popup_position(self.width(), self.height(), g)
+            if pos != self.pos():
+                self.move(pos)
 
     def showEvent(self, e):
         super().showEvent(e)
@@ -495,9 +514,12 @@ def collect_status():
     if st['bt_hw']:
         o=_run_text(['bluetoothctl','show'])
         if o is not None: st['bt_on']='Powered: yes' in o
-    o=_run_text(['pactl','get-sink-volume','@DEFAULT_SINK@']); m=re.search(r'(\d+)%', o or '')
-    st['volume']=int(m.group(1)) if m else None
-    o=_run_text(['pactl','get-sink-mute','@DEFAULT_SINK@']); st['muted']='yes' in (o or '').lower()
+    # 1.2.1: pactl, else wpctl (PipeWire without pipewire-pulse), else amixer.
+    try:
+        import eduka_volume
+        st['volume'], st['muted'], st['sound_tool']=eduka_volume.read()
+    except Exception:
+        st['volume'], st['muted'], st['sound_tool']=None, False, ''
     o=_run_text(['lpstat','-p']); st['printers']=bool((o or '').strip())
     o=_run_text(['setxkbmap','-query']); m=re.search(r'^layout:\s*([^\s,]+)', o or '', re.M)
     st['layout']=(m.group(1) if m else 'en')[:3].upper()
@@ -506,6 +528,39 @@ def collect_status():
     st['players']=mpris_players() if MEDIA_WANTED['on'] else []
     st['battery']=battery_info()
     return st
+
+
+SOUND_JOBS={'busy': False, 'jobs': []}
+
+def sound_set(volume=None, mute=None, mic=False):
+    """Volume (percent) or mute (True, False, 'toggle') of the default
+    output, or of the microphone: off the GUI thread and one change after the
+    other; of quick slider moves only the last volume is sent. eduka_volume
+    uses pactl, wpctl or amixer, whichever answers (1.2.1)."""
+    import threading
+    lock=SOUND_JOBS.setdefault('lock', threading.Lock())
+    job=('volume', int(volume), mic) if volume is not None else ('mute', mute, mic)
+    with lock:
+        if job[0] == 'volume':
+            SOUND_JOBS['jobs']=[j for j in SOUND_JOBS['jobs'] if not (j[0] == 'volume' and j[2] == mic)]
+        SOUND_JOBS['jobs'].append(job)
+        if SOUND_JOBS['busy']:
+            return
+        SOUND_JOBS['busy']=True
+    threading.Thread(target=_sound_jobs, args=(lock,), daemon=True).start()
+
+def _sound_jobs(lock):
+    while True:
+        with lock:
+            if not SOUND_JOBS['jobs']:
+                SOUND_JOBS['busy']=False; return
+            kind, value, mic=SOUND_JOBS['jobs'].pop(0)
+        try:
+            import eduka_volume
+            if kind == 'volume': eduka_volume.set_volume(value, mic)
+            else: eduka_volume.set_mute(value, mic)
+        except Exception:
+            pass
 
 
 class StatusWorker(QThread):
@@ -2061,8 +2116,8 @@ class ActionCenter(PopupFrame):
         self.bv.addWidget(self.update_button)
 
         # Sound and brightness at the bottom, always in reach (not scrolled).
-        card=QFrame(); card.setObjectName('acCard'); self.sound_card=card; cl=QGridLayout(card); cl.setContentsMargins(10,8,10,10); cl.setHorizontalSpacing(8); cl.setVerticalSpacing(6)
-        self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(18,18)); self.mute.setFixedSize(34,34)
+        card=QFrame(); card.setObjectName('acCard'); self.sound_card=card; cl=QGridLayout(card); cl.setContentsMargins(8,6,8,8); cl.setHorizontalSpacing(6); cl.setVerticalSpacing(4)
+        self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(18,18)); self.mute.setFixedSize(30,30)
         self.mute.setAccessibleName('Mute'); self.mute.setToolTip('Mute / unmute'); self.mute.clicked.connect(self.toggle_mute)
         self.vol_slider=QSlider(Qt.Horizontal); self.vol_slider.setRange(0,100); self.vol_slider.setAccessibleName('Volume')
         try:
@@ -2070,15 +2125,21 @@ class ActionCenter(PopupFrame):
         except Exception:
             pass
         self.vol_value=QLabel('')
-        self.sound_more=QToolButton(); self.sound_more.setObjectName('roundIcon'); self.sound_more.setFixedSize(34,34)
+        self.sound_more=QToolButton(); self.sound_more.setObjectName('roundIcon'); self.sound_more.setFixedSize(30,30)
         self.sound_more.setIcon(QIcon(arrow_icon_path('right', self.ink))); self.sound_more.setIconSize(QSize(12,12))
         self.sound_more.setAccessibleName('Sound output and settings'); self.sound_more.setToolTip('Output device and sound settings'); self.sound_more.clicked.connect(self.sound_menu)
-        self.bri_icon=QLabel(); self.bri_icon.setFixedSize(34,34); self.bri_icon.setAlignment(Qt.AlignCenter); self.bri_icon.setPixmap(get_icon('display-brightness','video-display').pixmap(18,18))
+        self.bri_icon=QLabel(); self.bri_icon.setFixedSize(30,30); self.bri_icon.setAlignment(Qt.AlignCenter); self.bri_icon.setPixmap(get_icon('display-brightness','video-display').pixmap(18,18))
         self.bri_slider=QSlider(Qt.Horizontal); self.bri_slider.setRange(5,100); self.bri_slider.setAccessibleName('Screen brightness'); self.bri_value=QLabel('')
-        for w in (self.vol_value, self.bri_value): w.setFixedWidth(40); w.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
-        cl.addWidget(self.mute,0,0); cl.addWidget(self.vol_slider,0,1); cl.addWidget(self.vol_value,0,2); cl.addWidget(self.sound_more,0,3)
-        cl.addWidget(self.bri_icon,1,0); cl.addWidget(self.bri_slider,1,1); cl.addWidget(self.bri_value,1,2)
-        self.battery_label=QLabel(''); cl.addWidget(self.battery_label,2,0,1,4)
+        for w in (self.vol_value, self.bri_value): w.setFixedWidth(38); w.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
+        # 1.2.1: − and + beside both sliders (5 % a click).
+        self.vol_less, self.vol_more=slider_steps(self.vol_slider, 'Volume down', 'Volume up')
+        self.bri_less, self.bri_more=slider_steps(self.bri_slider, 'Darker', 'Brighter')
+        cl.addWidget(self.mute,0,0); cl.addWidget(self.vol_less,0,1); cl.addWidget(self.vol_slider,0,2); cl.addWidget(self.vol_more,0,3)
+        cl.addWidget(self.vol_value,0,4); cl.addWidget(self.sound_more,0,5)
+        cl.addWidget(self.bri_icon,1,0); cl.addWidget(self.bri_less,1,1); cl.addWidget(self.bri_slider,1,2); cl.addWidget(self.bri_more,1,3)
+        cl.addWidget(self.bri_value,1,4)
+        cl.setColumnStretch(2, 1)
+        self.battery_label=QLabel(''); cl.addWidget(self.battery_label,2,0,1,6)
         self.battery_label.setObjectName('popHint')
         self._vol_timer=QTimer(self); self._vol_timer.setSingleShot(True); self._vol_timer.timeout.connect(self.apply_volume)
         self._bri_timer=QTimer(self); self._bri_timer.setSingleShot(True); self._bri_timer.timeout.connect(self.apply_brightness)
@@ -2475,6 +2536,7 @@ class ActionCenter(PopupFrame):
         self.notch_button.blockSignals(True); self.notch_button.setChecked(notch_enabled()); self.notch_button.blockSignals(False)
         vol=st.get('volume')
         self.vol_slider.blockSignals(True); self.vol_slider.setEnabled(vol is not None); self.vol_slider.setValue(int(vol or 0)); self.vol_slider.blockSignals(False)
+        for w in (self.vol_less, self.vol_more): w.setEnabled(vol is not None)
         self.vol_value.setText(f'{vol}%' if vol is not None else '—')
         self.mute.blockSignals(True); self.mute.setChecked(bool(st.get('muted'))); self.mute.setEnabled(vol is not None); self.mute.blockSignals(False)
         self.update_sound_icon()
@@ -2483,6 +2545,7 @@ class ActionCenter(PopupFrame):
         self.bri_slider.blockSignals(True)
         self.bri_slider.setMinimum(SOFTWARE_BRIGHTNESS_MIN if method == 'software' else 5)
         self.bri_slider.setEnabled(bri is not None); self.bri_slider.setValue(int(bri or 100))
+        for w in (self.bri_less, self.bri_more): w.setEnabled(bri is not None)
         self.bri_slider.blockSignals(False)
         self.bri_value.setText(f'{bri}%' if bri is not None else '—')
         self.bri_slider.setToolTip({'backlight':'Screen brightness','software':'Screen brightness (display has no backlight control; adjusted by Eduka)'}.get(method, 'Brightness is not available on this display'))
@@ -2573,7 +2636,7 @@ class ActionCenter(PopupFrame):
         if cmd: self.launch(cmd)
 
     def toggle_mute(self, on):
-        safe_popen(['pactl','set-sink-mute','@DEFAULT_SINK@','1' if on else '0'])
+        sound_set(mute=bool(on))
         self.panel.last_status['muted']=bool(on); self.update_sound_icon()
         QTimer.singleShot(400, self.panel.update_status_icons)
 
@@ -2592,7 +2655,7 @@ class ActionCenter(PopupFrame):
     def apply_volume(self):
         value=self.vol_slider.value()
         self.panel.last_status['volume']=value
-        safe_popen(['pactl','set-sink-volume','@DEFAULT_SINK@',f'{value}%'])
+        sound_set(volume=value)
         QTimer.singleShot(400, self.panel.update_status_icons)
 
     def apply_brightness(self):
@@ -2620,15 +2683,26 @@ def _nm_split(line):
 
 def output_devices():
     """Outputs (name, description in the user's language) and the default one,
-    from pactl's JSON (eduka_audio); EasyEffects' own sink is no device."""
+    from pactl's JSON (eduka_audio); EasyEffects' own sink is no device.
+    1.2.1: without pactl (or pipewire-pulse) WirePlumber lists them (wpctl).
+    'server' is '' when no sound system answers."""
     try:
         import eduka_audio
         info=eduka_audio.server_info()
-        sinks=[{'name': d['name'], 'description': d['description'], 'kind': d['kind']}
-               for d in eduka_audio.sinks(info) if d['kind'] != 'effects']
-        return {'sinks': sinks, 'default': info.get('default_sink') or ''}
+        if info.get('server'):
+            sinks=[{'name': d['name'], 'description': d['description'], 'kind': d['kind']}
+                   for d in eduka_audio.sinks(info) if d['kind'] != 'effects']
+            return {'sinks': sinks, 'default': info.get('default_sink') or '', 'server': info['server']}
     except Exception:
-        return {'sinks': [], 'default': ''}
+        pass
+    try:
+        import eduka_volume
+        sinks=eduka_volume.wpctl_sinks()
+        if sinks is not None:
+            return {'sinks': sinks, 'default': next((s['name'] for s in sinks if s['default']), ''), 'server': 'pipewire'}
+    except Exception:
+        pass
+    return {'sinks': [], 'default': '', 'server': ''}
 
 
 def choose_output_device(name):
@@ -2636,6 +2710,8 @@ def choose_output_device(name):
     import threading
     def work():
         try:
+            if str(name).isdigit():        # a WirePlumber id (no pactl)
+                import eduka_volume; eduka_volume.set_default_sink(name); return
             import eduka_audio; eduka_audio.set_default('sink', name)
         except Exception:
             safe_popen(['pactl', 'set-default-sink', name])
@@ -2645,7 +2721,13 @@ def choose_output_device(name):
 class SinkWorker(QThread):
     ready=pyqtSignal(object)
     def run(self):
-        self.ready.emit(output_devices())
+        data=output_devices()
+        try:
+            import eduka_volume
+            data['volume']=eduka_volume.read()[0]
+        except Exception:
+            data['volume']=None
+        self.ready.emit(data)
 
 
 # --- Removable drives -------------------------------------------------------
@@ -2783,7 +2865,7 @@ class DrivesPopup(PopupFrame):
     space, Open, Eject and Safely remove."""
     def __init__(self, panel):
         super().__init__(panel); self.panel=panel
-        self.box.setFixedWidth(420); self.setAccessibleName('Removable drives')
+        self.box.setFixedWidth(370); self.setAccessibleName('Removable drives')
         head, _icon, self.subtitle=popup_header('drive-removable-media', 'Removable drives', '')
         self.v.addLayout(head)
         self.list=QVBoxLayout(); self.list.setSpacing(6); self.v.addLayout(self.list)
@@ -2963,7 +3045,7 @@ class TouchpadPopup(PopupFrame):
         super().__init__(panel); self.panel=panel
         import eduka_input as ei
         self.ei=ei; self.cfg=ei.input_config()
-        self.box.setFixedWidth(330); self.setAccessibleName('Touchpad')
+        self.box.setFixedWidth(300); self.setAccessibleName('Touchpad')
         names=', '.join(d['name'] for d in panel.touchpad_devices) or _('Touchpad')
         head, _icon, sub=popup_header('input-touchpad', 'Touchpad', names); self.v.addLayout(head)
         _icon.setPixmap(ei.touchpad_icon(60, accent=theme_accent()).pixmap(30, 30))
@@ -3014,12 +3096,29 @@ class ToggleSwitch(QAbstractButton):
 
 def switch_row(title, subtitle=''):
     """A row with a bold title (and gray subtitle) on the left and a switch."""
-    row=QFrame(); row.setObjectName('switchRow'); lay=QHBoxLayout(row); lay.setContentsMargins(6,4,4,4); lay.setSpacing(8)
+    row=QFrame(); row.setObjectName('switchRow'); lay=QHBoxLayout(row); lay.setContentsMargins(4,2,2,2); lay.setSpacing(8)
     text=QVBoxLayout(); text.setSpacing(0)
     t=QLabel(title); t.setObjectName('popTitle'); t.setStyleSheet('font-size:13px;'); text.addWidget(t)
     sub=QLabel(subtitle); sub.setObjectName('popSub'); sub.setVisible(bool(subtitle)); text.addWidget(sub)
     lay.addLayout(text, 1); sw=ToggleSwitch(); lay.addWidget(sw)
     return row, sw, sub
+
+
+def slider_steps(slider, less, more, step=5):
+    """− and + buttons for a slider (1.2.1): a click moves it to the next
+    multiple of `step`, holding a button down keeps moving it. Returns
+    (minus, plus); `less` and `more` are their names for screen readers."""
+    def button(text, sign, name):
+        b=QToolButton(); b.setObjectName('stepButton'); b.setText(text); b.setCursor(Qt.PointingHandCursor)
+        b.setAutoRepeat(True); b.setAutoRepeatDelay(350); b.setAutoRepeatInterval(110)
+        b.setAccessibleName(_(name)); b.setToolTip(_(name))
+        def move():
+            v=slider.value()
+            target=(v//step+1)*step if sign > 0 else (-(-v//step)-1)*step
+            slider.setValue(max(slider.minimum(), min(slider.maximum(), target)))
+        b.clicked.connect(move)
+        return b
+    return button('−', -1, less), button('+', 1, more)
 
 
 def eye_icon(opened, color, size=18):
@@ -3082,11 +3181,64 @@ class WifiScanWorker(QThread):
                 secure=bool(f[3].strip() and f[3].strip() != '--')
                 old=seen.get(ssid)
                 if old is None or active or signal > old['signal']:
-                    seen[ssid]={'ssid':ssid,'active':active or (old or {}).get('active',False),'signal':signal,'secure':secure}
+                    seen[ssid]={'ssid':ssid,'active':active or (old or {}).get('active',False),'signal':signal,'secure':secure,
+                                'security': f[3].strip() if secure else ''}
             result['networks']=sorted(seen.values(), key=lambda n: (not n['active'], -n['signal'], n['ssid'].casefold()))
             known=_run_text(['nmcli','-t','-f','NAME,TYPE','connection','show'])
             result['known']={_nm_split(l)[0] for l in (known or '').splitlines() if 'wireless' in l}
+        result['problem']=('', '')
+        if not result['networks']:
+            # 1.2.1: why there is no Wi-Fi (no driver or firmware, switched off, unmanaged …).
+            try:
+                import eduka_network; result['problem']=eduka_network.problem()
+            except Exception:
+                pass
         self.ready.emit(result)
+
+
+class WifiConnectWorker(QThread):
+    """eduka_network.connect() off the GUI thread: (ok, kind, message)."""
+    done=pyqtSignal(bool, str, str)
+    def __init__(self, parent, ssid, password='', security=''):
+        super().__init__(parent); self.args=(ssid, password, security)
+    def run(self):
+        try:
+            import eduka_network
+            ok, kind, msg=eduka_network.connect(*self.args)
+        except Exception as e:
+            ok, kind, msg=False, 'other', str(e)
+        self.done.emit(ok, kind, msg)
+
+
+class WifiFixWorker(QThread):
+    done=pyqtSignal(bool)
+    def __init__(self, parent, key, detail):
+        super().__init__(parent); self.args=(key, detail)
+    def run(self):
+        try:
+            import eduka_network
+            ok=eduka_network.fix(*self.args)[0]
+        except Exception:
+            ok=False
+        self.done.emit(ok)
+
+
+def _wifi_texts():
+    try:
+        import eduka_network
+        return eduka_network.PROBLEMS, eduka_network.FIXES, eduka_network.ERRORS
+    except Exception:
+        return {}, {}, {}
+
+def wifi_problem_text(key, detail=''):
+    """Why no Wi-Fi network is listed (eduka_network.problem()), in words."""
+    return _(_wifi_texts()[0].get(key, 'No Wi-Fi networks found.')).replace('{d}', detail or '?')
+
+def wifi_error_text(kind, message):
+    """A failed connection in words (eduka_network.connect())."""
+    text=_wifi_texts()[2].get(kind)
+    if text: return _(text)
+    return _('Could not connect: {e}').replace('{e}', message or _('unknown error'))
 
 
 def _signal_icon(signal):
@@ -3102,7 +3254,8 @@ class NetworkPopup(PopupFrame):
     and press Connect — no extra window."""
     def __init__(self, panel):
         super().__init__(panel); self.panel=panel; self.proc=None; self.editor=None; self._queue=[]
-        self.box.setFixedWidth(360); self.setAccessibleName('Network')
+        self.connecting=None; self.known=set()
+        self.box.setFixedWidth(320); self.setAccessibleName('Network')
         st=panel.last_status or {}
         self.wired_row, self.wired_switch, self.wired_sub=switch_row('Wired')
         self.wired_row.setVisible(False); self.wired_switch.clicked.connect(self.toggle_wired); self.v.addWidget(self.wired_row)
@@ -3112,7 +3265,9 @@ class NetworkPopup(PopupFrame):
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         self.list_widget=QWidget(); self.list_layout=QVBoxLayout(self.list_widget); self.list_layout.setContentsMargins(0,0,0,0); self.list_layout.setSpacing(2)
         self.scroll=QScrollArea(); self.scroll.setWidgetResizable(True); self.scroll.setFrameShape(QFrame.NoFrame); self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.scroll.setWidget(self.list_widget); self.scroll.setFixedHeight(min(300, max(200, panel.popup_room()-200))); self.v.addWidget(self.scroll)
+        # 1.2.1: the list is as tall as its networks (up to a limit), no empty space.
+        self._list_max=min(300, max(160, panel.popup_room()-200))
+        self.scroll.setWidget(self.list_widget); self.scroll.setFixedHeight(90); self.v.addWidget(self.scroll)
         self.message=QLabel(''); self.message.setObjectName('popHint'); self.message.setWordWrap(True); self.message.hide(); self.v.addWidget(self.message)
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         refresh=link_row('Refresh', 'view-refresh'); refresh.clicked.connect(self.scan); self.v.addWidget(refresh)
@@ -3133,6 +3288,16 @@ class NetworkPopup(PopupFrame):
     def show_message(self, text):
         self.clear_list(); lab=QLabel(text); lab.setObjectName('popSub'); lab.setAlignment(Qt.AlignCenter); lab.setWordWrap(True)
         self.list_layout.addWidget(lab); self.list_layout.addStretch()
+        QTimer.singleShot(0, self.fit_list)
+
+    def fit_list(self):
+        """The list as tall as its rows, between 90 px and the room there is."""
+        try:
+            h=self.list_widget.sizeHint().height()+4
+            self.scroll.setFixedHeight(max(90, min(self._list_max, h)))
+            self.refit()
+        except RuntimeError:
+            pass
 
     def clear_list(self):
         self.editor=None
@@ -3160,7 +3325,35 @@ class NetworkPopup(PopupFrame):
             except (TypeError, RuntimeError):
                 pass
             self.worker=None
+        if self.connecting is not None:
+            try:
+                self.connecting.done.disconnect()
+            except (TypeError, RuntimeError):
+                pass
+            self.connecting=None
         super().closeEvent(e)
+
+    def show_problem(self, key, detail):
+        """The reason there is no Wi-Fi list, with a button when it helps."""
+        self.show_message(wifi_problem_text(key, detail))
+        label=_wifi_texts()[1].get(key)
+        if not label:
+            return
+        b=QPushButton(_(label)); b.setObjectName('primaryButton'); b.setCursor(Qt.PointingHandCursor)
+        if key in ('no-driver', 'no-firmware'):
+            b.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page maintenance')))
+        else:
+            def repair():
+                b.setEnabled(False); self.note(_('Working…'))
+                w=WifiFixWorker(self.panel, key, detail); self._fix=w
+                def done(_ok):
+                    try:
+                        self.note(''); QTimer.singleShot(1500, self.scan); QTimer.singleShot(800, self.panel.update_status_icons)
+                    except RuntimeError:
+                        pass
+                w.done.connect(done); w.finished.connect(w.deleteLater); w.start()
+            b.clicked.connect(repair)
+        self.list_layout.insertWidget(1, b, 0, Qt.AlignHCenter)
 
     def fill(self, result):
         wired=result.get('wired') or []
@@ -3171,7 +3364,7 @@ class NetworkPopup(PopupFrame):
             self.wired_sub.setVisible(True); self.wired_sub.setText(_('Connected') if on else _('Cable not connected') if all('unavailable' in w['state'] for w in wired) else _('Off'))
         QTimer.singleShot(0, self.refit)
         if not result.get('nm'):
-            self.show_message(_('NetworkManager is not available.')); return
+            self.show_problem('no-nm', ''); return
         if self.panel.last_status.get('wifi_on') is False:
             self.show_message(_('Wi-Fi is off.')); return
         nets=result.get('networks') or []
@@ -3179,7 +3372,12 @@ class NetworkPopup(PopupFrame):
         self.wifi_sub.setVisible(True)
         self.wifi_sub.setText(_('Connected to {n}').replace('{n}', active) if active else _('Not connected'))
         if not nets:
-            self.show_message(_('No Wi-Fi networks found.')); return
+            key, detail=result.get('problem') or ('', '')
+            if key:
+                self.show_problem(key, detail)
+            else:
+                self.show_message(_('No Wi-Fi networks found.'))
+            return
         self.clear_list(); self.known=result.get('known') or set()
         ink=qcolor(ui_colors()['text'])
         for n in nets[:24]:
@@ -3192,10 +3390,11 @@ class NetworkPopup(PopupFrame):
             pct=QLabel(f"{n['signal']}%"); pct.setObjectName('popSub'); pct.setFixedWidth(38); pct.setAlignment(Qt.AlignRight | Qt.AlignVCenter); lay.addWidget(pct)
             ic=QLabel(); ic.setPixmap(signal_pixmap(n['signal'], n['secure'], ink)); lay.addWidget(ic)
             for w in row.findChildren(QLabel): w.setAttribute(Qt.WA_TransparentForMouseEvents)
-            row.setMinimumHeight(34)
+            row.setMinimumHeight(32)
             row.clicked.connect(lambda _=False, net=n, r=row: self.choose(net, r))
             self.list_layout.addWidget(row)
         self.list_layout.addStretch()
+        QTimer.singleShot(0, self.fit_list)
 
     def toggle_wifi(self, on):
         safe_popen(['nmcli','radio','wifi','on' if on else 'off'])
@@ -3238,16 +3437,43 @@ class NetworkPopup(PopupFrame):
         if self.editor is not None:
             self.editor.deleteLater(); self.editor=None
         if net['active']:
-            self.inline(row, ssid, disconnect=True); return
-        if ssid in getattr(self, 'known', set()):
-            self.run(['nmcli','connection','up','id',ssid], _('Connected to {n}').replace('{n}', ssid)); return
-        if net['secure']:
-            self.inline(row, ssid); return
-        self.run(['nmcli','device','wifi','connect',ssid], _('Connected to {n}').replace('{n}', ssid))
+            self.inline(row, net, disconnect=True); return
+        if ssid in self.known or not net['secure']:
+            self.connect_net(net, row); return
+        self.inline(row, net)
 
-    def inline(self, row, ssid, disconnect=False):
+    def connect_net(self, net, row, password=''):
+        """Connect in a thread (eduka_network, 1.2.1). A saved network whose
+        password no longer works, and a wrong new password, open the password
+        field (again)."""
+        if self.connecting is not None:
+            return
+        self.note(_('Connecting…'))
+        w=WifiConnectWorker(self.panel, net['ssid'], password, net.get('security', '')); self.connecting=w
+        def done(ok, kind, message, n=net, r=row):
+            self.connecting=None
+            if ok:
+                self.note('✓ '+_('Connected to {n}').replace('{n}', n['ssid'])); QTimer.singleShot(600, self.scan)
+            else:
+                self.note(wifi_error_text(kind, message), error=True)
+                if kind == 'password' and n['secure']:
+                    field=getattr(self, 'editor_field', None)
+                    if self.editor is not None and field is not None and getattr(self, 'editor_ssid', '') == n['ssid']:
+                        field.clear(); field.setFocus()
+                    else:
+                        try:
+                            self.inline(r, n)
+                        except RuntimeError:
+                            pass
+            QTimer.singleShot(300, self.panel.update_status_icons)
+        w.done.connect(done); w.finished.connect(w.deleteLater); w.start()
+
+    def inline(self, row, net, disconnect=False):
         """Password field (or Disconnect) right under the network."""
-        box=QFrame(); box.setObjectName('acCard'); lay=QVBoxLayout(box); lay.setContentsMargins(10,8,10,8); lay.setSpacing(6)
+        ssid=net['ssid']
+        if self.editor is not None:
+            self.editor.deleteLater(); self.editor=None
+        box=QFrame(); box.setObjectName('acCard'); lay=QVBoxLayout(box); lay.setContentsMargins(8,6,8,6); lay.setSpacing(4)
         btns=QHBoxLayout(); btns.setSpacing(6)
         if disconnect:
             lab=QLabel(_('Connected to {n}').replace('{n}', ssid)); lab.setObjectName('popSub'); lay.addWidget(lab)
@@ -3266,15 +3492,16 @@ class NetworkPopup(PopupFrame):
             pw.textChanged.connect(lambda t: ok.setEnabled(len(t) >= 8 or (0 < len(t) and len(t) in (5, 13))))
             def go():
                 if not ok.isEnabled(): return
-                self.run(['nmcli','device','wifi','connect',ssid,'password',pw.text()], _('Connected to {n}').replace('{n}', ssid),
-                         after=lambda success: (pw.clear(), pw.setFocus()) if not success else None)
+                self.connect_net(net, row, pw.text())
             ok.clicked.connect(go); pw.returnPressed.connect(go)
-            cancel=QPushButton(_('Cancel')); cancel.clicked.connect(lambda: (box.deleteLater(), setattr(self, 'editor', None), self.note('')))
+            self.editor_field=pw; self.editor_ssid=ssid
+            cancel=QPushButton(_('Cancel')); cancel.clicked.connect(lambda: (box.deleteLater(), setattr(self, 'editor', None), self.note(''), QTimer.singleShot(60, self.fit_list)))
             btns.addStretch(1); btns.addWidget(cancel); btns.addWidget(ok)
             QTimer.singleShot(0, pw.setFocus)
         lay.addLayout(btns)
         idx=self.list_layout.indexOf(row); self.list_layout.insertWidget(idx+1, box); self.editor=box
         translate_tree(box)
+        QTimer.singleShot(0, self.fit_list)
         QTimer.singleShot(50, lambda: self.scroll.ensureWidgetVisible(box))
 
 
@@ -3298,36 +3525,44 @@ class SoundPopup(PopupFrame):
     """Launch player, volume with mute, output device and sound settings."""
     def __init__(self, panel):
         super().__init__(panel); self.panel=panel
-        self.box.setFixedWidth(340); self.setAccessibleName('Sound')
+        self.box.setFixedWidth(300); self.setAccessibleName('Sound')
         st=panel.last_status or {}
         players=media_player_apps()
         if players:
             head=QPushButton(_('Launch player')); head.setObjectName('menuLink'); head.setCheckable(True); head.setChecked(True)
             head.setStyleSheet('font-weight:800;')
             self.v.addWidget(head)
-            self.player_box=QWidget(); pl=QVBoxLayout(self.player_box); pl.setContentsMargins(0,0,0,0); pl.setSpacing(2)
+            self.player_box=QWidget(); pl=QVBoxLayout(self.player_box); pl.setContentsMargins(0,0,0,0); pl.setSpacing(0)
             for app in players:
                 b=QPushButton(); b.setObjectName('netRow'); b.setCursor(Qt.PointingHandCursor); b.setAccessibleName(app.get('name',''))
-                lay=QHBoxLayout(b); lay.setContentsMargins(10,3,8,3)
+                lay=QHBoxLayout(b); lay.setContentsMargins(8,1,6,1); lay.setSpacing(8)
+                ic=QLabel(); ic.setPixmap(get_icon(app.get('icon'), 'multimedia-player').pixmap(20,20)); ic.setAttribute(Qt.WA_TransparentForMouseEvents); lay.addWidget(ic)
                 name=QLabel(app.get('name','')); name.setAttribute(Qt.WA_TransparentForMouseEvents); lay.addWidget(name, 1)
-                ic=QLabel(); ic.setPixmap(get_icon(app.get('icon'), 'multimedia-player').pixmap(26,26)); ic.setAttribute(Qt.WA_TransparentForMouseEvents); lay.addWidget(ic)
-                b.setMinimumHeight(36); b.clicked.connect(lambda _=False, a=app: (self.close(), launch_entry(a)))
+                b.setMinimumHeight(30); b.clicked.connect(lambda _=False, a=app: (self.close(), launch_entry(a)))
                 pl.addWidget(b)
             self.v.addWidget(self.player_box)
             head.toggled.connect(lambda on: (self.player_box.setVisible(on), self.refit()))
             line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
-        row=QHBoxLayout(); row.setSpacing(10)
-        self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(20,20)); self.mute.setAccessibleName('Mute')
+        row=QHBoxLayout(); row.setSpacing(6)
+        self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(18,18)); self.mute.setFixedSize(30,30)
+        self.mute.setAccessibleName('Mute'); self.mute.setToolTip('Mute / unmute')
         self.mute.setChecked(bool(st.get('muted'))); self.mute.toggled.connect(self.toggle_mute); row.addWidget(self.mute)
-        self.slider=QSlider(Qt.Horizontal); self.slider.setRange(0,100); self.slider.setAccessibleName('Volume'); row.addWidget(self.slider,1)
+        self.slider=QSlider(Qt.Horizontal); self.slider.setRange(0,100); self.slider.setAccessibleName('Volume')
         try:
             import eduka_audio; self.slider.setMaximum(eduka_audio.max_volume())
         except Exception:
             pass
-        self.value=QLabel(''); self.value.setFixedWidth(42); self.value.setAlignment(Qt.AlignRight|Qt.AlignVCenter); row.addWidget(self.value)
-        vol=st.get('volume'); self.slider.setEnabled(vol is not None); self.slider.setValue(50 if vol is None else int(vol)); self.value.setText(f'{self.slider.value()}%' if vol is not None else '—')
+        # 1.2.1: − and + change the volume by 5 %.
+        self.less, self.more=slider_steps(self.slider, 'Volume down', 'Volume up')
+        row.addWidget(self.less); row.addWidget(self.slider, 1); row.addWidget(self.more)
+        self.value=QLabel(''); self.value.setFixedWidth(38); self.value.setAlignment(Qt.AlignRight|Qt.AlignVCenter); row.addWidget(self.value)
+        vol=st.get('volume'); self.slider.setValue(50 if vol is None else int(vol))
+        self.set_available(vol is not None)
         self.v.addLayout(row)
-        self.subtitle=QLabel(''); self.subtitle.setObjectName('popSub'); self.v.addWidget(self.subtitle)
+        self.subtitle=QLabel(''); self.subtitle.setObjectName('popSub'); self.subtitle.setWordWrap(True); self.v.addWidget(self.subtitle)
+        # Without a sound device: why, and the page that finds the cause.
+        self.fix=QPushButton(get_icon('dialog-information','help-about'), ' '+_('Check my sound')); self.fix.setVisible(False)
+        self.fix.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page soundfix'))); self.v.addWidget(self.fix)
         self.devices=QComboBox(); self.devices.setAccessibleName('Output device'); self.devices.setVisible(False); self.devices.activated.connect(self.choose_device); self.v.addWidget(self.devices)
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         self.clear_row=None
@@ -3344,6 +3579,8 @@ class SoundPopup(PopupFrame):
         self._timer=QTimer(self); self._timer.setSingleShot(True); self._timer.timeout.connect(self.apply_volume)
         self.slider.valueChanged.connect(lambda v: (self.value.setText(f'{v}%'), self.update_icons(), self._timer.start(60)))
         self.update_icons()
+        if vol is None:
+            self.subtitle.setText(_('Looking for the sound device…'))
         worker=SinkWorker(panel); self.worker=worker
         worker.ready.connect(self.fill_devices); worker.finished.connect(worker.deleteLater); worker.start()
 
@@ -3365,10 +3602,29 @@ class SoundPopup(PopupFrame):
         name='audio-volume-muted' if muted or v == 0 else ('audio-volume-low' if v < 34 else 'audio-volume-medium' if v < 67 else 'audio-volume-high')
         self.mute.setIcon(get_icon(name,'audio-volume-high'))
 
+    def set_available(self, on):
+        """The volume can be changed (a sound system answers) or not."""
+        for w in (self.slider, self.less, self.more):
+            w.setEnabled(on)
+        self.value.setText(f'{self.slider.value()}%' if on else '—')
+
     def fill_devices(self, data):
         sinks=data.get('sinks') or []
         current=next((s for s in sinks if s.get('name') == data.get('default')), sinks[0] if sinks else None)
-        self.subtitle.setText((current or {}).get('description') or (_('No output device') if not sinks else ''))
+        real=[s for s in sinks if s.get('kind') != 'virtual']
+        if not data.get('server'):
+            # 1.2.1: say why instead of only "No output device".
+            self.subtitle.setText(_('No sound system answers (PipeWire or PulseAudio). "Check my sound" finds the cause and repairs it.'))
+        elif not real:
+            self.subtitle.setText(_('No speakers or headphones were found: the sound card has no driver or is switched off. "Check my sound" finds the cause.'))
+        else:
+            self.subtitle.setText((current or {}).get('description') or '')
+        self.fix.setVisible(not real)
+        v=data.get('volume')
+        if v is not None and not self.slider.isEnabled():
+            self.slider.blockSignals(True); self.slider.setValue(int(v)); self.slider.blockSignals(False)
+            self.set_available(True); self.update_icons()
+        QTimer.singleShot(0, self.refit)
         if len(sinks) > 1:
             self.subtitle.hide()
             for sink in sinks:
@@ -3383,12 +3639,12 @@ class SoundPopup(PopupFrame):
             QTimer.singleShot(400, self.panel.update_status_icons)
 
     def toggle_mute(self, on):
-        safe_popen(['pactl','set-sink-mute','@DEFAULT_SINK@','1' if on else '0'])
+        sound_set(mute=bool(on))
         self.panel.last_status['muted']=on; self.update_icons(); QTimer.singleShot(300, self.panel.update_status_icons)
 
     def apply_volume(self):
         v=self.slider.value(); self.panel.last_status['volume']=v
-        safe_popen(['pactl','set-sink-volume','@DEFAULT_SINK@',f'{v}%'])
+        sound_set(volume=v)
         QTimer.singleShot(400, self.panel.update_status_icons)
 
     def closeEvent(self, e):
@@ -3436,21 +3692,24 @@ class BatteryPopup(PopupFrame):
     PROFILE_LABELS={'power-saver': 'Power Saver', 'balanced': 'Balanced', 'performance': 'Performance'}
     def __init__(self, panel):
         super().__init__(panel); self.panel=panel
-        self.box.setFixedWidth(360); self.setAccessibleName('Battery')
+        self.box.setFixedWidth(310); self.setAccessibleName('Battery')
         info=battery_info()
-        head=QHBoxLayout(); head.setSpacing(10)
-        ic=QLabel(); ic.setPixmap(get_icon('battery-good-charging' if info and 'charg' in info['status'].lower() and 'dis' not in info['status'].lower() else 'battery-good', 'battery').pixmap(28,28)); head.addWidget(ic)
+        head=QHBoxLayout(); head.setSpacing(8)
+        ic=QLabel(); ic.setPixmap(get_icon('battery-good-charging' if info and 'charg' in info['status'].lower() and 'dis' not in info['status'].lower() else 'battery-good', 'battery').pixmap(24,24)); head.addWidget(ic)
         title=QLabel((f"{info['capacity']}%  " if info else '')+(battery_model() or _('Battery'))); title.setObjectName('popTitle'); head.addWidget(title, 1)
         self.v.addLayout(head)
         sub=QLabel(self.status_text(info)); sub.setObjectName('popSub'); sub.setWordWrap(True); self.v.addWidget(sub)
         level, method=read_brightness()
         if method:
-            row=QHBoxLayout(); row.setSpacing(10)
-            sun=QLabel(); sun.setPixmap(get_icon('display-brightness-symbolic','video-display').pixmap(20,20)); row.addWidget(sun)
+            row=QHBoxLayout(); row.setSpacing(6)
+            sun=QLabel(); sun.setPixmap(get_icon('display-brightness-symbolic','video-display').pixmap(18,18)); row.addWidget(sun)
             self.bright=QSlider(Qt.Horizontal); self.bright.setRange(SOFTWARE_BRIGHTNESS_MIN if method == 'xrandr' else 5, 100); self.bright.setValue(int(level or 100)); self.bright.setAccessibleName(_('Brightness'))
-            row.addWidget(self.bright, 1); self.v.addLayout(row)
+            # 1.2.1: − and + (5 % a click) and the value.
+            less, more=slider_steps(self.bright, 'Darker', 'Brighter')
+            self.bright_value=QLabel(f'{self.bright.value()}%'); self.bright_value.setFixedWidth(38); self.bright_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            row.addWidget(less); row.addWidget(self.bright, 1); row.addWidget(more); row.addWidget(self.bright_value); self.v.addLayout(row)
             self._bt=QTimer(self); self._bt.setSingleShot(True); self._bt.timeout.connect(lambda m=method: set_brightness(self.bright.value(), m))
-            self.bright.valueChanged.connect(lambda *_: self._bt.start(60))
+            self.bright.valueChanged.connect(lambda v: (self.bright_value.setText(f'{v}%'), self._bt.start(60)))
         names, current=power_profiles()
         if names:
             line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
@@ -3513,7 +3772,7 @@ class BluetoothPopup(PopupFrame):
     all inside the popup. Blueman opens only for its own settings."""
     def __init__(self, panel):
         super().__init__(panel); self.panel=panel; self.proc=None; self.worker=None
-        self.box.setFixedWidth(360); self.setAccessibleName('Bluetooth')
+        self.box.setFixedWidth(320); self.setAccessibleName('Bluetooth')
         st=panel.last_status or {}
         row, self.switch, self.sub=switch_row('Bluetooth', '')
         self.switch.setChecked(bool(st.get('bt_on'))); self.switch.clicked.connect(self.toggle_power); self.v.addWidget(row)
@@ -3892,6 +4151,7 @@ class EdukaPanel(QWidget):
         try: notch_off_once()
         except Exception: pass
         QTimer.singleShot(2200, self.apply_notch)
+        QTimer.singleShot(3000, self.two_workspaces_once)
         self._osd=None; self._cmd_server=None; QTimer.singleShot(400, self.start_command_socket)
         # Memory (0.11 RC3): a warning before the computer starts to freeze,
         # and the panel gives freed memory back when the memory saver is on.
@@ -5620,7 +5880,7 @@ class EdukaPanel(QWidget):
     def volume_context(self, pos):
         m=RoundedMenu(self)
         m.addAction(get_icon('audio-volume-high'), 'Sound Settings', lambda: launch_app('eduka-settings --page sound'))
-        m.addAction(get_icon('audio-volume-muted'), 'Mute / Unmute', lambda: (safe_popen(['pactl','set-sink-mute','@DEFAULT_SINK@','toggle']), self.update_status_icons()))
+        m.addAction(get_icon('audio-volume-muted'), 'Mute / Unmute', lambda: (sound_set(mute='toggle'), QTimer.singleShot(300, self.update_status_icons)))
         self._show_context(m, self.vol, pos)
 
     def notification_context(self, pos):
@@ -5783,7 +6043,7 @@ class EdukaPanel(QWidget):
         target=max(0, min(top, current+delta))
         self.last_status['volume']=target
         self.vol.setToolTip(f'Volume: {target}%')
-        safe_popen(['pactl','set-sink-volume','@DEFAULT_SINK@',f'{target}%']); QTimer.singleShot(250, self.update_status_icons)
+        sound_set(volume=target); QTimer.singleShot(250, self.update_status_icons)
     def show_popup_above(self,popup,anchor):
         popup.adjustSize(); g=anchor.mapToGlobal(QPoint(anchor.width()//2, anchor.height()//2))
         popup._anchor=(self, g); popup._opener=anchor
@@ -5904,6 +6164,23 @@ class EdukaPanel(QWidget):
         elif cmd == 'screens':
             QTimer.singleShot(60, self.show_screen_chooser)
 
+    def two_workspaces_once(self, tries=0):
+        """1.2.1: two workspaces instead of four, once per account (new
+        accounts, the live account and accounts of older versions); the
+        window manager may still be starting, so this waits for it."""
+        if read_panel_state().get('workspaces_2_121'):
+            return
+        try:
+            import eduka_windows
+            done=eduka_windows.prefer_two_workspaces()
+        except Exception:
+            return
+        if done is None:
+            if tries < 10:
+                QTimer.singleShot(3000, lambda: self.two_workspaces_once(tries+1))
+            return
+        save_panel_state(workspaces_2_121=True)
+
     def close_popups(self):
         """Eduka-Desktop opens: an open popup (it holds the keyboard and the
         mouse) closes first."""
@@ -5956,15 +6233,18 @@ class EdukaPanel(QWidget):
             self._osd=NotchOsd(notch, self._osd)
         elif isinstance(self._osd, NotchOsd):
             self._osd=self._osd.bubble
+        if kind in ('volume', 'mic'):
+            try:
+                import eduka_volume
+                value, muted, _tool=eduka_volume.read(mic=(kind == 'mic'))
+            except Exception:
+                value, muted=None, False
         if kind == 'volume':
-            o=_run_text(['pactl','get-sink-volume','@DEFAULT_SINK@']) or ''
-            m=re.search(r'(\d+)%', o); value=int(m.group(1)) if m else int(self.last_status.get('volume') or 0)
-            muted='yes' in (_run_text(['pactl','get-sink-mute','@DEFAULT_SINK@']) or '').lower()
+            value=int(self.last_status.get('volume') or 0) if value is None else value
             icon='audio-volume-muted' if muted or value == 0 else ('audio-volume-low' if value < 34 else ('audio-volume-medium' if value < 67 else 'audio-volume-high'))
             self._osd.show_notice(icon, 'Sound off' if muted else 'Volume', None if muted else value)
             self.last_status['volume']=value; QTimer.singleShot(200, self.update_status_icons)
         elif kind == 'mic':
-            muted='yes' in (_run_text(['pactl','get-source-mute','@DEFAULT_SOURCE@']) or '').lower()
             self._osd.show_notice('microphone-sensitivity-muted' if muted else 'audio-input-microphone', 'Microphone off' if muted else 'Microphone on')
         elif kind in ('touchpad-on', 'touchpad-off'):
             self._osd.show_notice('input-touchpad', 'Touchpad on' if kind == 'touchpad-on' else 'Touchpad off')

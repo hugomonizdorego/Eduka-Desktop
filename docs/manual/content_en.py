@@ -30,13 +30,22 @@ SECTIONS = [
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
     ('h3', 'What is new in 1.2.1'),
     ('ul', [
+        '**Wi-Fi and sound work at once**: the drivers and firmware of Wi-Fi, sound, Bluetooth and graphics cards, PipeWire and '
+        'NetworkManager come with Edukasaun Desktop Suite.',
+        '**Sound**: the volume also works with PipeWire alone; when there is no sound, the sound popup says why and '
+        '**Check my sound** finds the cause.',
+        '**Wi-Fi**: a wrong or changed password can be typed again at once; when no network is listed, the reason is shown with '
+        'a button that helps.',
+        '**Slimmer popups** on Eduka-Panel, with **−** and **+** beside the volume and the brightness.',
+        '**Display scale**: 85 % and 95 % too, and any size from 75 to 200 % with **Custom size**.',
+        '**Two workspaces** to start with; right-click the numbers to add more.',
         '**Eduka-Notch starts switched off**: switch it on when it is needed with the **On/Off switch** at the top of each tab of '
         'Eduka-Settings → Eduka-Notch, or with its button in the Action Center.',
         '**Eduka-Quick** works from the first login and in the live system: press [[Super+Q]].',
         'The desktop shows **Home, Trash and Computer**; Network is no longer shown, and Computer and Trash open without the '
         'error "Operation not supported".',
-        'The LXQt tools Eduka-Desktop needs come with it — terminal, text editor, archiver, task manager, screenshots, screen '
-        'lock, LXQt Preferences — and each can be uninstalled again. No media player or picture viewer is installed with it.',
+        'The LXQt tools and the programs of a school computer (Firefox ESR, Thunderbird, LibreOffice, GIMP, Transmission, '
+        'Audacious, GParted) come with it, and each can be uninstalled again.',
     ]),
     ('h3', 'What is new in 1.1.30'),
     ('ul', [
@@ -141,7 +150,7 @@ SECTIONS = [
     ]),
     ('img', 'task-menu', 'The right-click menu of a window on the taskbar.', 'half'),
     ('h3', 'Workspaces'),
-    ('p', 'The numbers **1 2 3 4** are the virtual workspaces: separate desktops for different tasks, for example a lesson on '
+    ('p', 'The numbers **1 2** are the virtual workspaces (two to start with): separate desktops for different tasks, for example a lesson on '
           'workspace 1 and the browser on workspace 2. Click a number, scroll over the numbers, or press [[Ctrl+Super+Left]] and '
           '[[Ctrl+Super+Right]]. The number of workspaces is set in Eduka-Settings → Windows & Workspaces. Right-click the numbers to '
           '**add**, **rename** or **remove** a workspace.'),
@@ -151,7 +160,7 @@ SECTIONS = [
         ['Removable drives', 'Lists USB sticks and cards; eject them safely.', 'Open the drive in the file manager.'],
         ['Network', 'Wi-Fi networks and cable connection.', 'Eduka-Settings → Wi-Fi & Network.'],
         ['Bluetooth', 'Switch on or off, pair a device (only when the computer has Bluetooth).', 'Eduka-Settings → Bluetooth; Send Files (with Blueman).'],
-        ['Sound', 'Volume, output device and the Clear sound switch.', 'Scroll to change the volume.'],
+        ['Sound', 'Volume with − and +, output device and the Clear sound switch; says why when there is no sound.', 'Scroll to change the volume.'],
         ['Battery', 'Charge, time left and power mode (laptops).', 'Eduka-Settings → Power & Battery.'],
         ['Notifications', 'The latest messages; Do Not Disturb.', 'Notification settings.'],
         ['Keyboard (US, PT …)', 'Switches the keyboard layout.', 'Keyboard settings.'],
@@ -176,7 +185,7 @@ SECTIONS = [
         'to open its settings.',
         '**Music and video**: while a program plays, previous, play/pause and next appear at the top.',
         '**Calendar and agenda**: choose a day and press **+ Agenda** to write a note or a reminder with a time.',
-        '**Volume and brightness** sliders; the arrow next to the volume chooses the output device.',
+        '**Volume and brightness** sliders with **−** and **+**; the arrow next to the volume chooses the output device.',
         '**Lock, Log Out, Restart, Shut Down** at the bottom.',
         'The grip at the top makes the Action Center smaller or bigger; the arrow at the top right switches the compact mode.',
         'Everything fits without a scroll bar; on small screens the cards move closer and the latest notification waits behind '
@@ -287,6 +296,9 @@ SECTIONS = [
         'The top line shows the connection, its address, the Wi-Fi switch and **Airplane mode**.',
         '**Wi-Fi networks**: choose a network and press **Connect**; a network with a lock asks for its password once. '
         '**Search again** looks for networks; **Hidden network…** connects to a network that does not show its name.',
+        'A wrong or changed password is asked again. When no network is listed, the page says why (no Wi-Fi adapter, no driver '
+        'or firmware, switched off, not used by NetworkManager) and offers a button where it helps: **Switch Wi-Fi on**, '
+        '**Use this adapter** or **Drivers…**. The network popup of Eduka-Panel does the same.',
         '**Saved networks**: connect automatically or not, **Address…** for a fixed address (for example for a school server) and '
         '**Forget**. Changing a saved network may ask for an administrator password.',
         '**More options (VPN, proxy)…** opens the network connections tool when it is installed.',
@@ -399,8 +411,9 @@ SECTIONS = [
     ('p', 'The **Display** page shows what kind of computer Eduka-Desktop found (laptop, desktop computer, tablet or virtual '
           'machine) and the size of the screen.'),
     ('ul', [
-        '**Scale** (75 to 200 %): makes text, icons, panels and windows bigger or smaller together. The recommended scale is marked. '
-        'The new scale is used after logging out and in.',
+        '**Scale**: 75, 85, 95, 100, 125, 150, 175 or 200 %, or **Custom size** in steps of 5 % with the slider, **−** and **+** '
+        '(or the mouse wheel once the slider was clicked): makes text, icons, panels and windows bigger or smaller together. '
+        'The recommended scale is marked. The new scale is used after logging out and in.',
         '**Screens, projectors and TVs**: see below.',
         '**Graphics**: the graphics cards and their drivers, with advice when a driver or its firmware is missing. On laptops with '
         'two cards, games and programs that ask for it start on the dedicated card; any program can be started there from its '
@@ -578,10 +591,10 @@ SECTIONS = [
 ]),
 ('help', 'Problems and help', [
     ('table', ['Problem', 'What to do'], [
-        ['No sound', 'Sound → choose the right output and press "Test both"; Quality & Fixes → "Check my sound".'],
+        ['No sound', 'Click the speaker on the panel: it says why there is no sound. Sound → choose the right output and press "Test both"; Quality & Fixes → "Check my sound".'],
         ['Crackling sound', 'Quality & Fixes → "Bigger sound buffer" and "Keep the sound card awake", then "Apply and restart the sound".'],
         ['No sound on the projector', 'Choose the HDMI output or the HDMI profile of the card.'],
-        ['Wi-Fi does not work', 'Wi-Fi & Network: choose the network and press Connect. No network listed: Maintenance → Drivers and firmware, install the firmware that is named, then restart.'],
+        ['Wi-Fi does not work', 'Click the network icon and the network, then type the password. No network listed: the popup says why and offers a button (Switch Wi-Fi on, Use this adapter, Drivers…); Maintenance → Drivers and firmware names the firmware to install, then restart.'],
         ['A program hangs', 'Wait, or [[Ctrl+Alt+Esc]] → Force Close.'],
         ['Remove a program', 'Right-click it in Eduka-Desktop → Uninstall…'],
         ['The menu or the panel looks wrong', 'Maintenance → Reload Eduka-Desktop / Restart Eduka-Panel.'],

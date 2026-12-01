@@ -224,17 +224,41 @@ package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
 
-## 1.2.1: LXQt dependencies, Eduka-Notch off, Eduka-Quick on, three desktop icons
+## 1.2.1: hardware dependencies, sound and Wi-Fi, slimmer popups, scale, LXQt tools
 
 - `DEBIAN/control`: Depends adds `lxqt-globalkeys` (every shortcut, Super+Q),
-  `lxqt-policykit`, `lxqt-qtplugin`, `gvfs` (Trash, Computer, drives) and
-  `pkexec`; Recommends holds the LXQt tools that help (lxqt-config,
-  lxqt-powermanagement, lxqt-runner, lxqt-sudo, lxqt-archiver, qterminal,
-  featherpad, qps, screengrab, xscreensaver, obconf-qt, pavucontrol-qt,
-  gvfs-backends); `lxqt-admin` moved to Suggests. No media player or picture
-  viewer is pulled in.
-- `eduka-uninstall-apply`: recommended LXQt tools are not protected any more;
-  `gvfs` is. `eduka_common.open_terminal()` notifies when no terminal exists.
+  `lxqt-policykit`, `lxqt-qtplugin`, `gvfs` (Trash, Computer, drives),
+  `pkexec`, and what the hardware needs: `pipewire-audio | pulseaudio`,
+  `pulseaudio-utils`, `alsa-utils`, `alsa-ucm-conf`, `network-manager`,
+  `wpasupplicant`, `wireless-regdb`, `rfkill`, `bluez`, `brightnessctl`,
+  `xserver-xorg`, `xserver-xorg-input-libinput`, `xserver-xorg-video-all`,
+  `libgl1-mesa-dri`, `udisks2`, `ntfs-3g`, `exfatprogs`, `dosfstools` and the
+  firmware of Wi-Fi, sound, Bluetooth and graphics cards (non-free-firmware).
+  Recommends holds the LXQt tools and the programs of a school computer
+  (Firefox ESR, Thunderbird, LibreOffice, GIMP, Transmission, Audacious,
+  GParted …), codecs, fonts, archive and file system tools, microcode, more
+  X drivers and Mesa libraries; they stay removable.
+- `eduka_volume` (new): volume and mute through pactl, wpctl or amixer,
+  whichever answers, plus the outputs of `wpctl status`; used by Eduka-Panel,
+  Eduka-Notch and `eduka-shortcut`. `eduka_audio.restart_sound()` starts
+  PipeWire when it is installed but not running.
+- `eduka_network` (new): `connect()` (saved networks with a new password,
+  clean-up after a failed try, a full profile when NetworkManager reports
+  `key-mgmt: property is missing`), `problem()` and `fix()` (no adapter, no
+  driver or firmware, rfkill, unmanaged, wpa_supplicant), shared by
+  Eduka-Panel, Eduka-Notch and Eduka-Settings.
+- Eduka-Panel: slimmer `PopupFrame` and `popup_qss()`, narrower popups,
+  `slider_steps()` (− and +) for volume and brightness, a Wi-Fi list that fits
+  its rows, `resizeEvent()` keeps a growing popup above the panel;
+  `two_workspaces_once()` (`workspaces_2_121` in the panel state) with
+  `eduka_windows.prefer_two_workspaces()`.
+- Display scale: `eduka_device.SCALES` adds 0.85 and 0.95; `valid_scale()`
+  accepts 75–200 % in steps of 5 %; Eduka-Settings → Display has a custom
+  size slider with − and + (`_StepSlider`, one step per wheel notch once
+  focused).
+- `eduka-uninstall-apply`: recommended LXQt tools and programs are not
+  protected; everything in Depends is. `eduka_common.open_terminal()`
+  notifies when no terminal exists.
 - Eduka-Notch: `notch_config()` and `notch_enabled()` default to off;
   `notch_off_once()` (Eduka-Panel) switches it off once per account
   (`notch_off_121` in the panel state). `eduka_settings_notch.OnOffSwitch`

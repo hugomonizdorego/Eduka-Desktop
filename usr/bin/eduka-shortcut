@@ -222,31 +222,14 @@ def sound_tool():
 
 
 def volume(step=0, mute=None, mic=False):
-    tool = sound_tool()
-    if tool == 'pactl':
-        target = '@DEFAULT_SOURCE@' if mic else '@DEFAULT_SINK@'
-        kind = 'source' if mic else 'sink'
-        if mute is not None:
-            run(['pactl', f'set-{kind}-mute', target, 'toggle'])
-        else:
-            out = run(['pactl', f'get-{kind}-volume', target])
-            m = re.search(r'(\d+)%', out)
-            cur = int(m.group(1)) if m else 50
-            run(['pactl', f'set-{kind}-mute', target, '0'])
-            run(['pactl', f'set-{kind}-volume', target, f'{max(0, min(volume_limit(), cur + step))}%'])
-    elif tool == 'wpctl':
-        target = '@DEFAULT_AUDIO_SOURCE@' if mic else '@DEFAULT_AUDIO_SINK@'
-        if mute is not None:
-            run(['wpctl', 'set-mute', target, 'toggle'])
-        else:
-            run(['wpctl', 'set-mute', target, '0'])
-            run(['wpctl', 'set-volume', '-l', '1.0', target, f'{abs(step)}%{"+" if step > 0 else "-"}'])
-    elif tool == 'amixer':
-        ctl = 'Capture' if mic else 'Master'
-        if mute is not None:
-            run(['amixer', '-q', 'set', ctl, 'toggle'])
-        else:
-            run(['amixer', '-q', 'set', ctl, f'{abs(step)}%{"+" if step > 0 else "-"}', 'unmute'])
+    """Volume keys: eduka_volume tries pactl, then wpctl (PipeWire without
+    pipewire-pulse), then amixer, and uses the first that answers (1.2.1;
+    before, a pactl without sound server did nothing)."""
+    import eduka_volume
+    if mute is not None:
+        eduka_volume.set_mute('toggle', mic=mic)
+    else:
+        eduka_volume.change(step, limit=volume_limit(), mic=mic)
     tell_panel('osd mic' if mic else 'osd volume')
 
 

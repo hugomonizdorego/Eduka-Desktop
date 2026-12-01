@@ -179,6 +179,21 @@ def configured_workspace_count():
     return 1
 
 
+def prefer_two_workspaces():
+    """1.2.1: Edukasaun Desktop Suite starts with two workspaces. Four, the
+    number window managers start with, becomes two, unless workspace 3 or 4
+    has a name of its own; more are added with a right click on the switcher
+    of Eduka-Panel or in Eduka-Settings → Workspaces & Corners. None while no
+    window manager answers, else True when the number was changed."""
+    n = _root_cardinal('_NET_NUMBER_OF_DESKTOPS')
+    if n is None:
+        return None
+    if n != 4 or any(_raw_names(4)[2:]):
+        return False
+    set_workspace_count(2)
+    return True
+
+
 def switch_workspace(index):
     if shutil.which('wmctrl'):
         return _run(['wmctrl', '-s', str(int(index))]) is not None
