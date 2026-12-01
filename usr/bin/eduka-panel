@@ -345,74 +345,85 @@ def battery_time_text(info):
     return f'{m//60}:{m%60:02d}'
 
 
+# --- Real and Qt pixels (1.2.2) ---------------------------------------------
+# With a display scale (QT_SCALE_FACTOR, Eduka-Settings → Display) Qt counts
+# scaled pixels while X11 (window frames, wmctrl, struts, icon geometry)
+# counts the real ones. Mixing them hid the panel behind smaller windows at
+# 125 % and reserved a wrong strip of the screen.
+def x11_ratio():
+    try:
+        return max(0.25, float(QApplication.primaryScreen().devicePixelRatio()))
+    except Exception:
+        return 1.0
+
+def to_device(rect):
+    d=x11_ratio()
+    return QRect(int(round(rect.x()*d)), int(round(rect.y()*d)), int(round(rect.width()*d)), int(round(rect.height()*d)))
+
+def from_device(rect):
+    d=x11_ratio()
+    return QRect(int(round(rect.x()/d)), int(round(rect.y()/d)), int(round(rect.width()/d)), int(round(rect.height()/d)))
+
+def xserver():
+    """The windows read straight from the X server (eduka_x11, 1.2.2): no
+    wmctrl or xprop started every second; None falls back to them."""
+    try:
+        import eduka_x11
+        return eduka_x11.get()
+    except Exception:
+        return None
+
 # --- Brightness ---------------------------------------------------------------
-# Laptops: the backlight (brightnessctl, xbacklight). Desktops, projectors and
-# virtual machines (VirtualBox) have no backlight: there Eduka dims the picture
-# with xrandr (software brightness), never below 30 % so the screen stays usable.
+# Laptops: the backlight, set through systemd-logind (1.2.2, eduka_brightness;
+# brightnessctl without the "video" group did nothing before). Desktops,
+# projectors and virtual machines (VirtualBox) have no backlight: there Eduka
+# dims the picture with xrandr (software brightness), never below 30 % so the
+# screen stays usable.
 BRIGHTNESS_STATE = PANEL_CONFIG_DIR/'brightness.json'
 SOFTWARE_BRIGHTNESS_MIN = 30
 
-def backlight_device():
-    for d in sorted(Path('/sys/class/backlight').glob('*')):
-        if (d/'brightness').exists() and (d/'max_brightness').exists():
-            return d
-    return None
-
-def xrandr_outputs():
-    out=_run_text(['xrandr','--verbose','--current'], timeout=3)
-    outputs=[]; current=None
-    for line in (out or '').splitlines():
-        m=re.match(r'^(\S+) connected', line)
-        if m:
-            current={'name': m.group(1), 'brightness': 1.0}; outputs.append(current); continue
-        if line and not line[0].isspace():
-            current=None; continue
-        b=re.match(r'\s+Brightness:\s*([0-9.]+)', line)
-        if current is not None and b:
-            # Some drivers report 0.0 before anything was set; that means 100 %.
-            current['brightness']=float(b.group(1)) or 1.0
-    return outputs
-
 def read_brightness():
-    """Return (percent, method); method is 'backlight', 'software' or None."""
-    d=backlight_device()
-    if d is not None:
-        try:
-            cur=int((d/'brightness').read_text().strip()); mx=int((d/'max_brightness').read_text().strip())
-            if mx > 0:
-                return int(round(cur*100/mx)), 'backlight'
-        except Exception:
-            pass
-    outputs=xrandr_outputs()
-    if outputs:
-        return max(SOFTWARE_BRIGHTNESS_MIN, min(100, int(round(outputs[0]['brightness']*100)))), 'software'
-    return None, None
+    """Return (percent, method); method is 'backlight', 'software' or None
+    (eduka_brightness, 1.2.2)."""
+    try:
+        import eduka_brightness
+        return eduka_brightness.read()
+    except Exception:
+        return None, None
+
+BRIGHT_JOBS={'busy': False, 'next': None}
 
 def set_brightness(value, method):
-    value=max(1, min(100, int(value)))
-    if method == 'backlight':
-        if shutil.which('brightnessctl'):
-            return safe_popen(['brightnessctl','-q','set',f'{value}%'])
-        if shutil.which('xbacklight'):
-            return safe_popen(['xbacklight','-set',str(value)])
-    value=max(SOFTWARE_BRIGHTNESS_MIN, value)
-    ok=False
-    for out in xrandr_outputs():
-        ok=safe_popen(['xrandr','--output',out['name'],'--brightness',f'{value/100:.2f}']) or ok
-    try:
-        write_json(BRIGHTNESS_STATE, {'software': value})
-    except Exception:
-        pass
-    return ok
+    """Set the brightness off the GUI thread; of quick slider moves only the
+    last value is sent (logind, brightnessctl or xrandr, eduka_brightness)."""
+    import threading
+    lock=BRIGHT_JOBS.setdefault('lock', threading.Lock())
+    with lock:
+        BRIGHT_JOBS['next']=(int(value), method)
+        if BRIGHT_JOBS['busy']:
+            return True
+        BRIGHT_JOBS['busy']=True
+    def work():
+        while True:
+            with lock:
+                job=BRIGHT_JOBS['next']; BRIGHT_JOBS['next']=None
+                if job is None:
+                    BRIGHT_JOBS['busy']=False; return
+            try:
+                import eduka_brightness
+                eduka_brightness.set_percent(*job)
+            except Exception:
+                pass
+    threading.Thread(target=work, daemon=True).start()
+    return True
 
 def restore_software_brightness():
     """xrandr brightness is lost at logout; re-apply the user's last value."""
     try:
-        value=int(read_json(BRIGHTNESS_STATE, {'software': 100}).get('software', 100))
+        import eduka_brightness
+        eduka_brightness.restore_software()
     except Exception:
-        return
-    if value < 100 and backlight_device() is None and shutil.which('xrandr'):
-        set_brightness(value, 'software')
+        pass
 
 
 MEDIA_WANTED={'on': False}   # only while the Action Center is open
@@ -456,7 +467,13 @@ def _dbus(dest, path, method, *args, timeout=1.0):
 
 def mpris_players():
     """Media players that speak MPRIS (VLC, SMPlayer, Celluloid, Audacious,
-    Rhythmbox, Spotify, Firefox and Chromium for YouTube, ...)."""
+    Rhythmbox, Spotify, Firefox and Chromium for YouTube, ...). 1.2.2: one
+    D-Bus call per player (eduka_mpris) instead of three."""
+    try:
+        import eduka_mpris
+        return eduka_mpris.players()
+    except Exception:
+        pass
     names=re.findall(r'string "(org\.mpris\.MediaPlayer2\.[^"]+)"', _dbus('org.freedesktop.DBus','/org/freedesktop/DBus','org.freedesktop.DBus.ListNames') or '')
     players=[]
     for name in names[:8]:
@@ -1347,13 +1364,37 @@ class WeatherWorker(QThread):
             self.ready.emit(None)
 
 
+class AlertWorker(QThread):
+    """Earthquake, disaster and heavy weather warnings for this place
+    (eduka_alerts, 1.2.2), checked without blocking Eduka-Panel."""
+    ready=pyqtSignal(object)
+    def __init__(self, parent, online):
+        super().__init__(parent); self.online=online
+    def run(self):
+        try:
+            import eduka_place, eduka_alerts
+            place=eduka_place.lookup(online=self.online)
+            if self.online:
+                new, active=eduka_alerts.check(place)
+            else:
+                new, active=[], eduka_alerts.active()
+            self.ready.emit((place, new, active))
+        except Exception:
+            self.ready.emit(None)
+
+
+ALERT_ICONS={'earthquake': 'dialog-warning', 'tsunami': 'dialog-warning', 'cyclone': 'weather-storm',
+             'flood': 'weather-showers', 'volcano': 'dialog-warning', 'weather': 'weather-storm',
+             'drought': 'weather-clear', 'wildfire': 'dialog-warning'}
+
+
 class WeatherBackdrop(QWidget):
     """Background of the clock card: a small animated sky for the weather
     of today — sun with turning rays, a moon and stars at night, drifting
     clouds with a friendly face, rain, drizzle, snow, fog or lightning."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.weather=None; self.t=0.0
+        self.weather=None; self.t=0.0; self.alert=None; self.alert_text=''; self.on_alert_click=None
         self.timer=QTimer(self); self.timer.setInterval(40); self.timer.timeout.connect(self.tick)
         rnd=__import__('random').Random(7)
         self.drops=[(rnd.random(), rnd.random(), 0.7+rnd.random()*0.6) for _ in range(46)]
@@ -1368,9 +1409,35 @@ class WeatherBackdrop(QWidget):
         tip=weather_summary(w)
         self.setToolTip(tip)
 
+    def set_alert(self, alert, text=''):
+        """An earthquake, disaster or heavy weather warning (1.2.2): a red
+        pulse with waves behind the clock and its words at the top, until
+        it is read (a click) or over."""
+        self.alert=alert; self.alert_text=text
+        self.setCursor(Qt.PointingHandCursor if alert else Qt.ArrowCursor)
+        if alert:
+            self.setToolTip(text+'\n'+_('Click to mark it as read.'))
+        else:
+            self.setToolTip(weather_summary(self.weather) if self.weather else '')
+        self.update(); self.sync_timer()
+
+    def mousePressEvent(self, e):
+        if self.alert and e.button() == Qt.LeftButton and self.on_alert_click:
+            self._alert_press=True; self.on_alert_click(); e.accept(); return
+        self._alert_press=False
+        super().mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        # The click that marked a warning read does not also turn the card
+        # to the world clock.
+        if getattr(self, '_alert_press', False):
+            self._alert_press=False; e.accept(); return
+        super().mouseReleaseEvent(e)
+
     def sync_timer(self):
-        if self.weather and self.isVisible() and not self.timer.isActive(): self.timer.start()
-        elif not (self.weather and self.isVisible()): self.timer.stop()
+        live=(self.weather or self.alert) and self.isVisible()
+        if live and not self.timer.isActive(): self.timer.start()
+        elif not live: self.timer.stop()
 
     def showEvent(self, e): self.sync_timer(); super().showEvent(e)
     def hideEvent(self, e): self.timer.stop(); super().hideEvent(e)
@@ -1378,10 +1445,41 @@ class WeatherBackdrop(QWidget):
     def tick(self):
         self.t+=0.04; self.update()
 
+    def paint_alert(self, p):
+        """The warning: a pulsing red tint, rings like a seismograph wave
+        and the words of the warning at the top of the card."""
+        a=self.alert; W=self.width(); H=self.height(); t=self.t
+        danger=a.get('level') == 'danger'
+        base=QColor(229, 72, 77) if danger else QColor(240, 140, 30)
+        pulse=0.5+0.5*math.sin(t*(5.0 if danger else 3.0))
+        tint=QColor(base); tint.setAlpha(int(40+50*pulse)); p.fillRect(self.rect(), tint)
+        cx, cy=17, 14         # the "!" at the start of the label, top left
+        for i in range(3):
+            r=((t*22+i*12) % 36)+6
+            ring=QColor(base); ring.setAlpha(int(170*(1-r/42))); p.setPen(QPen(ring, 2)); p.setBrush(Qt.NoBrush)
+            p.drawEllipse(QPointF(cx, cy), r, r)
+        if a.get('kind') == 'earthquake':
+            # A small seismograph line along the bottom.
+            path=QPainterPath(); path.moveTo(0, H-14)
+            for x in range(0, W+4, 4):
+                amp=(6+10*pulse)*math.exp(-((x-W*0.55)/(W*0.22))**2)
+                path.lineTo(x, H-14+amp*math.sin(x*0.55+t*14))
+            line=QColor(base); line.setAlpha(220); p.setPen(QPen(line, 1.6)); p.drawPath(path)
+        f=QFont(self.font()); f.setPixelSize(11); f.setBold(True); p.setFont(f); fm=QFontMetrics(f)
+        text=fm.elidedText(self.alert_text.split('\n')[0], Qt.ElideRight, int(W*0.55))
+        tw=fm.horizontalAdvance(text)+30; r=QRectF(6, 5, tw, 18)
+        p.setPen(Qt.NoPen); p.setBrush(QColor(base.red(), base.green(), base.blue(), 235)); p.drawRoundedRect(r, 9, 9)
+        p.setBrush(QColor('#ffffff')); p.drawEllipse(QPointF(cx, cy), 7, 7)
+        p.setPen(base); p.drawText(QRectF(cx-7, cy-7, 14, 14), Qt.AlignCenter, '!')
+        p.setPen(QColor('#ffffff')); p.drawText(r.adjusted(22, 0, -6, 0), Qt.AlignVCenter | Qt.AlignLeft, text)
+
     def paintEvent(self, e):
         w=self.weather
-        if not w: return
+        if not w and not self.alert: return
         p=QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        if not w:
+            clip=QPainterPath(); clip.addRoundedRect(QRectF(1, 1, self.width()-2, self.height()-2), 17, 17); p.setClipPath(clip)
+            self.paint_alert(p); return
         W=self.width(); H=self.height(); kind=w.get('kind', 'clear'); day=bool(w.get('is_day', True)); t=self.t
         clip=QPainterPath(); clip.addRoundedRect(QRectF(1, 1, W-2, H-2), 17, 17); p.setClipPath(clip)
         # Soft sky tint so the clock stays easy to read.
@@ -1444,6 +1542,8 @@ class WeatherBackdrop(QWidget):
         tw=fm.horizontalAdvance(text)+16; r=QRectF(W-tw-8, H-24, tw, 18)
         p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 170) if not self.dark else QColor(0, 0, 0, 110)); p.drawRoundedRect(r, 9, 9)
         p.setPen(self.ink); p.drawText(r, Qt.AlignCenter, text)
+        if self.alert:
+            self.paint_alert(p)
 
     def cloud(self, p, x, y, w, dark, face=False):
         c=QColor(150, 160, 175, 210) if dark else QColor(255, 255, 255, 235)
@@ -2175,6 +2275,11 @@ class ActionCenter(PopupFrame):
         self.update_time()
         self.refresh(panel.last_status or {})
         self.weather_bg.set_weather(panel.weather)
+        self.weather_bg.on_alert_click=panel.alerts_read
+        panel.show_alert_on_clock(self)
+        # 1.2.2: no weather yet (or old): fetched now, the animation follows.
+        if panel.weather is None or time.time()-float((panel.weather or {}).get('time', 0)) > 1800:
+            QTimer.singleShot(0, lambda: panel.update_weather(force=True))
         self.compact=None
         self.apply_clock_style()
         self.set_compact(bool(read_panel_state().get('action_center_compact', False)) or self.too_tall())
@@ -2217,6 +2322,9 @@ class ActionCenter(PopupFrame):
         self.clock_stack.updateGeometry(); self.clock_stack.adjustSize(); self.clock_card.updateGeometry()
 
     def show_globe(self):
+        if self.weather_bg.alert is not None and self.weather_bg.on_alert_click:
+            # 1.2.2: a click on a warning marks it read (the globe comes with the next click).
+            self.weather_bg.on_alert_click(); return
         self.clock_stack.setCurrentIndex(1); self.update_time(); self.replace_soon()
 
     def show_clock(self):
@@ -3703,7 +3811,7 @@ class BatteryPopup(PopupFrame):
         if method:
             row=QHBoxLayout(); row.setSpacing(6)
             sun=QLabel(); sun.setPixmap(get_icon('display-brightness-symbolic','video-display').pixmap(18,18)); row.addWidget(sun)
-            self.bright=QSlider(Qt.Horizontal); self.bright.setRange(SOFTWARE_BRIGHTNESS_MIN if method == 'xrandr' else 5, 100); self.bright.setValue(int(level or 100)); self.bright.setAccessibleName(_('Brightness'))
+            self.bright=QSlider(Qt.Horizontal); self.bright.setRange(SOFTWARE_BRIGHTNESS_MIN if method == 'software' else 5, 100); self.bright.setValue(int(level or 100)); self.bright.setAccessibleName(_('Brightness'))
             # 1.2.1: − and + (5 % a click) and the value.
             less, more=slider_steps(self.bright, 'Darker', 'Brighter')
             self.bright_value=QLabel(f'{self.bright.value()}%'); self.bright_value.setFixedWidth(38); self.bright_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -4145,6 +4253,11 @@ class EdukaPanel(QWidget):
         self.last_status={}; self._status_worker=None; self._status_again=False; self.action_center=None; self._action_center_closed_at=0.0; self._drive_actions=[]
         self._ws_count=1; self._ws_current=0; self._window_prefs={}; self.rec_button=None; self.ws_switcher=None; self.hot_corners=None; self.clip_history=None
         self._app_match_cache={}; self._app_match_stamp=None; self._task_order=[]; self._button_seq=0
+        # 1.2.2: display mode (Always show, Always hide, Smart hide).
+        self._hide_mode='show'; self._home=None; self._tucked=False; self._slide=None; self._edge_hits=0
+        self._smart_cover=False; self._smart_key=None
+        self._hide_timer=QTimer(self); self._hide_timer.setSingleShot(True); self._hide_timer.timeout.connect(self.tuck)
+        self._edge_timer=QTimer(self); self._edge_timer.setInterval(110); self._edge_timer.timeout.connect(self._edge_poll)
         self.notifications=NotificationCenter(self); self.notifications.changed.connect(self.update_notification_badge)
         self.build_ui(); translate_tree(self); self.load_config(); self.setup_watcher(); self.setup_screen_tracking()
         QTimer.singleShot(1500, self.setup_screen_watcher)
@@ -4168,7 +4281,18 @@ class EdukaPanel(QWidget):
         self._weather_on=read_panel_config().get('weather', True) is not False
         self.weather=cached_weather() if self._weather_on else None; self._weather_worker=None
         self.weather_timer=QTimer(self); self.weather_timer.timeout.connect(self.update_weather); self.weather_timer.start(30*60*1000)
-        QTimer.singleShot(8000, self.update_weather)
+        # 1.2.2: warnings for this place (earthquakes, disasters, heavy weather).
+        self.alerts_active=[]; self._alert_worker=None
+        if read_panel_config().get('alerts', True) is not False:
+            try:
+                import eduka_alerts
+                # Unread warnings of the last check show at once (after a restart too).
+                self.alerts_active=[a for a in eduka_alerts.active() if time.time()-float(a.get('time', 0)) < 18*3600]
+            except Exception:
+                pass
+        self.alert_timer=QTimer(self); self.alert_timer.timeout.connect(self.update_alerts); self.alert_timer.start(5*60*1000)
+        QTimer.singleShot(15000, self.update_alerts)
+        QTimer.singleShot(3000, lambda: self.update_weather(force=True))
         # Parental Control: warnings and the message screen when time is up.
         self._parental_lock=None; self._parental_warned=set(); self.parental={}
         self.parental_timer=QTimer(self); self.parental_timer.timeout.connect(self.check_parental); self.parental_timer.start(5000)
@@ -4590,6 +4714,9 @@ class EdukaPanel(QWidget):
             x=screen.x()+int((screen.width()-w)/2)
             y=screen.y()+gap if edge == 'Top' else screen.y()+screen.height()-h-gap
             self.setGeometry(x,y,w,h); self.setFixedSize(w,h); self.thickness=h
+        self._home=self.pos(); self._tucked=False
+        if self._slide is not None: self._slide.stop()
+        self._hide_mode=panel_hide_mode(cfg); self._edge_timer.stop()
         corners=panel_corners(cfg)
         radius=0 if shape == 'full' else panel_corner_radius(corners, self.width(), self.height()); bg_alpha=int(alpha*255)
         if self._composited:
@@ -4715,6 +4842,8 @@ class EdukaPanel(QWidget):
             self.show(); self.raise_(); QTimer.singleShot(80, lambda hh=h: self.reserve_screen_space(hh))
         self.update_clock(); QTimer.singleShot(0, self.update_tasks)
         QTimer.singleShot(220, self.enforce_window_space)
+        if self._hide_mode != 'show':
+            QTimer.singleShot(1500, self.autohide_check)
 
     def dock_length(self, limit):
         """Dock: as long as its buttons need (centered), at least 360 px."""
@@ -4727,10 +4856,12 @@ class EdukaPanel(QWidget):
         screen=QApplication.primaryScreen().geometry()
         length=self.dock_length(screen.height() if self.vertical else screen.width())
         if abs(length-(self.height() if self.vertical else self.width())) < 6: return
+        home=self.panel_rect()
         if self.vertical:
-            y=screen.y()+int((screen.height()-length)/2); self.setFixedSize(self.width(), length); self.move(self.x(), y)
+            y=screen.y()+int((screen.height()-length)/2); self.setFixedSize(self.width(), length); self._home=QPoint(home.x(), y)
         else:
-            x=screen.x()+int((screen.width()-length)/2); self.setFixedSize(length, self.height()); self.move(x, self.y())
+            x=screen.x()+int((screen.width()-length)/2); self.setFixedSize(length, self.height()); self._home=QPoint(x, home.y())
+        self.move(self.tucked_pos() if self._tucked else self._home)
         QTimer.singleShot(60, lambda: self.reserve_screen_space(self.thickness))
 
     def apply_orientation(self, cfg, h):
@@ -4755,42 +4886,46 @@ class EdukaPanel(QWidget):
     def popup_position(self, w, h, anchor_global=None, gap=8):
         """Top-left corner for a popup next to the panel (any edge),
         centered on anchor_global when given, kept on screen."""
-        full=QApplication.primaryScreen().geometry()
-        a=anchor_global or QPoint(self.x()+self.width()-w//2-4, self.y()+self.height()//2)
+        full=QApplication.primaryScreen().geometry(); r=self.panel_rect()
+        a=anchor_global or QPoint(r.x()+r.width()-w//2-4, r.y()+r.height()//2)
         if self.edge == 'Bottom':
-            x=a.x()-w//2; y=self.y()-h-gap
+            x=a.x()-w//2; y=r.y()-h-gap
         elif self.edge == 'Top':
-            x=a.x()-w//2; y=self.y()+self.height()+gap
+            x=a.x()-w//2; y=r.y()+r.height()+gap
         elif self.edge == 'Left':
-            x=self.x()+self.width()+gap; y=a.y()-h//2
+            x=r.x()+r.width()+gap; y=a.y()-h//2
         else:
-            x=self.x()-w-gap; y=a.y()-h//2
+            x=r.x()-w-gap; y=a.y()-h//2
         x=max(full.x()+4, min(x, full.x()+full.width()-w-4))
         y=max(full.y()+4, min(y, full.y()+full.height()-h-4))
         return QPoint(x, y)
 
     def popup_room(self, gap=8):
         """Height available for a popup beside the panel."""
-        full=QApplication.primaryScreen().geometry()
-        if self.edge == 'Bottom': return self.y()-gap-(full.y()+4)
-        if self.edge == 'Top': return full.y()+full.height()-4-(self.y()+self.height()+gap)
+        full=QApplication.primaryScreen().geometry(); r=self.panel_rect()
+        if self.edge == 'Bottom': return r.y()-gap-(full.y()+4)
+        if self.edge == 'Top': return full.y()+full.height()-4-(r.y()+r.height()+gap)
         return full.height()-8
 
     def reserve_screen_space(self, h):
-        """Reserve the workarea along the panel's edge like a normal LXQt panel."""
+        """Reserve the workarea along the panel's edge like a normal LXQt
+        panel; Always hide and Smart hide reserve nothing (1.2.2)."""
         if self._fullscreen_hidden or shutil.which('xprop') is None:
             return
         try:
             wid = str(int(self.winId()))
-            screen=QApplication.primaryScreen().geometry()
-            bottom = max(1, int(screen.y()+screen.height()-self.y()))
+            # Struts count real pixels (1.2.2).
+            screen=to_device(QApplication.primaryScreen().geometry()); r=to_device(self.panel_rect())
+            bottom = max(1, int(screen.y()+screen.height()-r.y()))
             left = int(screen.x()); right = int(screen.x()+screen.width()-1)
-            top_px=max(1, int(self.y()+self.height()-screen.y())); left_px=max(1, int(self.x()+self.width()-screen.x())); right_px=max(1, int(screen.x()+screen.width()-self.x()))
+            top_px=max(1, int(r.y()+r.height()-screen.y())); left_px=max(1, int(r.x()+r.width()-screen.x())); right_px=max(1, int(screen.x()+screen.width()-r.x()))
             y0=int(screen.y()); y1=int(screen.y()+screen.height()-1)
             # EWMH order: left,right,top,bottom,left_start_y,left_end_y,right_start_y,right_end_y,top_start_x,top_end_x,bottom_start_x,bottom_end_x
             partial={'Bottom': f'0,0,0,{bottom},0,0,0,0,0,0,{left},{right}', 'Top': f'0,0,{top_px},0,0,0,0,0,{left},{right},0,0',
                      'Left': f'{left_px},0,0,0,{y0},{y1},0,0,0,0,0,0', 'Right': f'0,{right_px},0,0,0,0,{y0},{y1},0,0,0,0'}[self.edge]
             simple={'Bottom': f'0,0,0,{bottom}', 'Top': f'0,0,{top_px},0', 'Left': f'{left_px},0,0,0', 'Right': f'0,{right_px},0,0'}[self.edge]
+            if self._hide_mode != 'show':
+                partial='0,0,0,0,0,0,0,0,0,0,0,0'; simple='0,0,0,0'
             subprocess.Popen(['xprop','-id',wid,'-f','_NET_WM_WINDOW_TYPE','32a','-set','_NET_WM_WINDOW_TYPE','_NET_WM_WINDOW_TYPE_DOCK'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.Popen(['xprop','-id',wid,'-f','_NET_WM_DESKTOP','32c','-set','_NET_WM_DESKTOP','4294967295'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.Popen(['xprop','-id',wid,'-f','_NET_WM_STATE','32a','-set','_NET_WM_STATE','_NET_WM_STATE_STICKY,_NET_WM_STATE_ABOVE,_NET_WM_STATE_SKIP_TASKBAR,_NET_WM_STATE_SKIP_PAGER'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4811,6 +4946,163 @@ class EdukaPanel(QWidget):
             subprocess.run(['xprop','-id',wid,'-f','_NET_WM_STRUT','32c','-set','_NET_WM_STRUT','0,0,0,0'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=0.5)
         except Exception:
             pass
+
+    # ------------------------------------------------------------ display mode (1.2.2)
+    def panel_rect(self):
+        """Where the panel is when it is on the screen (also while it is away)."""
+        home=self._home if self._home is not None else self.pos()
+        return QRect(home, self.size())
+
+    def tucked_pos(self):
+        screen=QApplication.primaryScreen().geometry(); r=self.panel_rect()
+        if self.edge == 'Bottom': return QPoint(r.x(), screen.y()+screen.height()+2)
+        if self.edge == 'Top': return QPoint(r.x(), screen.y()-r.height()-2)
+        if self.edge == 'Left': return QPoint(screen.x()-r.width()-2, r.y())
+        return QPoint(screen.x()+screen.width()+2, r.y())
+
+    def _slide_to(self, target, instant=False, then=None):
+        if self._slide is not None:
+            self._slide.stop()
+        if instant or not effects_capability()[2] or current_theme() == THEME_LOW:
+            self.move(target)
+            if then: then()
+            return
+        anim=QVariantAnimation(self); anim.setDuration(170); anim.setEasingCurve(QEasingCurve.OutCubic)
+        anim.setStartValue(self.pos()); anim.setEndValue(target)
+        anim.valueChanged.connect(lambda v: self.move(v))
+        anim.finished.connect(lambda t=target: (self.move(t), then() if then else None))
+        self._slide=anim; anim.start()
+
+    def _away(self):
+        # The window manager keeps a few pixels of a window on the screen:
+        # the panel leaves the screen completely while it is away.
+        if self._tucked and self._hide_mode != 'show' and not self._fullscreen_hidden:
+            self.hide()
+
+    def _keep_shown(self):
+        """The panel stays while it is used: the pointer is on it, a popup,
+        a menu or the Action Center is open, or Eduka-Desktop is open."""
+        if QApplication.activePopupWidget() is not None or self._parental_lock is not None:
+            return True
+        if self.action_center is not None and self.action_center.isVisible():
+            return True
+        if self.panel_rect().adjusted(-2, -2, 2, 2).contains(QCursor.pos()):
+            return True
+        return self._window_info(self.active_window_id())['class'] in ('eduka-menu', 'eduka-quick')
+
+    def _window_info(self, wid):
+        """WM_CLASS (instance), window types and states of a window, one
+        xprop call, kept for two seconds."""
+        info={'class': '', 'types': '', 'states': ''}
+        if not wid:
+            return info
+        key=(wid, int(time.monotonic()//2))
+        cache=getattr(self, '_winfo_cache', None)
+        if cache and cache[0] == key:
+            return cache[1]
+        x=xserver()
+        if x is not None:
+            import eduka_x11
+            w=eduka_x11.window_id(wid)
+            info['class']=x.wm_class(w).split('.', 1)[0].lower()
+            info['types']=', '.join(sorted(x.atom_list(w, '_NET_WM_WINDOW_TYPE')))
+            info['states']=', '.join(sorted(x.atom_list(w, '_NET_WM_STATE')))
+            self._winfo_cache=(key, info)
+            return info
+        out=_run_text(['xprop', '-id', str(wid), 'WM_CLASS', '_NET_WM_WINDOW_TYPE', '_NET_WM_STATE'], timeout=1) or ''
+        m=re.search(r'WM_CLASS\(STRING\) = "([^"]*)"', out)
+        info['class']=(m.group(1) if m else '').lower()
+        m=re.search(r'_NET_WM_WINDOW_TYPE\(ATOM\) = (.*)', out); info['types']=m.group(1) if m else ''
+        m=re.search(r'_NET_WM_STATE\(ATOM\) = (.*)', out); info['states']=m.group(1) if m else ''
+        self._winfo_cache=(key, info)
+        return info
+
+    def tuck(self):
+        """Slide the panel off its screen edge (Always hide, Smart hide)."""
+        if self._hide_mode == 'show' or self._tucked or self._fullscreen_hidden or not self.isVisible():
+            return
+        if self._keep_shown():
+            self._hide_timer.start(900); return
+        if self._hide_mode == 'smart' and not self._smart_cover:
+            return
+        self._tucked=True; self._edge_hits=0
+        self._slide_to(self.tucked_pos(), then=self._away)
+        self._edge_timer.start()
+
+    def reveal(self, instant=False):
+        """Bring the panel back to its place."""
+        self._hide_timer.stop()
+        if not self._tucked:
+            if instant and self._slide is not None and self._slide.state() == QAbstractAnimation.Running:
+                self._slide.stop(); self.move(self._home or self.pos())
+            return
+        self._tucked=False; self._edge_timer.stop()
+        if not self.isVisible() and not self._fullscreen_hidden:
+            self.move(self.tucked_pos()); self.show()
+            QTimer.singleShot(60, lambda: self.reserve_screen_space(self.thickness))
+        self._slide_to(self._home or self.pos(), instant=instant)
+        self.raise_()
+        if self._hide_mode != 'show':
+            self._hide_timer.start(1600)       # away again when the pointer does not come
+
+    def _edge_poll(self):
+        """While the panel is away: the pointer resting on its screen edge
+        (two looks in a row, so a quick pass does not open it) brings it back."""
+        if not self._tucked or self._fullscreen_hidden:
+            self._edge_timer.stop(); return
+        pos=QCursor.pos(); screen=QApplication.primaryScreen().geometry(); r=self.panel_rect()
+        if self.edge == 'Bottom': hit=pos.y() >= screen.y()+screen.height()-2 and r.left() <= pos.x() <= r.right()
+        elif self.edge == 'Top': hit=pos.y() <= screen.y()+1 and r.left() <= pos.x() <= r.right()
+        elif self.edge == 'Left': hit=pos.x() <= screen.x()+1 and r.top() <= pos.y() <= r.bottom()
+        else: hit=pos.x() >= screen.x()+screen.width()-2 and r.top() <= pos.y() <= r.bottom()
+        self._edge_hits=self._edge_hits+1 if hit else 0
+        if self._edge_hits >= 2:
+            self.reveal()
+
+    def autohide_check(self):
+        """Always hide: away a moment after the pointer left. Smart hide:
+        away while the window in front would cover the panel's place."""
+        if self._hide_mode == 'show':
+            if self._tucked: self.reveal(instant=True)
+            return
+        if self._fullscreen_hidden:
+            return
+        if self._hide_mode == 'smart':
+            self._smart_cover=self._front_window_covers()
+            if not self._smart_cover:
+                if self._tucked: self.reveal()
+                return
+        if not self._tucked and not self._hide_timer.isActive():
+            self._hide_timer.start(700 if self._hide_mode == 'hide' else 450)
+
+    def _front_window_covers(self):
+        """True when the active program window reaches into the panel's place."""
+        wid=self.active_window_id()
+        if not wid or wid == self.normalize_window_id(hex(int(self.winId()))):
+            return False
+        key=(wid, int(time.monotonic()//2))
+        if key == self._smart_key:
+            return self._smart_cover
+        self._smart_key=key
+        info=self._window_info(wid)
+        if info['class'] in ('eduka-menu', 'eduka-quick', 'eduka-panel', 'eduka-notch') or 'HIDDEN' in info['states']:
+            return False
+        if any(t in info['types'] for t in ('_NET_WM_WINDOW_TYPE_DESKTOP', '_NET_WM_WINDOW_TYPE_DOCK')):
+            return False
+        rect=self.window_frame_rect(wid)
+        if rect is None:
+            return False
+        inside=rect.intersected(self.panel_rect())
+        return inside.width() >= 4 and inside.height() >= 4
+
+    def enterEvent(self, e):
+        self._hide_timer.stop()
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        if self._hide_mode != 'show' and not self._tucked:
+            self.autohide_check()
+        super().leaveEvent(e)
 
     def apply_blur_hint(self, enabled):
         if shutil.which('xprop') is None:
@@ -4837,12 +5129,18 @@ class EdukaPanel(QWidget):
         states=self.window_states(wid)
         if '_NET_WM_STATE_FULLSCREEN' in states:
             return wid, 'fullscreen'
-        if shutil.which('wmctrl') is None:
+        x11=xserver()
+        if x11 is None and shutil.which('wmctrl') is None:
             return '', ''
         try:
             screen=QApplication.primaryScreen().geometry()
-            for line in subprocess.check_output(['wmctrl','-lGx'], text=True, stderr=subprocess.DEVNULL).splitlines():
-                parts=line.split(None,8)
+            if x11 is not None:
+                import eduka_x11
+                w=eduka_x11.window_id(wid); g=x11.frame_rect(w) or (0, 0, 0, 0); d=x11.desktop(w)
+                lines=[(wid, '-1' if d is None or d < 0 else str(d), *map(str, g), x11.wm_class(w), '', x11.title(w))]
+            else:
+                lines=[line.split(None,8) for line in subprocess.check_output(['wmctrl','-lGx'], text=True, stderr=subprocess.DEVNULL).splitlines()]
+            for parts in lines:
                 if len(parts)<9 or self.normalize_window_id(parts[0]) != wid:
                     continue
                 _window, desk, x, y, width, height, wmclass, _host, title=parts
@@ -4854,11 +5152,13 @@ class EdukaPanel(QWidget):
                 # the window grew over the panel and the taskbar stayed away.
                 if {'_NET_WM_STATE_MAXIMIZED_VERT','_NET_WM_STATE_MAXIMIZED_HORZ'}.issubset(states):
                     return '', ''
-                rect=self.window_frame_rect(wid) or QRect(int(x), int(y), int(width), int(height))
+                rect=self.window_frame_rect(wid) or from_device(QRect(int(x), int(y), int(width), int(height)))
                 x, y, width, height=rect.x(), rect.y(), rect.width(), rect.height()
                 fills_screen=(x <= screen.x()+2 and y <= screen.y()+2 and width >= int(screen.width()*0.98) and height >= int(screen.height()*0.98))
                 if fills_screen:
                     return wid, 'borderless-fullscreen'
+                if self._hide_mode != 'show':
+                    return '', ''      # Smart hide takes care of covering windows
                 small_screen=screen.width() <= 1440 or screen.height() <= 900
                 # Only a big window that really reaches into the panel (it
                 # sized itself over the strut) hides it on a small screen.
@@ -4876,6 +5176,11 @@ class EdukaPanel(QWidget):
         """The frame of a window on the screen (xwininfo and _NET_FRAME_EXTENTS).
         wmctrl -lG and xdotool count the title bar twice with xfwm4, which
         made every maximized window look as if it covered the panel."""
+        x11=xserver()
+        if x11 is not None:
+            import eduka_x11
+            g=x11.frame_rect(eduka_x11.window_id(wid))
+            return from_device(QRect(*g)) if g else None
         try:
             out=subprocess.run(['xwininfo', '-id', str(wid)], capture_output=True, text=True, timeout=1).stdout
             g=dict(re.findall(r'(Absolute upper-left [XY]|Width|Height):\s+(-?\d+)', out))
@@ -4891,7 +5196,7 @@ class EdukaPanel(QWidget):
                 x-=left; y-=top; w+=left+right; h+=top+bottom
         except Exception:
             pass
-        return QRect(x, y, w, h)
+        return from_device(QRect(x, y, w, h))     # in Qt pixels like the panel (1.2.2)
 
     def active_fullscreen_window(self):
         wid, reason=self.active_panel_blocker()
@@ -4911,6 +5216,8 @@ class EdukaPanel(QWidget):
             self._notch.set_covered(False)
         self.reserve_screen_space(max(34, min(58, int(self.current_cfg.get('height',42)))))
         registry_update('panel', {'hidden_for_window': False, 'version': VERSION})
+        if self._hide_mode != 'show':
+            self._tucked=False; self.move(self._home or self.pos()); QTimer.singleShot(1200, self.autohide_check)
 
     def task_button_metrics(self, count):
         if self.vertical:
@@ -5166,7 +5473,25 @@ class EdukaPanel(QWidget):
     def start_context(self,pos):
         self.panel_context(pos)
     # ------------------------------------------------------------ drives
+    def _drive_signature(self):
+        """What lsblk would see, from a few small kernel files (1.2.2): the
+        disks, their sizes (a card in a reader) and the mounts."""
+        try:
+            blocks=sorted(b for b in os.listdir('/sys/block') if not b.startswith(('loop', 'ram', 'zram')))
+            sizes=tuple(Path('/sys/block', b, 'size').read_text().strip() for b in blocks)
+            mapper=tuple(sorted(os.listdir('/dev/mapper'))) if os.path.isdir('/dev/mapper') else ()
+            return (tuple(blocks), sizes, mapper, hash(Path('/proc/self/mounts').read_text()))
+        except OSError:
+            return None
+
     def update_drives(self):
+        # lsblk only when a disk, a card or a mount changed (it ran every 3 s,
+        # 1.2.2), and once a minute anyway (a new label).
+        sig=self._drive_signature(); now=time.monotonic()
+        if self._drive_keys is not None and sig is not None and sig == getattr(self, '_drive_sig', None) \
+                and now - getattr(self, '_drive_sig_time', 0) < 60:
+            return
+        self._drive_sig=sig; self._drive_sig_time=now
         drives=removable_drives()
         keys=[(d['path'], d['mountpoint']) for d in drives]
         if keys == self._drive_keys: return
@@ -5395,12 +5720,18 @@ class EdukaPanel(QWidget):
             lock=self._parental_lock; self._parental_lock=None
             lock.releaseKeyboard(); lock.releaseMouse(); lock.hide(); lock.deleteLater()
 
-    def update_weather(self):
+    def update_weather(self, force=False):
+        """The weather of the clock card. 1.2.2: right after login, when the
+        internet comes back and when the Action Center opens without (fresh)
+        weather; a failed try is repeated after two minutes, not 30."""
         if read_panel_config().get('weather', True) is False:
             # Switched off in Eduka-Settings → Clock: no internet request.
             if self.weather is not None:
                 self.weather=None
                 if self.action_center is not None: self.action_center.weather_bg.set_weather(None)
+            return
+        if not force and self.weather is not None and time.time()-float(self.weather.get('time', 0)) < 25*60 \
+                and self.sender() is not getattr(self, 'weather_timer', None):
             return
         if self._weather_worker is not None:
             return
@@ -5414,6 +5745,78 @@ class EdukaPanel(QWidget):
             self.weather=data
             if self.action_center is not None:
                 self.action_center.weather_bg.set_weather(data)
+                self.show_alert_on_clock()
+        elif not getattr(self, '_weather_retry', False):
+            self._weather_retry=True
+            QTimer.singleShot(120000, lambda: (setattr(self, '_weather_retry', False), self.update_weather(force=True)))
+
+    # -------------------------------------------------------------- warnings (1.2.2)
+    def update_alerts(self):
+        """Earthquakes, disasters and heavy weather for this place, every
+        five minutes (Eduka-Settings → Clock & Weather switches it off)."""
+        if read_panel_config().get('alerts', True) is False:
+            if self.alerts_active:
+                self.alerts_active=[]; self.show_alert_on_clock()
+            return
+        if self._alert_worker is not None:
+            return
+        online=(self.last_status or {}).get('net', 'wifi') != 'offline'
+        w=AlertWorker(self, online); w.ready.connect(self.alerts_ready)
+        w.finished.connect(lambda: setattr(self, '_alert_worker', None))
+        self._alert_worker=w; w.start()
+
+    def alert_texts(self, a):
+        import eduka_alerts
+        return eduka_alerts.texts(a, _, clock=lambda ts: QDateTime.fromSecsSinceEpoch(int(ts)).toString('HH:mm'))
+
+    def alerts_ready(self, res):
+        if not res:
+            return
+        _place, new, active=res
+        self.alerts_active=list(active or [])
+        notch=getattr(self, '_notch', None)
+        notch_on=notch is not None and notch.cfg.get('enabled') and notch.isVisible()
+        for a in (new or [])[:3]:
+            title, body=self.alert_texts(a)
+            icon=ALERT_ICONS.get(a.get('kind'), 'dialog-warning')
+            danger=a.get('level') == 'danger'
+            shown=False
+            if notch_on:
+                shown=notch.take_notification(title, body, icon, self.toggle_action_center, 25 if danger else 14, force=True)
+            if not shown:
+                # Eduka-Notch is off: a notification that stays, and the clock
+                # of the panel blinks until the Action Center is opened.
+                try:
+                    self.notify_server.notify('Eduka-Desktop', 0, icon, title, body, [],
+                                              {'urgency': 2 if a.get('level') != 'info' else 1}, 0 if a.get('level') != 'info' else -1)
+                except Exception:
+                    pass
+                if a.get('level') != 'info':
+                    self._alarm_blink.start(500)
+            if danger:
+                play_alarm_sound(3)
+        self.show_alert_on_clock()
+
+    def show_alert_on_clock(self, ac=None):
+        ac=ac or self.action_center
+        if ac is None:
+            return
+        top=self.alerts_active[0] if self.alerts_active else None
+        if top is None:
+            ac.weather_bg.set_alert(None); return
+        title, body=self.alert_texts(top)
+        more=len(self.alerts_active)-1
+        ac.weather_bg.set_alert(top, title+'\n'+body+(('\n'+_('{n} more').replace('{n}', str(more))) if more > 0 else ''))
+
+    def alerts_read(self):
+        """A click on the warning of the clock card: read."""
+        try:
+            import eduka_alerts
+            eduka_alerts.mark_read([a['id'] for a in self.alerts_active[:1]])
+            self.alerts_active=self.alerts_active[1:]
+        except Exception:
+            self.alerts_active=[]
+        self.show_alert_on_clock()
 
     def check_agenda(self):
         """Ring the agenda of today: at its time, or at login for entries
@@ -5462,7 +5865,16 @@ class EdukaPanel(QWidget):
         return '_NET_WM_WINDOW_TYPE_DESKTOP' in self._window_property_text(wid, '_NET_WM_WINDOW_TYPE')
 
     def _window_property_text(self, wid, *properties):
-        if not wid or shutil.which('xprop') is None:
+        """Atom lists of a window (_NET_WM_STATE, _NET_WM_WINDOW_TYPE,
+        _NET_WM_ALLOWED_ACTIONS) as xprop prints them."""
+        if not wid:
+            return ''
+        x11=xserver()
+        if x11 is not None:
+            import eduka_x11
+            w=eduka_x11.window_id(wid)
+            return '\n'.join(f"{p}(ATOM) = {', '.join(sorted(x11.atom_list(w, p)))}" for p in (properties or ('_NET_WM_STATE',)))
+        if shutil.which('xprop') is None:
             return ''
         try:
             return subprocess.check_output(
@@ -5543,6 +5955,10 @@ class EdukaPanel(QWidget):
         return True
 
     def active_window_id(self):
+        x11=xserver()
+        if x11 is not None:
+            wid=x11.active_window()
+            return hex(wid) if wid else ''
         try:
             out=subprocess.check_output(['xprop','-root','_NET_ACTIVE_WINDOW'], text=True, stderr=subprocess.DEVNULL)
             m=re.search(r'window id #\s*(0x[0-9a-fA-F]+)', out)
@@ -5591,8 +6007,8 @@ class EdukaPanel(QWidget):
         if shutil.which('xprop') is None or not button.isVisible():
             return
         try:
-            point=button.mapToGlobal(QPoint(0,0))
-            geometry=f'{point.x()}, {point.y()}, {button.width()}, {button.height()}'
+            box=to_device(QRect(button.mapToGlobal(QPoint(0,0)), button.size()))
+            geometry=f'{box.x()}, {box.y()}, {box.width()}, {box.height()}'
             if self.icon_geometry_cache.get(wid) == geometry:
                 return
             self.icon_geometry_cache[wid]=geometry
@@ -5607,13 +6023,16 @@ class EdukaPanel(QWidget):
         visual bug where pinning an open app looked like many copies were opened.
         """
         icon_theme_setup()
-        try:
-            out=subprocess.check_output(['wmctrl','-lx'], text=True, stderr=subprocess.DEVNULL).splitlines()
-        except Exception:
-            out=[]
+        x11=xserver()
+        if x11 is not None:
+            rows=[(wid, desk, wmclass, '', title) for wid, desk, wmclass, title in x11.windows()]
+        else:
+            try:
+                rows=[line.split(None,4) for line in subprocess.check_output(['wmctrl','-lx'], text=True, stderr=subprocess.DEVNULL).splitlines()]
+            except Exception:
+                rows=[]
         windows=[]; active_pin_keys=set(); current=[]
-        for line in out:
-            parts=line.split(None,4)
+        for parts in rows:
             if len(parts)<5: continue
             wid, desktop_id, wmclass, title = self.normalize_window_id(parts[0]), parts[1], parts[2], parts[4]
             if not self._window_is_task(wid, desktop_id, wmclass, title):
@@ -5729,6 +6148,8 @@ class EdukaPanel(QWidget):
         if getattr(self, 'shape', '') == 'dock':
             QTimer.singleShot(0, self.refit_dock)
         registry_update('panel', {'task_count': len(current), 'tasks': current, 'pinned_count': len(pinned_keys), 'visible_pinned_count': len(visible_pins), 'icon_theme': QIcon.themeName(), 'panel_locked_width': self.width(), 'version': VERSION})
+        if self._hide_mode == 'smart':
+            self.autohide_check()
         # The workarea timer already repairs stacking regularly; only react
         # immediately when focus moved to another window.
         if active_wid != getattr(self, '_last_checked_active_wid', None):
@@ -5961,7 +6382,13 @@ class EdukaPanel(QWidget):
             self._status_again=False; QTimer.singleShot(0, self.update_status_icons)
 
     def apply_status(self, st):
+        was=(self.last_status or {}).get('net', 'offline') if self.last_status else None
         self.last_status=st
+        if was == 'offline' and st.get('net', 'offline') != 'offline':
+            # 1.2.2: the internet is back: the weather (and its animation on
+            # the clock card) and the warnings at once, not in 30 minutes.
+            QTimer.singleShot(1500, lambda: self.update_weather(force=True))
+            QTimer.singleShot(4000, self.update_alerts)
         text=st.get('layout','EN')
         if self.lang.text() != text: self.lang.setText(text)
         self.lang.setToolTip(f'Keyboard layout: {text}'); self.lang.setAccessibleName(f'Keyboard layout {text}')
@@ -6022,6 +6449,7 @@ class EdukaPanel(QWidget):
         # (Qt.Popup); do not reopen it from that same click.
         if time.monotonic() - self._action_center_closed_at < 0.3:
             return
+        self.reveal(instant=True)
         ac=ActionCenter(self); self.action_center=ac; ac._opener=self.clock
         ac.destroyed.connect(lambda *_: (setattr(self, 'action_center', None), QTimer.singleShot(4000, self.save_memory)))
         ac.place(); ac.show(); ac.activateWindow()
@@ -6045,6 +6473,7 @@ class EdukaPanel(QWidget):
         self.vol.setToolTip(f'Volume: {target}%')
         sound_set(volume=target); QTimer.singleShot(250, self.update_status_icons)
     def show_popup_above(self,popup,anchor):
+        self.reveal(instant=True)
         popup.adjustSize(); g=anchor.mapToGlobal(QPoint(anchor.width()//2, anchor.height()//2))
         popup._anchor=(self, g); popup._opener=anchor
         popup.move(self.popup_position(popup.width(), popup.height(), g)); popup.show()
@@ -6248,6 +6677,12 @@ class EdukaPanel(QWidget):
             self._osd.show_notice('microphone-sensitivity-muted' if muted else 'audio-input-microphone', 'Microphone off' if muted else 'Microphone on')
         elif kind in ('touchpad-on', 'touchpad-off'):
             self._osd.show_notice('input-touchpad', 'Touchpad on' if kind == 'touchpad-on' else 'Touchpad off')
+        elif kind == 'brightness':
+            # 1.2.2: the brightness keys (eduka-shortcut brightness-up/-down).
+            value, method=read_brightness()
+            if value is not None:
+                self._osd.show_notice('display-brightness', 'Brightness', value)
+                self.last_status['brightness']=value; self.last_status['brightness_method']=method
 
 class NotchOsd:
     """OsdBubble's show_notice(), shown in Eduka-Notch instead."""

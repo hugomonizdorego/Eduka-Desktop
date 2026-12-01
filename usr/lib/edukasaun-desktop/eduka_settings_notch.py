@@ -19,7 +19,7 @@ from PyQt5.QtCore import QProcess, QRectF, QSize, Qt, QTime, QTimer
 from PyQt5.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt5.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel,
                              QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QSpinBox, QTimeEdit,
-                             QVBoxLayout)
+                             QSlider, QVBoxLayout, QWidget)
 
 from eduka_common import _, get_icon, hardware_tier, read_panel_config, save_panel_config
 
@@ -65,7 +65,10 @@ TEXT = {
     'notifications': 'Show new notifications in Eduka-Notch for a moment (instead of the corner)',
     'notify_seconds': 'Shown for', 'notify_stack': 'At most',
     'hud': 'Volume, microphone and touchpad changes show in the notch',
-    'lyrics': 'Synced lyrics (lrclib.net, internet)', 'visualizer': 'A moving visualizer',
+    'flag': 'A small flag of the country of the internet connection',
+    'greetings': 'Good morning, good day, good afternoon and good evening, with the date and the weather',
+    'holidays': 'The national holidays of the country in the calendar',
+    'lyrics': 'Synced lyrics that follow the song (Lyrica or LRCLIB, internet)', 'visualizer': 'A moving visualizer',
     'art_glow': 'A glow in the colors of the album picture', 'radio_country': 'Stations of (country code)',
     'calendars': 'Calendars (ICS)', 'event_remind': 'Remind before an event',
     'todo_remind': 'Remind when a to-do is due', 'todo_autotick': 'Tick a to-do by itself when its time has passed',
@@ -111,6 +114,10 @@ def notch_preview(cfg, accent='#3b87d4', w=300, h=170):
     style = cfg.get('style')
     bg = {'black': QColor('#0b0b0c'), 'color': QColor(cfg.get('color') or '#1f2937'), 'glass': QColor(18, 22, 28, 215),
           'frosted': QColor(238, 243, 249, 230), 'liquid': QColor(250, 252, 255, 225)}.get(style, QColor('#fcfdff'))
+    try:
+        bg.setAlpha(int(bg.alpha() * max(30, min(100, int(cfg.get('opacity', 100)))) / 100))   # 1.2.2
+    except (TypeError, ValueError):
+        pass
     text = QColor('#f2f2f2') if bg.lightness() < 140 else QColor('#1c2b33')
     path = QPainterPath(); r = QRectF(x, y, nw, nh); rad = nh / 2
     if attached:
@@ -294,6 +301,21 @@ class NotchPages:
         self._nt_refs[key] = s
         return s
 
+    def _nt_opacity(self):
+        """How solid the notch is, 30-100 % (1.2.2); text stays readable."""
+        box = QWidget(); row = QHBoxLayout(box); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(8)
+        s = QSlider(Qt.Horizontal); s.setRange(30, 100); s.setSingleStep(5); s.setPageStep(10)
+        s.setProperty('eduka_no_live', True); s.setAccessibleName(_('See-through')); s.setMinimumWidth(160)
+        value = QLabel('100 %'); value.setMinimumWidth(48)
+        s.valueChanged.connect(lambda v: value.setText(f'{v} %'))
+        row.addWidget(s, 1); row.addWidget(value)
+        hint = UI.hint_label('100 % is solid. Without the compositor (Eduka-Low-Theme) it is always solid.')
+        wrap = QWidget(); col = QVBoxLayout(wrap); col.setContentsMargins(0, 0, 0, 0); col.setSpacing(2)
+        col.addWidget(box); col.addWidget(hint)
+        self._nt_register('opacity', s.value, s.setValue, s.valueChanged)
+        self._nt_refs['opacity'] = s
+        return wrap
+
     def _nt_line(self, key, placeholder=''):
         e = QLineEdit(); e.setProperty('eduka_no_live', True)
         if placeholder:
@@ -352,7 +374,7 @@ class NotchPages:
             except RuntimeError:
                 return None
         on = cfg['enabled']
-        for key in ('style', 'position', 'size', 'open_on', 'autohide', 'left', 'right', 'try'):
+        for key in ('style', 'position', 'size', 'open_on', 'autohide', 'left', 'right', 'try', 'layer', 'opacity'):
             w = alive(key)
             if w is not None:
                 w.setEnabled(on)
@@ -429,14 +451,17 @@ class NotchPages:
         f.addRow('Color:', color_row)
         f.addRow('Place:', self._nt_combo('position'))
         f.addRow('Size:', self._nt_combo('size'))
+        f.addRow('See-through:', self._nt_opacity())
         look.addLayout(f)
         look.addWidget(self._nt_check('animations'))
+        look.addWidget(self._nt_check('flag'))
         look.addWidget(UI.hint_label('"The theme of Eduka-Desktop" follows Appearance: light, dark, Liquid Glass or '
                                      'Transparan. Without the compositor (Eduka-Low-Theme) every style is drawn solid.'))
 
         opening = p.new_card('Opening and hiding')
         f = UI.form()
         f.addRow('Opens:', self._nt_combo('open_on'))
+        f.addRow('Programs:', self._nt_combo('layer'))
         f.addRow('Hides by itself:', self._nt_combo('autohide'))
         f.addRow('Hidden in front of:', self._nt_line('autohide_programs', 'vlc, libreoffice-impress'))
         f.addRow('', UI.hint_label('Names of programs, separated by commas (with "While chosen programs are in front").'))
@@ -590,6 +615,10 @@ class NotchPages:
         for key in ('lyrics', 'visualizer', 'art_glow'):
             c.addWidget(self._nt_check(key))
         f = UI.form()
+        f.addRow('Lyrica server:', self._nt_line('lyrics_server', 'http://127.0.0.1:9999'))
+        f.addRow('', UI.hint_label('Optional: the address of a Lyrica lyrics server (github.com/Wilooper/Lyrica) of '
+                                   'the school or this computer. Empty: one on this computer is used when it runs, '
+                                   'otherwise LRCLIB. The song name and artist are sent; nothing else.'))
         country = self._nt_line('radio_country', 'TL'); country.setMaxLength(2); country.setFixedWidth(80)
         f.addRow('Radio stations of:', _left(country))
         f.addRow('', UI.hint_label('Two letters: TL Timor-Leste, ID Indonesia, PT Portugal, AU Australia … '
@@ -607,6 +636,20 @@ class NotchPages:
         f.addRow('Remind before an event:', _left(self._nt_spin('event_remind', 'min', off=True)))
         cal.addLayout(f)
         cal.addWidget(self._nt_check('todo_remind')); cal.addWidget(self._nt_check('todo_autotick'))
+
+        # 1.2.2: the day, the country and warnings.
+        day = p.new_card('Day, country and warnings')
+        day.addWidget(self._nt_check('greetings'))
+        day.addWidget(self._nt_check('holidays'))
+        f = UI.form()
+        cc = self._nt_line('holiday_country', _('automatic')); cc.setMaxLength(2); cc.setFixedWidth(110)
+        f.addRow('Holidays of:', _left(cc))
+        f.addRow('', UI.hint_label('Two letters (TL, ID, PT, AU …); empty: the country of the internet connection, '
+                                   'or of the time zone without internet. Timor-Leste is built in; other countries '
+                                   'come from Nager.Date (internet, once a month).'))
+        day.addLayout(f)
+        day.addWidget(UI.hint_label('Earthquake, tsunami, storm and heavy weather warnings show here as well '
+                                    '(Eduka-Settings → Clock & Weather switches them).'))
 
         world = p.new_card('World clock')
         places = QListWidget(); places.setFixedHeight(118); places.setProperty('eduka_no_live', True)

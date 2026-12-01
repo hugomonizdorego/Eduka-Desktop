@@ -17,7 +17,7 @@ from PyQt5.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QCheckBox, QCo
                              QDateTimeEdit, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFontDialog, QFrame,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
                              QMessageBox, QPushButton, QRadioButton, QSlider, QToolButton, QVBoxLayout, QSizePolicy,
-                             QTreeWidget, QTreeWidgetItem, QHeaderView, QLayout)
+                             QTreeWidget, QTreeWidgetItem, QHeaderView, QLayout, QApplication)
 from PyQt5.QtCore import Qt, QSize, QTimer, QRectF, QDateTime, QLocale, QRect, QPoint
 from PyQt5.QtGui import QIcon, QPixmap, QPainter, QPainterPath, QColor, QFont, QImage, QImageReader
 
@@ -698,6 +698,10 @@ class ExtPages:
 
         sc = p.new_card('Scale')
         sc.addWidget(UI.hint_label('Makes text, icons, panels and windows bigger or smaller together. 100 % is the normal size.'))
+        # 1.2.2: used at once, without logging out.
+        sc.addWidget(UI.hint_label('A new size is used at once: Eduka-Panel, Eduka-Desktop, the desktop icons and '
+                                   'Eduka-Settings start again in it. Programs that are open keep their size until '
+                                   'they are started again.'))
         cur = edev.read_display() or {'scale': 1.0, 'auto': False}
         rec = prof.get('recommended_scale', 1.0)
         from PyQt5.QtWidgets import QButtonGroup
@@ -731,9 +735,12 @@ class ExtPages:
         self.scale_value = QLabel(''); self.scale_value.setMinimumWidth(56); self.scale_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         row.addWidget(steps[0]); row.addWidget(self.scale_slider, 1); row.addWidget(steps[1]); row.addWidget(self.scale_value)
         sc.addLayout(row)
-        self._scale_timer = QTimer(self); self._scale_timer.setSingleShot(True); self._scale_timer.setInterval(700)
-        self._scale_timer.timeout.connect(lambda: self.set_display_scale(self.scale_slider.value() / 100))
+        # The custom size is used when the slider is let go, or a moment after
+        # the last − / + click or wheel step (1.2.2: everything starts again).
+        self._scale_timer = QTimer(self); self._scale_timer.setSingleShot(True); self._scale_timer.setInterval(1200)
+        self._scale_timer.timeout.connect(self.scale_slider_done)
         self.scale_slider.valueChanged.connect(self.scale_slider_moved)
+        self.scale_slider.sliderReleased.connect(lambda: self._scale_timer.start(300))
         self.show_scale_value(cur['scale'])
         self.scale_state = UI.hint_label(''); sc.addWidget(self.scale_state)
         actions = QHBoxLayout(); actions.addStretch(1)
@@ -791,19 +798,20 @@ class ExtPages:
         self.scale_group.setExclusive(True)
         self._scale_timer.start()
 
+    def scale_slider_done(self):
+        if self.scale_slider.isSliderDown():
+            self._scale_timer.start(); return       # still dragged
+        value = self.scale_slider.value() / 100
+        cur = self._edev.read_display() or {'scale': 1.0}
+        if abs(value - cur['scale']) > 0.001:
+            self.set_display_scale(value)
+
     def update_scale_state(self, value, applied=False):
-        running = os.environ.get('QT_SCALE_FACTOR', '1') or '1'
-        try:
-            running = float(running)
-        except ValueError:
-            running = 1.0
         rec = self._display_profile.get('recommended_scale', 1.0)
-        text = _('Recommended for this screen: {n} %.').replace('{n}', str(round(rec * 100)))
-        if abs(running - value) > 0.01:
-            text += ' ' + _('{n} % is used after you log out and in again.').replace('{n}', str(round(value * 100)))
-        self.scale_state.setText(text)
+        self.scale_state.setText(_('Recommended for this screen: {n} %.').replace('{n}', str(round(rec * 100))))
 
     def set_display_scale(self, value):
+        cur = self._edev.read_display() or {'scale': 1.0}
         try:
             self._edev.apply_scale(value)
             if value >= 1.5:
@@ -814,7 +822,42 @@ class ExtPages:
         except Exception as e:
             self.show_status(_('Not changed: ') + str(e), error=True); return
         self.update_scale_state(value)
-        self.show_status(_('Scale {n} % saved; log out to use it.').replace('{n}', str(round(value * 100))))
+        if abs(value - cur['scale']) < 0.001:
+            return
+        self.show_status(_('Scale {n} %: Eduka-Desktop starts again in the new size.').replace('{n}', str(round(value * 100))))
+        self.apply_scale_now()
+
+    def apply_scale_now(self):
+        """1.2.2: the new scale at once, without logging out. Qt reads the
+        scale only when a program starts, so Eduka-Panel (with Eduka-Notch),
+        Eduka-Desktop (with Eduka-Quick) and Eduka-Settings start again; the
+        desktop icons follow when no file manager window is open
+        (eduka_device.restart_desktop_icons)."""
+        from eduka_common import request_panel_restart, send_menu_command
+        import sys
+        request_panel_restart()
+        send_menu_command('restart')
+        safe_popen([sys.executable, str(Path(self._edev.__file__).resolve()), '--restart-desktop'])
+        self.setEnabled(False)
+        QTimer.singleShot(450, self.restart_for_scale)
+
+    def restart_for_scale(self):
+        from eduka_common import restart_self
+        try:
+            restart_self(args=['--page', 'display', '--show', 'scale'])
+        except OSError:
+            self.setEnabled(True)
+
+    def show_scale_card(self):
+        """After starting again in the new size: the Scale card in view."""
+        from PyQt5.QtWidgets import QScrollArea
+        target = next((c for c in getattr(self, 'scale_cards', {}).values() if c.isChecked()), None) \
+            or getattr(self, 'scale_slider', None)
+        area = target.parentWidget() if target is not None else None
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            area.ensureWidgetVisible(target, 0, int(area.viewport().height() * 0.4))
 
     def logout_for_scale(self):
         if QMessageBox.question(self, _('Log out'), _('Log out now? Save your work in other programs first.'),
@@ -1113,6 +1156,9 @@ class ExtPages:
         for title, entries in SETTINGS_SECTIONS:
             for key, name, icon, words, *desc in entries:
                 index[key] = (name, icon, words, desc[0] if desc else '', title)
+        # 1.2.2: this computer at a glance, first.
+        self.overview_computer(p.v)
+        self.pc_card = p.v.parentWidget()
         titles = {'PERSONALIZE': 'Personalize', 'EDUKA DESKTOP': 'Eduka Desktop', 'NETWORK & DEVICES': 'Network & Devices',
                   'SYSTEM': 'System'}
         self.ov_sections = []
@@ -1123,7 +1169,7 @@ class ExtPages:
         if tools:
             groups.append(('Advanced tools', tools))
         for gi, (title, items) in enumerate(groups):
-            card = p.v if gi == 0 else p.new_card()
+            card = p.new_card()
             head = QLabel(_(title)); head.setObjectName('overviewGroup'); card.addWidget(head)
             box = QWidget(); box.setObjectName('tileBox'); flow = FlowLayout(box, 10)
             tiles = []
@@ -1151,6 +1197,8 @@ class ExtPages:
         q = text.strip().casefold()
         words = [w for w in re.split(r'\s+', q) if w]
         found = 0
+        if getattr(self, 'pc_card', None) is not None:
+            self.pc_card.setVisible(not words)
         for head, box, tiles, _card in self.ov_sections:
             shown = 0
             for tile in tiles:
@@ -1164,6 +1212,96 @@ class ExtPages:
         self.ov_empty.setVisible(bool(words) and not found)
         if hasattr(self, 'nav_search') and self.nav_search.text() != text:
             self.nav_search.blockSignals(True); self.nav_search.setText(text); self.nav_search.blockSignals(False)
+
+    # ------------------------------------------------------------ this computer (1.2.2)
+    def overview_computer(self, lay):
+        """The maker and model, processor, memory, storage, graphics, screen,
+        battery and system at the top of All Settings (eduka_sysinfo). It is
+        read beside the window, so Eduka-Settings opens as fast as before."""
+        head = QHBoxLayout(); head.setSpacing(14)
+        self.pc_icon = QLabel(); self.pc_icon.setFixedSize(56, 56); self.pc_icon.setAlignment(Qt.AlignCenter)
+        self.pc_icon.setPixmap(get_icon('computer', 'video-display').pixmap(48, 48))
+        head.addWidget(self.pc_icon, 0, Qt.AlignTop)
+        texts = QVBoxLayout(); texts.setSpacing(2)
+        self.pc_title = QLabel(_('This computer')); self.pc_title.setObjectName('tileTitle')
+        font = self.pc_title.font(); font.setPointSizeF(font.pointSizeF() * 1.3); self.pc_title.setFont(font)
+        self.pc_title.setTextInteractionFlags(Qt.TextSelectableByMouse); self.pc_title.setWordWrap(True)
+        self.pc_sub = QLabel(_('Reading the details of this computer…')); self.pc_sub.setObjectName('fieldHint')
+        self.pc_sub.setWordWrap(True)
+        texts.addWidget(self.pc_title); texts.addWidget(self.pc_sub)
+        head.addLayout(texts, 1)
+        self.pc_copy = QPushButton(get_icon('edit-copy'), ' ' + _('Copy details'))
+        self.pc_copy.setToolTip(_('Copies these details, for a teacher, a repair shop or a forum.'))
+        self.pc_copy.setEnabled(False); self.pc_copy.clicked.connect(self.copy_computer_details)
+        head.addWidget(self.pc_copy, 0, Qt.AlignTop)
+        lay.addLayout(head)
+        self.pc_grid = QGridLayout(); self.pc_grid.setHorizontalSpacing(22); self.pc_grid.setVerticalSpacing(10)
+        self.pc_grid.setColumnStretch(0, 1); self.pc_grid.setColumnStretch(1, 1)
+        lay.addLayout(self.pc_grid)
+        self.pc_info = None
+        run_in_background(self, self.read_computer, self.show_computer)
+
+    @staticmethod
+    def read_computer():
+        import eduka_sysinfo as esi
+        info = esi.summary()
+        try:
+            import eduka_device as edev
+            scr = edev.main_screen()
+            info['_screen'] = (scr, edev.screen_facts(scr)) if scr else None
+        except Exception:
+            info['_screen'] = None
+        return info
+
+    def show_computer(self, info, error=None):
+        import eduka_sysinfo as esi
+        from eduka_common import VERSION
+        if error is not None or not info:
+            self.pc_sub.setText(_('The details of this computer could not be read.')); return
+        screen = QApplication.primaryScreen()
+        ratio = screen.devicePixelRatio() if screen is not None else 1.0
+        scr = info.pop('_screen', None)
+        if scr:
+            s, (inches, _dpi) = scr
+            text = f"{s['width']} × {s['height']}"
+        elif screen is not None:
+            inches, size = None, screen.size()
+            text = f'{round(size.width() * ratio)} × {round(size.height() * ratio)}'
+        else:
+            inches, text = None, ''
+        if text:
+            if inches:
+                text += ' · ' + _('{n} inches').replace('{n}', f'{inches:g}')
+            if abs(ratio - 1.0) > 0.01:
+                text += ' · ' + _('scale {n} %').replace('{n}', str(round(ratio * 100)))
+            info['screen'] = text
+        info['desktop'] = f'Edukasaun Desktop Suite {VERSION} · LXQt'
+        self.pc_info = info
+        self.pc_title.setText(esi.title(info, _))
+        kind = _(esi.KIND_TEXT.get(info.get('kind'), 'Computer'))
+        self.pc_sub.setText(' · '.join(b for b in (kind if info.get('model') and info.get('kind') != 'vm' else '',
+                                                    info.get('system') or '') if b))
+        self.pc_icon.setPixmap(get_icon(*esi.kind_icon(info.get('kind'))).pixmap(48, 48))
+        for i, (key, label, value, icon) in enumerate(esi.facts(info, _)):
+            cell = QHBoxLayout(); cell.setSpacing(10)
+            ic = QLabel(); ic.setFixedSize(22, 22); ic.setPixmap(get_icon(icon, 'preferences-system').pixmap(20, 20))
+            cell.addWidget(ic, 0, Qt.AlignTop)
+            col = QVBoxLayout(); col.setSpacing(0)
+            name = QLabel(label); name.setObjectName('fieldHint')
+            val = QLabel(value); val.setWordWrap(True); val.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            val.setAccessibleName(f'{label}: {value}')
+            col.addWidget(name); col.addWidget(val)
+            cell.addLayout(col, 1)
+            self.pc_grid.addLayout(cell, i // 2, i % 2, Qt.AlignTop)
+        self.pc_copy.setEnabled(True)
+
+    def copy_computer_details(self):
+        import eduka_sysinfo as esi
+        if not self.pc_info:
+            return
+        QApplication.clipboard().setText(esi.text(self.pc_info, _))
+        if hasattr(self, 'show_status'):
+            self.show_status(_('The details of this computer were copied.'))
 
     def open_overview_key(self, key):
         if key.startswith('@'):

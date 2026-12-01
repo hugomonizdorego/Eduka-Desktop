@@ -1,3 +1,54 @@
+edukasaun-desktop-menu (1.2.2) trixie; urgency=medium
+
+  * Eduka-Panel: Always show, Always hide and Smart hide (Eduka-Settings ->
+    Eduka-Panel -> Display mode). Hidden, the panel reserves no screen
+    space, programs use the whole screen and the panel slides back when
+    the pointer rests on its screen edge; Smart hide also shows it while
+    no window covers its place.
+  * Brightness on LXQt: eduka_brightness sets the backlight through
+    systemd-logind (SetBrightness, no password, no "video" group), then
+    brightnessctl, then a direct write; screens without a backlight are
+    dimmed with xrandr. The brightness keys (and Shift+Ctrl+F6/F7 of LXQt)
+    run eduka-shortcut and show the value; lxqt-config-brightness keys are
+    taken over.
+  * Display scale used at once: every Eduka program reads the saved scale
+    when it starts; Eduka-Settings restarts Eduka-Panel, Eduka-Desktop,
+    the desktop icons (when no file manager window is open) and itself.
+    Eduka-Panel converts between real and Qt pixels, so struts, covering
+    windows and Smart hide are right at any scale.
+  * Smoother: eduka_x11 reads windows, states and frames through XCB
+    instead of starting wmctrl, xprop and xwininfo every second; lsblk
+    runs only when a disk or mount changes; Eduka-Desktop is drawn once
+    after login so the first opening is quick; its fade-in only on
+    computers strong enough for effects.
+  * Eduka-Settings: the details of this computer on All Settings
+    (eduka_sysinfo) with "Copy details"; a page scrolls with the mouse
+    wheel without changing a choice box, number box or slider by mistake.
+  * Eduka-Notch: hover and pressed colors for every button, menu and list
+    (no black box in the calendar), follows the theme, can be see-through,
+    stays behind the programs and comes forward at the top edge, the flag
+    of the country (eduka_place, GeoJS, else the time zone), greetings in
+    the morning, at noon, in the afternoon and in the evening, the
+    national holidays in its calendar (eduka_holidays: Nager.Date,
+    Timor-Leste built in) with a countdown.
+  * Music: eduka_mpris reads every MPRIS player with one call each (album
+    art, length, position, rate); the player can be chosen and installed
+    players can be started. eduka_lyrics: Lyrica (a server of the school or
+    this computer) or LRCLIB, cleaned video titles, checked answers, a
+    cache with "not found", lines earlier or later per song; Seeked and a
+    position check every five seconds keep the lyrics on time.
+  * Warnings (eduka_alerts): earthquakes (USGS, BMKG), tsunamis, cyclones,
+    floods and volcanoes (GDACS) and heavy weather (Open-Meteo) near this
+    place or in this country, in Eduka-Notch, or with Eduka-Notch off on
+    the clock of the Action Center with a notification that stays and a
+    blinking clock. Eduka-Settings -> Clock & Weather switches them off.
+  * The weather animation of the Action Center starts at login, when the
+    internet comes back and when the Action Center opens without weather;
+    a failed try is repeated after two minutes.
+  * Packaging: depends on libxcb1. Translations, About and user guides.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Tue, 01 Dec 2026 20:00:00 +0000
+
 edukasaun-desktop-menu (1.2.1) trixie; urgency=medium
 
   * Dependencies: what Edukasaun Desktop Suite needs to run without errors

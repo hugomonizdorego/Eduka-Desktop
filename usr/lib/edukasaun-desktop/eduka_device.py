@@ -333,7 +333,12 @@ def _set_environment(conf, values):
         st = line.strip()
         if st.startswith('[') and st.endswith(']'):
             if inside:
+                # New keys go before the blank line that ends the section.
+                blanks = 0
+                while out and not out[-1].strip():
+                    out.pop(); blanks += 1
                 out += [f'{k}={v}' for k, v in values.items() if k not in done and v is not None]
+                out += [''] * max(1, blanks)
                 done.update(values)
             inside = st == '[Environment]'
             out.append(line); continue
@@ -377,6 +382,136 @@ def apply_scale(scale, auto=False, cfg=None):
     return True
 
 
+SCALE_KEYS = ('QT_SCALE_FACTOR', 'GDK_SCALE', 'GDK_DPI_SCALE')
+
+
+def use_saved_scale(env=None, cfg=None):
+    """1.2.2: the scale saved in Eduka-Settings → Display for every program
+    that starts now, without logging out first. lxqt-session keeps the scale
+    of the login in its environment; Eduka-Panel, Eduka-Desktop,
+    Eduka-Settings, the shortcut keys and the programs they start read the
+    saved one instead (before Qt starts). A scale set later with LXQt's own
+    session settings wins. Changes `env` (os.environ by default); True when
+    the saved scale is used."""
+    env = os.environ if env is None else env
+    cfg = Path(cfg or config_home())
+    path = display_file(cfg)
+    try:
+        saved = path.stat().st_mtime
+    except OSError:
+        return False
+    data = read_display(cfg)
+    if data is None:
+        return False
+    scale = data['scale']
+    conf = cfg/'lxqt'/'session.conf'
+    try:
+        if conf.stat().st_mtime > saved + 2:
+            m = re.search(r'^\s*QT_SCALE_FACTOR\s*=\s*([0-9.]+)', conf.read_text(encoding='utf-8', errors='ignore'), re.M)
+            if abs(float(m.group(1) if m else 1.0) - scale) > 0.001:
+                return False
+    except (OSError, ValueError):
+        pass
+    if scale == 1.0:
+        for key in SCALE_KEYS:
+            env.pop(key, None)
+    else:
+        env.update(scale_environment(scale))
+    return True
+
+
+def _desktop_processes():
+    """The desktop icons (pcmanfm-qt --desktop) of this user: [(pid, profile)]."""
+    found, uid = [], os.getuid()
+    for d in Path('/proc').iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            if d.stat().st_uid != uid:
+                continue
+            args = [a.decode('utf-8', 'replace') for a in (d/'cmdline').read_bytes().split(b'\0') if a]
+        except OSError:
+            continue
+        if not args or os.path.basename(args[0]) != 'pcmanfm-qt' or '--desktop' not in args:
+            continue
+        profile = 'default'
+        for i, a in enumerate(args):
+            if a.startswith('--profile='):
+                profile = a.split('=', 1)[1]
+            elif a in ('--profile', '-p') and i + 1 < len(args):
+                profile = args[i + 1]
+        found.append((int(d.name), profile if re.match(r'^[A-Za-z0-9_.-]{1,64}$', profile) else 'lxqt'))
+    return found
+
+
+def _open_windows(pid):
+    """Windows of a process other than the desktop itself (file manager
+    windows, a copy in progress); None when this cannot be found out."""
+    if not os.environ.get('DISPLAY') or not shutil.which('xprop'):
+        return None
+    try:
+        if shutil.which('wmctrl'):
+            out = subprocess.run(['wmctrl', '-lp'], capture_output=True, text=True, timeout=3).stdout
+            ids = [f[0] for f in (line.split() for line in out.splitlines()) if len(f) > 2 and f[2] == str(pid)]
+        else:
+            out = subprocess.run(['xprop', '-root', '_NET_CLIENT_LIST'], capture_output=True, text=True, timeout=3).stdout
+            ids = re.findall(r'0x[0-9a-fA-F]+', out)
+        count = 0
+        for wid in ids[:64]:
+            info = subprocess.run(['xprop', '-id', wid, '_NET_WM_PID', '_NET_WM_WINDOW_TYPE'],
+                                  capture_output=True, text=True, timeout=3).stdout
+            m = re.search(r'_NET_WM_PID\(CARDINAL\) = (\d+)', info)
+            if m and int(m.group(1)) == pid and '_NET_WM_WINDOW_TYPE_DESKTOP' not in info:
+                count += 1
+        return count
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def restart_desktop_icons(wait=1800):
+    """1.2.2: the desktop icons in the new scale. pcmanfm-qt also shows the
+    file manager windows, so it is started again only when none is open (a
+    copy in progress must not stop): the function waits for that up to
+    `wait` seconds. Only one of these waits at a time. True when done."""
+    import fcntl, signal, time
+    try:
+        import eduka_ipc
+        lock_path = eduka_ipc.RUNTIME_DIR/'desktop-scale.lock'
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        lock = open(lock_path, 'w')
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (ImportError, OSError):
+        return False          # another one waits already (it uses the newest scale)
+    end = time.monotonic() + max(0, wait)
+    while True:
+        procs = _desktop_processes()
+        if not procs:
+            return False
+        if all(_open_windows(pid) == 0 for pid, _profile in procs):
+            break
+        if time.monotonic() > end:
+            return False
+        time.sleep(3)
+    for pid, _profile in procs:
+        try:
+            os.kill(pid, signal.SIGTERM)       # pcmanfm-qt ends normally on SIGTERM
+        except OSError:
+            pass
+    stop = time.monotonic() + 6
+    while time.monotonic() < stop and any(Path(f'/proc/{pid}').exists() for pid, _p in procs):
+        time.sleep(0.1)
+    env = os.environ.copy()
+    use_saved_scale(env)
+    for profile in sorted({p for _pid, p in procs}):
+        try:
+            subprocess.Popen(['pcmanfm-qt', '--desktop', f'--profile={profile}'], env=env, cwd=str(Path.home()),
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError:
+            return False
+    return True
+
+
 def first_login_scale(cfg=None):
     """At the first login of an account on a sharp screen: the recommended
     scale, once (the user's choice is never changed afterwards)."""
@@ -405,4 +540,7 @@ def first_login_scale(cfg=None):
 
 
 if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['--restart-desktop']:
+        sys.exit(0 if restart_desktop_icons() else 1)
     print(json.dumps(profile(), indent=1, default=str))

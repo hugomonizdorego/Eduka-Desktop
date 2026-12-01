@@ -231,7 +231,7 @@ class DashboardPage(Page):
         self.big = QLabel(); self.big.setObjectName('notchBig')
         self.date = QLabel(); self.date.setObjectName('notchTitle'); self.date.setWordWrap(True)
         self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
-        self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setWordWrap(True)
+        self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setWordWrap(True); self.next_event.setObjectName('notchSub')
         self.next_task = QLabel(); self.next_task.setWordWrap(True)
         self.world = self.sub()
         for w in (self.big, self.date, self.daybar, self.weather, self.next_event, self.next_task, self.world):
@@ -329,7 +329,14 @@ class DashboardPage(Page):
         w = self.notch.helpers.get('weather', lambda: None)()
         self.weather.setText(f"{round(w['temp'])}°C · {w.get('city', '')}" if w else _('Weather: switch it on in Eduka-Settings → Clock & Weather.'))
         nxt = self.notch.next_event(2)
-        self.next_event.setText(('📅 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else '')
+        text = ('📅 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else ''
+        hol = self.notch.next_holiday()
+        if not text and hol is not None and hol[0] <= 45:
+            # 1.2.2: the next national holiday, counted down.
+            days, name = hol
+            when = _('today') if days == 0 else (_('tomorrow') if days == 1 else _('in {n} days').replace('{n}', str(days)))
+            text = f'🎉 {name} · {when}'
+        self.next_event.setText(text)
         t = nd.next_todo(self.notch.todos)
         self.next_task.setText(('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
         places = self.cfg['places'][:3]
@@ -386,6 +393,10 @@ class Visualizer(QWidget):
 
 
 class MusicPage(Page):
+    """The song that plays, its controls and its synced lyrics. 1.2.2: every
+    player that speaks MPRIS can be chosen; with none running, the players
+    installed on this computer can be started from here; the lyrics can be
+    moved earlier or later when a video starts with an intro."""
     def build(self):
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
         left, ll = self.card()
@@ -394,7 +405,10 @@ class MusicPage(Page):
         words = QVBoxLayout(); words.setSpacing(self.s(2))
         self.song = QLabel(); self.song.setObjectName('notchTitle'); self.song.setWordWrap(True)
         self.artist = self.sub(); self.player = self.sub()
-        words.addStretch(1); words.addWidget(self.song); words.addWidget(self.artist); words.addWidget(self.player); words.addStretch(1)
+        self.choice = QComboBox(); self.choice.setToolTip(_('The player the buttons control'))
+        self.choice.activated.connect(lambda i: self.notch.media.choose(self.choice.itemData(i)))
+        words.addStretch(1); words.addWidget(self.song); words.addWidget(self.artist); words.addWidget(self.player)
+        words.addWidget(self.choice); words.addStretch(1)
         top.addLayout(words, 1); ll.addLayout(top)
         self.bar = QProgressBar(); self.bar.setRange(0, 1000); self.bar.setTextVisible(False); ll.addWidget(self.bar)
         self.times = self.sub(); ll.addWidget(self.times)
@@ -407,19 +421,60 @@ class MusicPage(Page):
             b.clicked.connect(lambda _c=False, m=method: self.notch.media.send(self.notch.media.current(), m))
             controls.addWidget(b); self.buttons[method] = b
         controls.addStretch(1); ll.addLayout(controls)
+        # No player running: the installed ones, to start one.
+        self.launchers = QHBoxLayout(); self.launchers.setSpacing(self.s(6)); ll.addLayout(self.launchers)
         row.addWidget(left, 5)
         right, rl = self.card(_('Lyrics'))
         self.lyric_prev = self.sub(); self.lyric_now = QLabel(); self.lyric_now.setObjectName('notchAccent')
-        self.lyric_now.setWordWrap(True); self.lyric_next = self.sub()
+        self.lyric_now.setWordWrap(True); self.lyric_next = self.sub(); self.lyric_next.setWordWrap(True)
+        self.lyric_prev.setWordWrap(True)
         f = self.lyric_now.font(); f.setPixelSize(self.s(17)); self.lyric_now.setFont(f)
         for w in (self.lyric_prev, self.lyric_now, self.lyric_next):
             w.setAlignment(Qt.AlignCenter); rl.addWidget(w)
         rl.addStretch(1)
-        self.lyric_hint = self.sub(); rl.addWidget(self.lyric_hint)
+        shift = QHBoxLayout(); shift.setSpacing(self.s(4))
+        self.earlier = QToolButton(); self.earlier.setText('−0.5 s'); self.earlier.setToolTip(_('Lyrics earlier'))
+        self.later = QToolButton(); self.later.setText('+0.5 s'); self.later.setToolTip(_('Lyrics later'))
+        self.earlier.clicked.connect(lambda: (self.notch.move_lyrics(-0.5), self.tick()))
+        self.later.clicked.connect(lambda: (self.notch.move_lyrics(0.5), self.tick()))
+        self.lyric_hint = self.sub(); self.lyric_hint.setWordWrap(True)
+        shift.addWidget(self.lyric_hint, 1); shift.addWidget(self.earlier); shift.addWidget(self.later)
+        rl.addLayout(shift)
         row.addWidget(right, 4)
+        self._launch_key = None
+
+    def fill_launchers(self, show):
+        key = bool(show)
+        if key == self._launch_key:
+            return
+        self._launch_key = key
+        while self.launchers.count():
+            item = self.launchers.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        if not show:
+            return
+        try:
+            from eduka_common import load_apps, launch_entry, get_icon as eicon
+            import eduka_mpris
+            apps = eduka_mpris.installed_players(load_apps(force=False))[:4]
+        except Exception:
+            apps = []
+        if not apps:
+            return
+        self.launchers.addStretch(1)
+        for app in apps:
+            b = QToolButton(); b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            b.setIcon(eicon(app.get('icon') or 'multimedia-player', 'multimedia-player')); b.setIconSize(QSize(self.s(18), self.s(18)))
+            b.setText(str(app.get('name') or '')[:16]); b.setToolTip(_('Open {name}').replace('{name}', str(app.get('name') or '')))
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, a=app: launch_entry(a))
+            self.launchers.addWidget(b)
+        self.launchers.addStretch(1)
 
     def refresh(self):
-        player = self.notch.media.current()
+        media = self.notch.media
+        player = media.current()
         playing = player is not None and player.get('status') == 'Playing'
         self.viz.setVisible(bool(self.cfg['visualizer']))
         if playing and self.cfg['visualizer'] and self.notch.animations():
@@ -432,8 +487,19 @@ class MusicPage(Page):
             self.player.setText(player.get('identity') or '')
         else:
             self.song.setText(_('No music is playing'))
-            self.artist.setText(_('Music of VLC, Rhythmbox, Audacious, Firefox or Chromium shows here.'))
+            self.artist.setText(_('Music of VLC, Rhythmbox, Audacious, Spotify, Firefox, Chromium or any player that speaks MPRIS shows here.'))
             self.player.setText('')
+        # More than one player: choose the one the buttons control.
+        self.choice.blockSignals(True); self.choice.clear()
+        for p in media.players:
+            state = {'Playing': '▶ ', 'Paused': '❚❚ '}.get(p.get('status'), '■ ')
+            self.choice.addItem(state + str(p.get('identity') or p['name'].split('.')[3]), p['name'])
+        if player is not None:
+            self.choice.setCurrentIndex(max(0, self.choice.findData(player['name'])))
+        self.choice.blockSignals(False)
+        self.choice.setVisible(len(media.players) > 1)
+        self.player.setVisible(len(media.players) <= 1)
+        self.fill_launchers(not media.players)
         pix = None; glow = QColor(0, 0, 0, 0)
         url = (player or {}).get('art', '')
         if url.startswith('file://'):
@@ -443,17 +509,26 @@ class MusicPage(Page):
                 img = pix.toImage().scaled(1, 1, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
                 glow = QColor(img.pixel(0, 0)); glow.setAlpha(255)
         if pix is None or pix.isNull():
-            pix = icon('audio-x-generic', 'multimedia-player').pixmap(QSize(self.s(64), self.s(64)))
+            pix = icon(str((player or {}).get('desktop') or 'audio-x-generic'), 'audio-x-generic').pixmap(QSize(self.s(64), self.s(64)))
         self.art.set_art(pix, glow)
         for b in self.buttons.values():
             b.setEnabled(player is not None)
+        if player is not None:
+            self.buttons['Next'].setEnabled(player.get('can_next', True) is not False)
+            self.buttons['Previous'].setEnabled(player.get('can_prev', True) is not False)
         self.buttons['PlayPause'].setIcon(icon('media-playback-pause' if playing else 'media-playback-start'))
+        lyr = self.notch.lyrics
+        synced = bool(lyr.get('lines'))
+        for b in (self.earlier, self.later):
+            b.setVisible(synced and bool(self.cfg['lyrics']))
         if not self.cfg['lyrics']:
-            self.lyric_hint.setText(_('Lyrics are off. Eduka-Settings → Eduka-Notch switches them on (LRCLIB, internet).'))
-        elif player and not self.notch.lyrics['lines'] and not self.notch.lyrics['busy']:
-            self.lyric_hint.setText(_('No synced lyrics found for this song.') if self.notch.lyrics.get('key') else '')
+            self.lyric_hint.setText(_('Lyrics are off. Eduka-Settings → Eduka-Notch switches them on (internet).'))
+        elif lyr.get('busy'):
+            self.lyric_hint.setText(_('Looking for the lyrics…'))
+        elif player and not synced and not lyr.get('plain'):
+            self.lyric_hint.setText(_('No lyrics found for this song.') if lyr.get('key') else '')
         else:
-            self.lyric_hint.setText(_('Lyrics: LRCLIB'))
+            self.lyric_hint.setText(_('Lyrics: {source}').replace('{source}', lyr.get('source') or 'LRCLIB'))
         self.tick()
 
     def tick(self):
@@ -465,9 +540,10 @@ class MusicPage(Page):
         self.bar.setValue(int(1000 * pos / length) if length > 0 else 0)
         self.times.setText(f'{clock_text(pos)} / {clock_text(length)}' if length else clock_text(pos))
         lines = self.notch.lyrics.get('lines') or []
-        i = nd.line_at(lines, pos)
+        import eduka_lyrics
+        i = eduka_lyrics.line_at(lines, self.notch.lyric_position(player))
         self.lyric_prev.setText(lines[i - 1][1] if i >= 1 else '')
-        self.lyric_now.setText(lines[i][1] if 0 <= i < len(lines) else (self.notch.lyrics.get('plain', '')[:120] if not lines else ''))
+        self.lyric_now.setText(lines[i][1] if 0 <= i < len(lines) else (self.notch.lyrics.get('plain', '')[:160] if not lines else '♪'))
         self.lyric_next.setText(lines[i + 1][1] if i + 1 < len(lines) else '')
 
     def hidden(self):
@@ -586,6 +662,7 @@ class CalendarPage(Page):
         day, dl = self.card()
         self.day_title = QLabel(); self.day_title.setObjectName('notchTitle'); dl.addWidget(self.day_title)
         self.events = QListWidget(); self.events.itemDoubleClicked.connect(self.open_event)
+        self.events.setWordWrap(True); self.events.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.events.setContextMenuPolicy(Qt.CustomContextMenu); self.events.customContextMenuRequested.connect(self.event_menu)
         dl.addWidget(self.events, 1)
         self.time = QTimeEdit(QTime(8, 0)); self.time.setDisplayFormat('HH:mm')
@@ -599,6 +676,8 @@ class CalendarPage(Page):
         self.mark_days(); self.show_day()
 
     def mark_days(self):
+        """Days with events in the accent color; national holidays in red
+        and remembrance days underlined (1.2.2), with their name as tip."""
         accent = self.notch.palette_colors()[3]
         fmt = QTextCharFormat(); fmt.setFontWeight(QFont.Bold); fmt.setForeground(accent)
         self.cal.setDateTextFormat(QDate(), QTextCharFormat())
@@ -607,11 +686,34 @@ class CalendarPage(Page):
         for start, _e, _x in nd.occurrences(self.notch.all_events(), first, last):
             d = start.date() if isinstance(start, dt.datetime) else start
             self.cal.setDateTextFormat(QDate(d.year, d.month, d.day), fmt)
+        day = first
+        while day <= last:
+            found = self.notch.holidays_on(day)
+            if found:
+                hf = QTextCharFormat(self.cal.dateTextFormat(QDate(day.year, day.month, day.day)))
+                if any(h.get('kind') == 'holiday' and not h.get('regional') for h in found):
+                    hf.setForeground(QColor('#e5484d')); hf.setFontWeight(QFont.Bold)
+                else:
+                    hf.setFontUnderline(True)
+                hf.setToolTip('\n'.join(self.notch.holiday_name(h) for h in found))
+                self.cal.setDateTextFormat(QDate(day.year, day.month, day.day), hf)
+            day += dt.timedelta(days=1)
 
     def show_day(self):
         q = self.cal.selectedDate(); day = dt.date(q.year(), q.month(), q.day())
         self.day_title.setText(QLocale().toString(q, 'dddd, d MMMM'))
         self.events.clear()
+        for h in self.notch.holidays_on(day):
+            kind = _('National holiday') if h.get('kind') == 'holiday' and not h.get('regional') else _('Remembrance day')
+            it = QListWidgetItem(icon('flag', 'emblem-important'), f"{self.notch.holiday_name(h)}\n{kind}")
+            if h.get('kind') == 'holiday':
+                it.setForeground(QColor('#e5484d'))
+            self.events.addItem(it)
+        nxt = self.notch.next_holiday()
+        if nxt is not None:
+            days, name = nxt
+            when = _('today') if days == 0 else (_('tomorrow') if days == 1 else _('in {n} days').replace('{n}', str(days)))
+            self.status_line.setText(_('Next holiday: {name}, {when}.').replace('{name}', name).replace('{when}', when))
         for start, end, e in nd.occurrences(self.notch.all_events(), day, day):
             when = start.strftime('%H:%M') + '–' + end.strftime('%H:%M') if isinstance(start, dt.datetime) else _('All day')
             text = f"{when}  {e.get('title', '')}" + (f"  ·  {e['place']}" if e.get('place') else '')

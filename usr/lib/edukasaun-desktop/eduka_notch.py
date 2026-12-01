@@ -43,7 +43,7 @@ import time
 import datetime as dt
 from pathlib import Path
 
-from PyQt5.QtCore import (Qt, QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, QThread, QTimer,
+from PyQt5.QtCore import (Qt, QEasingCurve, QEvent, QLocale, QObject, QPointF, QRect, QRectF, QSize, QThread, QTimer,
                           QVariantAnimation, pyqtSignal, pyqtSlot)
 from PyQt5.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QIcon, QLinearGradient, QPainter,
                          QPainterPath, QPen, QPixmap, QRegion)
@@ -111,6 +111,9 @@ SIZES = (('small', 'Small'), ('normal', 'Normal'), ('large', 'Large'))
 OPEN_ON = (('hover', 'When the pointer rests on it'), ('click', 'Only with a click or Super+Alt+N'))
 AUTOHIDE = (('never', 'Never'), ('always', 'Always (a thin handle stays)'),
             ('programs', 'While the programs below are in front'))
+# 1.2.2: behind the programs by default; the top edge brings it forward.
+LAYERS = (('behind', 'Behind the programs (the top edge brings it forward)'),
+          ('front', 'Always in front of the programs'))
 AWAY_ACTIONS = (('lock', 'Lock the screen'), ('suspend', 'Sleep'), ('hibernate', 'Hibernate'), ('shutdown', 'Shut down'))
 TOGGLES = (('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('awake', 'Keep awake'), ('dark', 'Dark theme'),
            ('mic', 'Microphone off'), ('dnd', 'Do Not Disturb'), ('night', 'Night light'), ('lock', 'Lock'))
@@ -125,6 +128,9 @@ OPTIONS = {
     'enabled': (None, 'bool', None), 'style': ('theme', 'choice', STYLES), 'color': ('#1f2937', 'color', None),
     'position': ('attached', 'choice', POSITIONS), 'size': ('normal', 'choice', SIZES),
     'open_on': ('hover', 'choice', OPEN_ON), 'autohide': ('never', 'choice', AUTOHIDE),
+    'layer': ('behind', 'choice', LAYERS), 'opacity': (100, 'int', (30, 100)),
+    'flag': (True, 'bool', None), 'greetings': (True, 'bool', None), 'holidays': (True, 'bool', None),
+    'holiday_country': ('', 'text', None),
     'autohide_programs': ('vlc, libreoffice-impress', 'text', None), 'hide_fullscreen': (True, 'bool', None),
     'animations': (True, 'bool', None),
     'left': ('clock', 'choice', SLOTS), 'right': ('battery', 'choice', SLOTS), 'show_music': (True, 'bool', None),
@@ -133,6 +139,7 @@ OPTIONS = {
     'hud': (True, 'bool', None),
     'modules': ([k for k, _n, _i, _g, on in MODULES if on], 'modules', None),
     'lyrics': (False, 'bool', None), 'visualizer': (True, 'bool', None), 'art_glow': (True, 'bool', None),
+    'lyrics_server': ('', 'text', None),
     'radio_country': ('TL', 'text', None),
     'calendars': ('', 'lines', None), 'event_remind': (10, 'int', (0, 120)),
     'todo_remind': (True, 'bool', None), 'todo_autotick': (False, 'bool', None),
@@ -355,12 +362,18 @@ def run_in_thread(owner, fn, then):
 
 
 class MediaWatch(QObject):
-    """Music players (MPRIS), heard through D-Bus signals (no polling)."""
+    """Music players (MPRIS), heard through D-Bus signals (no polling).
+    1.2.2: every player that speaks MPRIS, read with one call each
+    (eduka_mpris); a jump in the song (Seeked) and, while lyrics show, a
+    look at the position every few seconds keep the lyrics on time; the
+    player the controls act on can be chosen."""
     changed = pyqtSignal(object)
+    position_changed = pyqtSignal()
 
-    def __init__(self, fetch, parent=None):
+    def __init__(self, fetch=None, parent=None):
         super().__init__(parent)
-        self.fetch = fetch; self.players = []; self.busy = False; self.again = False
+        self.fetch = fetch or _read_players; self.players = []; self.busy = False; self.again = False
+        self.chosen = ''; self._pos_busy = False
         self.debounce = QTimer(self); self.debounce.setSingleShot(True); self.debounce.timeout.connect(self.refresh)
         try:
             from PyQt5.QtDBus import QDBusConnection
@@ -368,6 +381,7 @@ class MediaWatch(QObject):
             if bus.isConnected():
                 bus.connect('', '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
                             self._signal)
+                bus.connect('', '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'Seeked', self._seeked)
                 bus.connect('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
                             'NameOwnerChanged', self._name_changed)
         except Exception:
@@ -379,12 +393,21 @@ class MediaWatch(QObject):
         self.debounce.start(250)
 
     @_dbus_slot
+    def _seeked(self, _msg):
+        self.sync_position()
+
+    @_dbus_slot
     def _name_changed(self, msg):
         try:
             name = str(msg.arguments()[0])
         except Exception:
             name = ''
         if name.startswith('org.mpris.MediaPlayer2.'):
+            try:
+                import eduka_mpris
+                eduka_mpris.forget(name)
+            except Exception:
+                pass
             self.debounce.start(400)
 
     def refresh(self):
@@ -400,48 +423,66 @@ class MediaWatch(QObject):
         if self.again:
             self.again = False; QTimer.singleShot(0, self.refresh)
 
+    def sync_position(self):
+        """Read the position of the current player again (beside the window)."""
+        p = self.current()
+        if p is None or self._pos_busy:
+            return
+        self._pos_busy = True
+        name = p['name']
+
+        def work():
+            import eduka_mpris
+            return eduka_mpris.position(name)
+
+        def done(pos):
+            self._pos_busy = False
+            if pos is None:
+                return
+            for q in self.players:
+                if q['name'] == name:
+                    q['position'] = float(pos); q['position_at'] = time.monotonic()
+            self.position_changed.emit()
+        run_in_thread(self, work, done)
+
     def playing(self):
+        chosen = next((p for p in self.players if p['name'] == self.chosen), None)
+        if chosen is not None and chosen.get('status') == 'Playing':
+            return chosen
         return next((p for p in self.players if p.get('status') == 'Playing'), None)
 
     def current(self):
-        return self.playing() or next((p for p in self.players if p.get('status') == 'Paused'), None)
+        chosen = next((p for p in self.players if p['name'] == self.chosen), None)
+        return chosen or self.playing() or next((p for p in self.players if p.get('status') == 'Paused'), None) \
+            or (self.players[0] if self.players else None)
+
+    def choose(self, name):
+        self.chosen = str(name or '')
+        self.changed.emit(self.players)
 
     def send(self, player, method):
         if player:
-            run_detached(['dbus-send', '--session', '--type=method_call', f"--dest={player['name']}",
-                          '/org/mpris/MediaPlayer2', f'org.mpris.MediaPlayer2.Player.{method}'])
+            try:
+                import eduka_mpris
+                eduka_mpris.command(player['name'], method)
+            except Exception:
+                run_detached(['dbus-send', '--session', '--type=method_call', f"--dest={player['name']}",
+                              '/org/mpris/MediaPlayer2', f'org.mpris.MediaPlayer2.Player.{method}'])
             self.debounce.start(350)
 
 
+def _read_players():
+    try:
+        import eduka_mpris
+        return eduka_mpris.players()
+    except Exception:
+        return []
+
+
 def players_with_art(fetch):
-    """Eduka-Panel's MPRIS reader plus album art, album, length and position."""
-
-    def get(name, prop):
-        try:
-            return subprocess.run(['dbus-send', '--session', '--print-reply', '--reply-timeout=800', f'--dest={name}',
-                                   '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties.Get',
-                                   'string:org.mpris.MediaPlayer2.Player', f'string:{prop}'],
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=1.5).stdout or ''
-        except (OSError, subprocess.SubprocessError):
-            return ''
-
-    def run():
-        players = fetch() or []
-        if shutil.which('dbus-send') is None:
-            return players
-        for p in players:
-            meta = get(p['name'], 'Metadata')
-            m = re.search(r'string "mpris:artUrl"\s+variant\s+string "([^"]*)"', meta)
-            p['art'] = m.group(1) if m else ''
-            m = re.search(r'string "xesam:album"\s+variant\s+string "([^"]*)"', meta)
-            p['album'] = m.group(1) if m else ''
-            m = re.search(r'string "mpris:length"\s+variant\s+(?:int64|uint64|int32|double)\s+([\d.]+)', meta)
-            p['length'] = float(m.group(1)) / 1e6 if m else 0.0
-            pos = re.search(r'variant\s+(?:int64|int32|double)\s+([\d.-]+)', get(p['name'], 'Position'))
-            p['position'] = float(pos.group(1)) / 1e6 if pos else 0.0
-            p['position_at'] = time.monotonic()
-        return players
-    return run
+    """Kept for older callers: eduka_mpris reads album art, length and
+    position with the rest (1.2.2)."""
+    return _read_players
 
 
 # ---------------------------------------------------------------- the notch
@@ -461,6 +502,7 @@ class NotchWindow(QWidget):
 
     def __init__(self, panel=None, helpers=None):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint)
+        self._forward = True          # in front of the programs (1.2.2: only while needed)
         self.setObjectName('edukaNotch'); self.setWindowTitle('Eduka-Notch')
         self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.setAttribute(Qt.WA_X11NetWmWindowTypeUtility, True)
@@ -474,9 +516,14 @@ class NotchWindow(QWidget):
         self.todos = nd.read_todos()
         self.timer = ClassTimer(self)
         self.timer.changed.connect(self._timer_changed); self.timer.finished.connect(self._timer_finished)
-        self.media = MediaWatch(players_with_art(self.helpers.get('players') or (lambda: [])), self)
+        self.media = MediaWatch(None, self)
         self.media.changed.connect(self._media_changed)
-        self.lyrics = {'key': '', 'lines': [], 'plain': '', 'busy': False}
+        self.media.position_changed.connect(self._position_synced)
+        self.lyrics = {'key': '', 'lines': [], 'plain': '', 'busy': False, 'offset': 0.0, 'source': '',
+                       'song': ('', ''), 'pending': None}
+        # 1.2.2: while lyrics show, the position is read again every few
+        # seconds (players report it only when asked; the lyrics drifted).
+        self.lyric_sync = QTimer(self); self.lyric_sync.setInterval(5000); self.lyric_sync.timeout.connect(self._lyric_sync)
         self.wave = 0
         self.wave_timer = QTimer(self); self.wave_timer.setInterval(140); self.wave_timer.timeout.connect(self._wave)
         self.clock = QTimer(self); self.clock.timeout.connect(self._clock); self.clock.start(15000)
@@ -484,6 +531,11 @@ class NotchWindow(QWidget):
         self.close_delay = QTimer(self); self.close_delay.setSingleShot(True); self.close_delay.timeout.connect(self._maybe_close)
         self.hide_delay = QTimer(self); self.hide_delay.setSingleShot(True); self.hide_delay.timeout.connect(self._autohide_again)
         self.peek_timer = QTimer(self); self.peek_timer.setInterval(250); self.peek_timer.timeout.connect(self._peeks_tick)
+        # 1.2.2: behind the programs, the top edge is watched for the pointer
+        # (the window in front gets the pointer, not the notch).
+        self.edge_timer = QTimer(self); self.edge_timer.setInterval(160); self.edge_timer.timeout.connect(self._edge_poll)
+        self._edge_hits = 0
+        self.back_delay = QTimer(self); self.back_delay.setSingleShot(True); self.back_delay.timeout.connect(self.go_back)
         self.anim = QVariantAnimation(self); self.anim.setDuration(190); self.anim.setEasingCurve(QEasingCurve.OutCubic)
         self.anim.valueChanged.connect(self._animate); self.anim.finished.connect(self._animated)
         self.glow_anim = QVariantAnimation(self); self.glow_anim.setDuration(1400); self.glow_anim.setStartValue(1.0)
@@ -495,6 +547,9 @@ class NotchWindow(QWidget):
                                'eyes': time.time(), 'summary': time.time(), 'shutdown_done': '', 'rates': 0.0,
                                'ics': 0.0, 'screen': time.time()}
         self.events = []; self._ics_busy = False
+        # 1.2.2: the country (flag, holidays) and the greetings of the day.
+        self.place_info = None; self._place_busy = False; self._place_time = 0.0; self._flag_pix = None
+        self.holiday_days = {}; self.holiday_cc = ''
         self._cpu = None; self._cpu_pct = 0.0
         self.body = None; self.pages = {}; self.tab_buttons = {}; self.stack = None
         self.extras = {}
@@ -513,7 +568,8 @@ class NotchWindow(QWidget):
         self.timer.set_pomodoro(cfg['pomodoro_work'], cfg['pomodoro_break'])
         if self.timer.mode == 'timer' and not self.timer.active():
             self.timer.set_minutes(cfg['timer_minutes'])
-        translucent = self.composited and self.cfg['style'] not in ('black', 'color') and not self.low_theme()
+        translucent = self.composited and not self.low_theme() and \
+            (self.cfg['style'] not in ('black', 'color') or self.cfg['opacity'] < 100)
         if translucent != self.testAttribute(Qt.WA_TranslucentBackground):
             visible = self.isVisible()
             if visible:
@@ -540,6 +596,10 @@ class NotchWindow(QWidget):
         self._wave_state()
         self.services.start(); QTimer.singleShot(4000, self._services)
         self.place(); self.update()
+        if self.cfg['layer'] == 'front':
+            self.edge_timer.stop(); self.come_forward()
+        else:
+            QTimer.singleShot(600, self.go_back)
 
     def module_on(self, key):
         return key in self.cfg.get('modules', [])
@@ -602,6 +662,19 @@ class NotchWindow(QWidget):
         else:
             text = QColor('#f2f2f2'); sub = QColor('#a3a3ab'); brush = QBrush(QColor('#0b0b0c'))
         line = QColor(text); line.setAlpha(40)
+        opacity = self.cfg.get('opacity', 100)
+        if clear and opacity < 100:
+            # 1.2.2: see-through as chosen (the text stays solid).
+            k = max(0.3, min(1.0, opacity / 100.0))
+            g = brush.gradient()
+            if g is not None:
+                stops = [(pos, QColor(col)) for pos, col in g.stops()]
+                g2 = QLinearGradient(0, 0, 0, max(1, self.height()))
+                for pos, col in stops:
+                    col.setAlpha(int(col.alpha() * k)); g2.setColorAt(pos, col)
+                brush = QBrush(g2)
+            else:
+                col = QColor(brush.color()); col.setAlpha(int(col.alpha() * k)); brush = QBrush(col)
         return brush, text, sub, accent, line
 
     def is_light(self):
@@ -613,13 +686,29 @@ class NotchWindow(QWidget):
         card = 'rgba(0,0,0,14)' if light else 'rgba(255,255,255,20)'
         line = 'rgba(0,0,0,30)' if light else 'rgba(255,255,255,34)'
         hover = 'rgba(0,0,0,26)' if light else 'rgba(255,255,255,36)'
+        pressed = 'rgba(0,0,0,44)' if light else 'rgba(255,255,255,56)'
         t, sb, a = text.name(), sub.name(), accent.name()
         menu_bg = '#ffffff' if light else '#1d2126'
         brush = self.palette_colors()[0]
         g = brush.gradient()
         bg = QColor(g.stops()[0][1]) if g is not None and g.stops() else QColor(brush.color())
         solid = f'rgba({bg.red()},{bg.green()},{bg.blue()},{bg.alpha()})'
+        # 1.2.2: every button, menu and list has its own hover and pressed
+        # colors here. Without them the style of the system drew its own
+        # (a black box over "December" in the calendar, over the arrows of
+        # a spin box and in the lists of choice boxes).
         return (f'QWidget#notchBody{{background:transparent;}}'
+                f'QToolButton{{color:{t};background:transparent;border:0;border-radius:9px;padding:3px 6px;}}'
+                f'QToolButton:hover{{background:{hover};color:{t};}}'
+                f'QToolButton:pressed,QToolButton:open{{background:{pressed};color:{t};}}'
+                f'QToolButton:checked{{background:{a};color:#ffffff;}}'
+                f'QToolButton:disabled{{color:{sb};}}'
+                'QToolButton::menu-indicator{image:none;width:0px;}'
+                f'QMenu{{background:{menu_bg};color:{t};border:1px solid {line};padding:4px;}}'
+                'QMenu::item{padding:6px 18px 6px 14px;border-radius:7px;background:transparent;}'
+                f'QMenu::item:selected{{background:{a};color:#ffffff;}}'
+                f'QMenu::item:disabled{{color:{sb};}}'
+                f'QMenu::separator{{height:1px;background:{line};margin:4px 8px;}}'
                 f'QLabel{{color:{t};background:transparent;}}'
                 f'QLabel#notchSub{{color:{sb};font-size:12px;}}'
                 f'QLabel#notchBig{{color:{t};font-size:{self.s(40)}px;font-weight:800;}}'
@@ -640,6 +729,7 @@ class NotchWindow(QWidget):
                 f'QPushButton{{color:{t};background:{card};border:1px solid {line};border-radius:11px;padding:6px 12px;'
                 f'font-weight:700;}}'
                 f'QPushButton:hover{{background:{hover};border:1px solid {a};}}'
+                f'QPushButton:pressed{{background:{pressed};border:1px solid {a};}}'
                 f'QPushButton:disabled{{color:{sb};}}'
                 f'QPushButton:checked,QPushButton#notchPrimary{{background:{a};color:#ffffff;border:1px solid {a};}}'
                 f'QLineEdit,QSpinBox,QDoubleSpinBox,QPlainTextEdit,QTextEdit,QComboBox,QTimeEdit,QDateEdit{{color:{t};'
@@ -647,11 +737,20 @@ class NotchWindow(QWidget):
                 f'selection-background-color:{a};}}'
                 f'QLineEdit:focus,QSpinBox:focus,QPlainTextEdit:focus,QTextEdit:focus,QComboBox:focus{{border:1px solid {a};}}'
                 f'QComboBox QAbstractItemView{{background:{menu_bg};color:{t};selection-background-color:{a};'
-                f'border:1px solid {line};}}'
+                f'selection-color:#ffffff;border:1px solid {line};outline:0;}}'
+                'QComboBox QAbstractItemView::item{min-height:24px;padding:2px 8px;}'
+                f'QComboBox QAbstractItemView::item:hover,QComboBox QAbstractItemView::item:selected{{background:{a};'
+                f'color:#ffffff;}}'
+                'QComboBox::drop-down{border:0;width:18px;background:transparent;}'
+                f'QAbstractSpinBox::up-button,QAbstractSpinBox::down-button{{border:0;background:transparent;width:16px;}}'
+                f'QAbstractSpinBox::up-button:hover,QAbstractSpinBox::down-button:hover{{background:{hover};}}'
+                f'QAbstractSpinBox::up-button:pressed,QAbstractSpinBox::down-button:pressed{{background:{pressed};}}'
                 f'QListWidget,QTreeWidget{{color:{t};background:transparent;border:0;outline:0;}}'
                 f'QListWidget::item{{padding:4px;border-radius:8px;}}'
                 f'QListWidget::item:hover{{background:{hover};}}'
                 f'QListWidget::item:selected{{background:{a};color:#ffffff;}}'
+                f'QTreeWidget::item:hover{{background:{hover};}}'
+                f'QTreeWidget::item:selected{{background:{a};color:#ffffff;}}'
                 f'QListWidget::indicator{{width:15px;height:15px;border:2px solid {sb};border-radius:5px;background:{solid};}}'
                 f'QListWidget::indicator:checked{{background:{a};border:2px solid {a};}}'
                 f'QProgressBar{{background:{card};border:0;border-radius:4px;max-height:8px;text-align:center;'
@@ -665,13 +764,23 @@ class NotchWindow(QWidget):
                 f'QCalendarWidget QAbstractItemView{{background:{solid};alternate-background-color:{solid};color:{t};'
                 f'selection-background-color:{a};selection-color:#ffffff;outline:0;border:0;}}'
                 f'QCalendarWidget QWidget{{alternate-background-color:{solid};}}'
-                f'QCalendarWidget QToolButton{{color:{t};background:transparent;font-weight:700;}}'
+                f'QCalendarWidget QToolButton{{color:{t};background:transparent;font-weight:700;border:0;'
+                f'border-radius:9px;padding:3px 8px;}}'
+                f'QCalendarWidget QToolButton:hover{{background:{hover};color:{t};}}'
+                f'QCalendarWidget QToolButton:pressed,QCalendarWidget QToolButton:open{{background:{pressed};}}'
                 'QCalendarWidget QToolButton::menu-indicator{image:none;width:0px;}'
                 f'QCalendarWidget #qt_calendar_navigationbar{{background:transparent;}}'
+                f'QCalendarWidget QMenu{{background:{menu_bg};color:{t};}}'
+                f'QCalendarWidget QSpinBox{{color:{t};background:{menu_bg};border:1px solid {a};border-radius:8px;'
+                f'padding:2px 4px;selection-background-color:{a};selection-color:#ffffff;}}'
+                f'QCalendarWidget QAbstractItemView:disabled{{color:{sb};}}'
                 'QScrollArea,QScrollArea>QWidget>QWidget{background:transparent;border:0;}'
                 'QScrollBar:vertical{background:transparent;width:6px;}'
                 'QScrollBar:horizontal{background:transparent;height:6px;}'
                 f'QScrollBar::handle{{background:{line};border-radius:3px;min-height:20px;min-width:20px;}}'
+                f'QScrollBar::handle:hover{{background:{sb};}}'
+                'QScrollBar::add-page,QScrollBar::sub-page{background:transparent;}'
+                f'QRadioButton{{color:{t};}}'
                 'QScrollBar::add-line,QScrollBar::sub-line{height:0px;width:0px;}')
 
     # ------------------------------------------------------------ geometry
@@ -722,6 +831,8 @@ class NotchWindow(QWidget):
             w += self.s(26)
         if self.timer_shown():
             w += self.s(22)
+        if self.flag_shown():
+            w += self.s(28)
         w = max(self.s(190), min(self.s(360), w))
         song = self.song_line()
         if song:
@@ -794,6 +905,235 @@ class NotchWindow(QWidget):
         if self.cfg.get('enabled') and not self.covered:
             self.place(); self.show(); self.raise_()
         self.second.start()
+        if self.cfg.get('layer') == 'behind':
+            QTimer.singleShot(1200, self.go_back)
+        QTimer.singleShot(2500, self.refresh_place)
+
+    # ------------------------------------------------------------ the country, greetings, holidays (1.2.2)
+    def online(self):
+        return (self.status or {}).get('net', 'wifi') != 'offline'
+
+    def refresh_place(self, force=False):
+        """The country of the internet connection (eduka_place): the flag
+        and the national holidays. At most every six hours."""
+        if self._place_busy or not self.cfg.get('enabled'):
+            return
+        if not force and self.place_info and time.time() - self._place_time < 6 * 3600:
+            return
+        self._place_busy = True
+        online = self.online()
+
+        def work():
+            import eduka_place
+            return eduka_place.lookup(online=online)
+
+        def done(info):
+            self._place_busy = False
+            if isinstance(info, dict):
+                self.place_info = info; self._place_time = time.time()
+                if info.get('source') != 'internet':
+                    self._place_time -= 5 * 3600       # ask the internet again within the hour
+            self._flag_pix = None
+            self.refresh_holidays()
+            if not self.is_open:
+                self.place(); self.update()
+        run_in_thread(self, work, done)
+
+    def country_code(self):
+        chosen = str(self.cfg.get('holiday_country') or '').strip().upper()
+        if len(chosen) == 2 and chosen.isalpha():
+            return chosen
+        return str((self.place_info or {}).get('cc') or '').upper()
+
+    def refresh_holidays(self):
+        cc = self.country_code()
+        if not cc or not self.cfg.get('holidays'):
+            self.holiday_days = {}; self.holiday_cc = ''; return
+        online = self.online()
+
+        def work():
+            import eduka_holidays
+            year = dt.date.today().year
+            days = []
+            for y in (year - 1, year, year + 1):
+                days += eduka_holidays.holidays(y, cc, online=online)
+            return eduka_holidays.by_date(days)
+
+        def done(days):
+            if isinstance(days, dict):
+                self.holiday_days = days; self.holiday_cc = cc
+                page = self.pages.get('calendar')
+                if page is not None and hasattr(page, 'mark_days'):
+                    page.mark_days()
+        run_in_thread(self, work, done)
+
+    def holidays_on(self, day):
+        """The holidays of a date (datetime.date or 'YYYY-MM-DD')."""
+        key = day if isinstance(day, str) else day.isoformat()
+        return list(self.holiday_days.get(key, []))
+
+    def holiday_name(self, h):
+        import eduka_holidays
+        try:
+            from eduka_common import ui_language
+            lang = ui_language()
+        except Exception:
+            lang = 'en'
+        name = eduka_holidays.name_of(h, lang, self.holiday_cc)
+        if name == h.get('en'):
+            name = _(name)                      # Indonesian and the other catalogs
+        return name + (' ' + _('(the date can move by a day)') if h.get('approx') else '')
+
+    def next_holiday(self):
+        """(days until, name) of the next national holiday, or None."""
+        today = dt.date.today()
+        for key in sorted(self.holiday_days):
+            if key < today.isoformat():
+                continue
+            for h in self.holiday_days[key]:
+                if h.get('kind') == 'holiday' and not h.get('regional'):
+                    return (dt.date.fromisoformat(key) - today).days, self.holiday_name(h)
+        return None
+
+    def flag_shown(self):
+        return bool(self.cfg.get('flag')) and bool((self.place_info or {}).get('cc')) and not self.handle_only()
+
+    def flag_pixmap(self):
+        """The small flag of the country (the color emoji font, else its
+        two letters on a badge)."""
+        if self._flag_pix is not None:
+            return self._flag_pix
+        cc = str((self.place_info or {}).get('cc') or '').upper()
+        h = self.s(15); w = int(h * 1.45)
+        dpr = self.devicePixelRatioF() if hasattr(self, 'devicePixelRatioF') else 1.0
+        pix = QPixmap(int(w * dpr), int(h * dpr)); pix.setDevicePixelRatio(dpr); pix.fill(Qt.transparent)
+        p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.TextAntialiasing)
+        from PyQt5.QtGui import QFontDatabase
+        emoji = next((f for f in QFontDatabase().families() if 'color emoji' in f.lower()), '')
+        if emoji and cc:
+            import eduka_place
+            f = QFont(emoji); f.setPixelSize(int(h * 0.95)); p.setFont(f)
+            p.drawText(QRectF(0, 0, w, h), Qt.AlignCenter, eduka_place.flag(cc))
+        elif cc:
+            _b, text, _s, accent, _l = self.palette_colors()
+            p.setPen(Qt.NoPen); p.setBrush(accent); p.drawRoundedRect(QRectF(0, 1, w, h - 2), 3, 3)
+            f = QFont(self.font()); f.setPixelSize(int(h * 0.62)); f.setBold(True); p.setFont(f)
+            p.setPen(QColor('#ffffff')); p.drawText(QRectF(0, 0, w, h), Qt.AlignCenter, cc)
+        p.end()
+        self._flag_pix = pix
+        return pix
+
+    DAY_PERIODS = (('morning', 4, 11, 'Good morning'), ('noon', 11, 15, 'Good day'),
+                   ('afternoon', 15, 18, 'Good afternoon'), ('evening', 18, 28, 'Good evening'))
+
+    @classmethod
+    def day_period(cls, hour):
+        h = hour if hour >= 4 else hour + 24
+        return next((k, text) for k, lo, hi, text in cls.DAY_PERIODS if lo <= h < hi)
+
+    def greet(self, now=None, force=False):
+        """Good morning (pagi), good day (siang), good afternoon (sore) or
+        good evening (malam), in the language of Eduka-Desktop, with the
+        date, the weather and a holiday of today; once per part of the day."""
+        now = now or dt.datetime.now()
+        key, text = self.day_period(now.hour)
+        st = self._service_state
+        stamp = (now - dt.timedelta(hours=4)).strftime('%Y-%m-%d') + key
+        path = nd.CONFIG_DIR/'greeting.json'
+        if 'greeted' not in st:
+            # Once per part of the day, also when Eduka-Panel starts again.
+            st['greeted'] = str(nd.read_json(path, {}).get('greeted', ''))
+        if not force and st.get('greeted') == stamp:
+            return False
+        st['greeted'] = stamp
+        nd.write_json(path, {'greeted': stamp})
+        try:
+            from eduka_common import user_display_name
+            name = (user_display_name() or '').split()[0]
+        except Exception:
+            name = ''
+        title = _(text) + (', ' + name if name else '') + '!'
+        parts = [QLocale().toString(now.date(), QLocale.LongFormat)]
+        w = (self.helpers.get('weather') or (lambda: None))()
+        if isinstance(w, dict) and w.get('temp') is not None:
+            try:
+                from eduka_common import WEATHER_TEXT
+                parts.append(f"{round(float(w['temp']))} °C, " + _(WEATHER_TEXT.get(w.get('kind'), 'Cloudy')).lower())
+            except Exception:
+                pass
+        for h in self.holidays_on(now.date()):
+            parts.append(_('Today: {name}').replace('{name}', self.holiday_name(h)))
+        icon = {'morning': 'weather-clear', 'noon': 'weather-clear', 'afternoon': 'weather-few-clouds',
+                'evening': 'weather-clear-night'}[key]
+        return self.take_notification(title, ' · '.join(parts), icon, lambda: self.open(focus=True, tab='calendar')
+                                      if self.module_on('calendar') else None, 7, force=True)
+
+    # ------------------------------------------------------------ in front or behind (1.2.2)
+    def _x11(self):
+        try:
+            import eduka_x11
+            return eduka_x11.get()
+        except Exception:
+            return None
+
+    def _set_layer(self, front):
+        x = self._x11()
+        if x is None or not self.isVisible():
+            return False
+        wid = int(self.winId())
+        if front:
+            x.request_state(wid, False, '_NET_WM_STATE_BELOW')
+            x.request_state(wid, True, '_NET_WM_STATE_ABOVE')
+        else:
+            x.request_state(wid, False, '_NET_WM_STATE_ABOVE')
+            x.request_state(wid, True, '_NET_WM_STATE_BELOW')
+        return True
+
+    def come_forward(self):
+        """In front of the programs: while open, while it shows a
+        notification and while the pointer is on it."""
+        self.back_delay.stop()
+        if not self._forward:
+            self._forward = True
+            self._set_layer(True)
+        if self.isVisible():
+            self.raise_()
+        if self.cfg.get('layer') == 'behind':
+            self.edge_timer.stop()
+
+    def go_back(self):
+        """Behind the programs again: a program that is opened (or one
+        over the top of the screen) covers the notch, and the pointer at the
+        top edge brings it forward."""
+        if self.cfg.get('layer') != 'behind' or not self.cfg.get('enabled'):
+            return
+        if self.is_open or self.peeks or self.underMouse() or QApplication.activePopupWidget() is not None:
+            self.back_delay.start(800); return
+        if self._forward and self._set_layer(False):
+            self._forward = False
+        if not self._forward and self.isVisible():
+            self.edge_timer.start()
+
+    def _edge_poll(self):
+        """The pointer rests at the top edge over the notch: forward."""
+        if self._forward or not self.isVisible() or self.covered:
+            self.edge_timer.stop(); return
+        pos = QCursor.pos(); r = self.geometry()
+        near = pos.y() <= self.screen_rect().y() + self.s(3) and r.left() - self.s(30) <= pos.x() <= r.right() + self.s(30)
+        self._edge_hits = self._edge_hits + 1 if near else 0
+        if self._edge_hits >= 2:
+            self._edge_hits = 0
+            self.come_forward()
+            if self.cfg.get('open_on') == 'hover' and not self.is_open:
+                self.open_delay.start(220)
+            self.back_delay.start(2500)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        # Mapping the window again puts it in front (its window flags).
+        self._forward = True
+        if self.cfg.get('layer') == 'behind' and not self.is_open and not self.peeks:
+            self.back_delay.start(900)
 
     def stop(self):
         for t in (self.timer.tick, self.wave_timer, self.clock, self.second, self.services, self.peek_timer):
@@ -980,6 +1320,11 @@ class NotchWindow(QWidget):
         if left:
             p.setPen(text); p.drawText(QRectF(x, 0, r.width() / 2, ph), Qt.AlignVCenter | Qt.AlignLeft, left)
             x += QFontMetrics(self.pill_font()).horizontalAdvance(left) + self.s(10)
+        if self.flag_shown():
+            pix = self.flag_pixmap()
+            fw = pix.width() / pix.devicePixelRatio(); fh = pix.height() / pix.devicePixelRatio()
+            p.drawPixmap(QPointF(x, (ph - fh) / 2), pix)
+            x += fw + self.s(8)
         if self.music_shown():
             self._paint_wave(p, QRectF(x, ph * 0.28, self.s(18), ph * 0.44), accent)
         right = self.right_text()
@@ -1104,7 +1449,7 @@ class NotchWindow(QWidget):
     def _show_peeks(self, glow=True):
         if not self.isVisible():
             self.show()
-        self.raise_(); self.place(); self.update()
+        self.come_forward(); self.place(); self.update()
         self.peek_timer.start()
         if glow and self.animations():
             self.glow_anim.stop(); self.glow_anim.start()
@@ -1118,6 +1463,7 @@ class NotchWindow(QWidget):
                 self.peek_timer.stop()
                 if self.covered:
                     self.hide()
+                self.back_delay.start(600)
             self.place(); self.update()
 
     # ------------------------------------------------------------ opening
@@ -1136,7 +1482,7 @@ class NotchWindow(QWidget):
             if focus:
                 self.activateWindow()
             return
-        self.is_open = True; self.wave_timer.stop(); self.body.hide(); self.show(); self.raise_()
+        self.is_open = True; self.wave_timer.stop(); self.body.hide(); self.show(); self.come_forward()
         self._animate_between(self.geometry(), self.rect_for(self.open_size()))
         self._refresh_tab()
         # Opened by resting the pointer on it: it closes again when the
@@ -1166,6 +1512,8 @@ class NotchWindow(QWidget):
         self._wave_state()
         if self.covered:
             self.hide()
+        self.back_delay.start(700)
+        self._lyric_sync_state()
 
     def _animate_between(self, start, end):
         if not self.animations():
@@ -1229,6 +1577,8 @@ class NotchWindow(QWidget):
             self.close_delay.start(650)
         elif self.cfg['autohide'] == 'always':
             self.hide_delay.start(1500)
+        if not self.is_open:
+            self.back_delay.start(900)
         super().leaveEvent(e)
 
     def mousePressEvent(self, e):
@@ -1386,6 +1736,7 @@ class NotchWindow(QWidget):
         self.tab_buttons[key].setChecked(True)
         QTimer.singleShot(0, lambda b=self.tab_buttons[key]: self.tab_scroll.ensureWidgetVisible(b, self.s(36), 0))
         self._refresh_tab()
+        self._lyric_sync_state()
 
     def _refresh_tab(self):
         page = self.pages.get(self.current_tab())
@@ -1395,41 +1746,101 @@ class NotchWindow(QWidget):
     # ------------------------------------------------------------ music, timer, calendar
     def _media_changed(self, _players):
         self._wave_state()
-        p = self.media.playing()
+        p = self.media.playing() or self.media.current()
         if p and self.cfg.get('lyrics') and (self.module_on('music') or self.cfg.get('lyrics_closed')):
             self.fetch_lyrics(p)
+        self._lyric_sync_state()
         if self.is_open:
             if self.current_tab() in ('music', 'dashboard'):
                 self._refresh_tab()
         else:
             self.place(); self.update()
 
+    def _lyrics_shown(self):
+        if not self.cfg.get('lyrics') or not self.lyrics.get('lines'):
+            return False
+        return (self.is_open and self.current_tab() == 'music') or bool(self.cfg.get('lyrics_closed') and self.cfg.get('song_under'))
+
+    def _lyric_sync_state(self):
+        on = self._lyrics_shown() and self.media.playing() is not None
+        if on and not self.lyric_sync.isActive():
+            self.lyric_sync.start(); self.media.sync_position()
+        elif not on and self.lyric_sync.isActive():
+            self.lyric_sync.stop()
+
+    def _lyric_sync(self):
+        if self._lyrics_shown() and self.media.playing() is not None:
+            self.media.sync_position()
+        else:
+            self.lyric_sync.stop()
+
+    def _position_synced(self):
+        page = self.pages.get('music')
+        if page is not None and self.is_open and self.current_tab() == 'music':
+            page.tick()
+
     def fetch_lyrics(self, player):
-        key = f"{player.get('artist', '')}|{player.get('title', '')}"
-        if not player.get('title') or key == self.lyrics['key'] or self.lyrics['busy']:
+        """The synced lyrics of the song that plays (eduka_lyrics: Lyrica,
+        then LRCLIB). A new song while one is still being looked up waits
+        its turn; an answer for an older song is not shown (1.2.2)."""
+        artist, title = player.get('artist', ''), player.get('title', '')
+        key = f'{artist}|{title}'
+        if not title or key == self.lyrics['key']:
             return
-        self.lyrics.update(key=key, lines=[], plain='', busy=True)
+        if self.lyrics['busy']:
+            self.lyrics['pending'] = dict(player); return
+        self.lyrics.update(key=key, lines=[], plain='', busy=True, offset=0.0, source='', song=(artist, title))
+        album, length, server = player.get('album', ''), float(player.get('length') or 0), self.cfg.get('lyrics_server', '')
+
+        def work():
+            import eduka_lyrics
+            return eduka_lyrics.fetch(artist, title, album, length, server)
 
         def done(res):
             self.lyrics['busy'] = False
-            if isinstance(res, dict):
-                self.lyrics['lines'] = nd.parse_lrc(res.get('synced', ''))
-                self.lyrics['plain'] = res.get('plain', '')
+            if self.lyrics['key'] == key and isinstance(res, dict):
+                self.lyrics['lines'] = list(res.get('lines') or [])
+                self.lyrics['plain'] = str(res.get('plain') or '')
+                self.lyrics['offset'] = float(res.get('offset') or 0.0)
+                self.lyrics['source'] = str(res.get('source') or '')
+            pending = self.lyrics.pop('pending', None); self.lyrics['pending'] = None
+            if pending is not None:
+                self.fetch_lyrics(pending)
+            self._lyric_sync_state()
             page = self.pages.get('music')
             if page is not None and self.is_open:
                 page.refresh()
-        run_in_thread(self, lambda: nd.fetch_lyrics(player.get('artist', ''), player['title'], player.get('album', ''),
-                                                     player.get('length', 0)), done)
+            if not self.is_open:
+                self.place(); self.update()
+        run_in_thread(self, work, done)
+
+    def move_lyrics(self, seconds):
+        """Lines earlier (negative) or later, remembered for the song."""
+        artist, title = self.lyrics.get('song') or ('', '')
+        if not self.lyrics.get('lines'):
+            return
+        self.lyrics['offset'] = max(-30.0, min(30.0, float(self.lyrics.get('offset', 0.0)) + seconds))
+        try:
+            import eduka_lyrics
+            eduka_lyrics.set_offset(artist, title, self.lyrics['offset'])
+        except Exception:
+            pass
 
     def position_of(self, player):
         pos = float(player.get('position', 0) or 0)
         if player.get('status') == 'Playing':
-            pos += time.monotonic() - float(player.get('position_at', time.monotonic()))
-        return pos
+            pos += (time.monotonic() - float(player.get('position_at', time.monotonic()))) * float(player.get('rate') or 1.0)
+        length = float(player.get('length') or 0)
+        return min(pos, length) if length > 0 else pos
+
+    def lyric_position(self, player):
+        """Where the song is for its lyrics (with the chosen shift)."""
+        return self.position_of(player) - float(self.lyrics.get('offset') or 0.0)
 
     def current_lyric(self, player):
         lines = self.lyrics.get('lines') or []
-        i = nd.line_at(lines, self.position_of(player))
+        import eduka_lyrics
+        i = eduka_lyrics.line_at(lines, self.lyric_position(player))
         return lines[i][1] if i >= 0 else ''
 
     def _timer_changed(self):
@@ -1511,6 +1922,10 @@ class NotchWindow(QWidget):
                     program = self.panel.active_program()[1]
                 nd.add_screen_time(min(gone, 60), program)
         st['screen'] = time.time()
+        if time.time() - self._place_time > 6 * 3600:
+            self.refresh_place()
+        if self.cfg.get('greetings') and (idle is None or idle < 600) and not self.covered:
+            self.greet(now)
         if self.module_on('todo') and (self.cfg['todo_remind'] or self.cfg['todo_autotick']):
             changed = False
             for t in list(self.todos):

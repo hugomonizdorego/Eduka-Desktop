@@ -17,6 +17,13 @@ from pathlib import Path
 LIB = '/usr/lib/edukasaun-desktop'
 if LIB not in sys.path:
     sys.path.insert(0, LIB)
+try:
+    # 1.2.2: programs started with a key get the display scale chosen in
+    # Eduka-Settings at once (lxqt-globalkeysd keeps the one of the login).
+    import eduka_device
+    eduka_device.use_saved_scale()
+except Exception:
+    pass
 
 
 def run(args, timeout=3):
@@ -233,6 +240,14 @@ def volume(step=0, mute=None, mic=False):
     tell_panel('osd mic' if mic else 'osd volume')
 
 
+def brightness(step):
+    """Brightness keys (1.2.2): logind, brightnessctl or xrandr
+    (eduka_brightness); Eduka-Panel shows the new value."""
+    import eduka_brightness
+    if eduka_brightness.change(step) is not None:
+        tell_panel('osd brightness')
+
+
 def media(command):
     """MPRIS: playerctl when installed, else the first player on the bus."""
     if shutil.which('playerctl'):
@@ -429,6 +444,8 @@ ACTIONS = {
     'media-prev': lambda: media('previous'),
     'media-stop': lambda: media('stop'),
     'touchpad-toggle': touchpad_toggle,
+    'brightness-up': lambda: brightness(5),
+    'brightness-down': lambda: brightness(-5),
     'record': record,
     'clipboard': lambda: tell_panel('clipboard'),
     'force-close': force_close,

@@ -4,7 +4,7 @@
 """Keyboard shortcuts of Eduka-Desktop (0.11 RC3).
 
 The LXQt shortcuts (Ctrl+Alt+T terminal, Ctrl+Alt+E files, Ctrl+Alt+L lock,
-Print, the brightness keys, …) stay as LXQt ships them. Eduka adds the
+Print, …) stay as LXQt ships them. Eduka adds the
 Windows shortcuts people already know (Super+E, Super+D, Super+L,
 Super+arrows, Super+Shift+S, Ctrl+Shift+Esc, …) and the sound and media keys
 (the volume of LXQt lived in lxqt-panel, which Eduka-Panel replaces).
@@ -78,6 +78,10 @@ SHORTCUTS = (
     ('media-prev', ('XF86AudioPrev',), 'Previous track', 'Sound and media'),
     ('media-stop', ('XF86AudioStop',), 'Stop playing', 'Sound and media'),
     ('touchpad-toggle', ('XF86TouchpadToggle',), 'Touchpad on or off', 'Laptop'),
+    # 1.2.2: the brightness keys, with the value shown by Eduka-Panel.
+    # Shift+Control+F7 and F6 are LXQt's keys for the same.
+    ('brightness-up', ('XF86MonBrightnessUp', 'Shift+Control+F7'), 'Brighter screen', 'Laptop'),
+    ('brightness-down', ('XF86MonBrightnessDown', 'Shift+Control+F6'), 'Darker screen', 'Laptop'),
 )
 ACTIONS = {a for a, *_r in SHORTCUTS}
 GROUPS = ('Start', 'Windows', 'Programs', 'Screenshots', 'Accessibility', 'Sound and media', 'Laptop')
@@ -94,7 +98,6 @@ BUILT_IN = (
     ('Ctrl+Alt+I', 'Web browser (LXQt)', 'Programs'),
     ('Ctrl+Alt+L', 'Lock the screen (LXQt)', 'Programs'),
     ('Print', 'Screenshot (LXQt)', 'Screenshots'),
-    ('Brightness keys', 'Screen brightness (LXQt)', 'Laptop'),
 )
 
 
@@ -336,6 +339,12 @@ def available(action):
         return bool(shutil.which('wmctrl') and shutil.which('xdotool'))
     if action in ('volume-up', 'volume-down', 'volume-mute', 'mic-mute'):
         return bool(first_installed(('pactl', 'wpctl', 'amixer')))
+    if action in ('brightness-up', 'brightness-down'):
+        try:
+            import eduka_brightness
+            return eduka_brightness.device() is not None or bool(shutil.which('xrandr'))
+        except Exception:
+            return False
     return True
 
 
@@ -399,6 +408,10 @@ def dead_in_eduka(values):
     exe = (values.get('Exec', '').replace(',', ' ').split() or [''])[0]
     if exe and not values.get('path') and not values.get('service'):
         if not shutil.which(exe):
+            return True
+        if os.path.basename(exe) == 'lxqt-config-brightness':
+            # 1.2.2: Eduka sets the brightness itself (logind, no password)
+            # and shows the value; LXQt's tool needed its pkexec helper.
             return True
         chosen = _chosen_terminal()
         return os.path.basename(exe) in TERMINAL_PROGRAMS and bool(chosen) and chosen != os.path.basename(exe)

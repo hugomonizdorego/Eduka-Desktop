@@ -800,6 +800,10 @@ class EdukaMenu(QWidget):
             self._compositor_watch = watch_compositor(self, initial=self._composited)
             self._update_watch = watch_package_update(self, busy=lambda: self.isVisible())
             QTimer.singleShot(0, ensure_compositor)
+            # 1.2.2: draw the menu once off the screen a moment after login,
+            # so the first opening is as quick as the next ones (fonts,
+            # icons and the layout are ready).
+            QTimer.singleShot(2500, self.prewarm)
         else:
             (RUNTIME_DIR/'menu.pid').write_text(str(os.getpid()))
             registry_update('menu', {'resident': False, 'pid': os.getpid(), 'version': VERSION})
@@ -1622,14 +1626,29 @@ class EdukaMenu(QWidget):
         # A short, soft fade-in (0.11), like the popups of Eduka-Panel: the
         # compositor changes only the window opacity (cheap). Eduka-Low-Theme
         # opens at once.
-        if getattr(self, '_composited', False) and not UI.get('low'):
-            fade_in(self, 120)
+        # 1.2.2: only where the computer is strong enough for animations
+        # (effects_capability); on older ones each fading frame made the
+        # compositor redraw (and blur) a big window, which looked jerky.
+        if getattr(self, '_composited', False) and not UI.get('low') and effects_capability()[2]:
+            fade_in(self, 110)
         QTimer.singleShot(30, self.raise_)
         # Typing right after opening the menu searches, like other start menus.
         QTimer.singleShot(40, lambda: self.search.setFocus(Qt.PopupFocusReason))
         # Bookkeeping after the window is on the screen (1.1.28).
         QTimer.singleShot(250, lambda t=now: self.note_visible(True, t))
         if not self.apps: QTimer.singleShot(10, self.ensure_apps_loaded)
+
+    def prewarm(self):
+        if self.isVisible():
+            return
+        try:
+            self.panel_cfg=read_panel_config(); self.desktop_cfg=read_desktop_config()
+            self.position(); self.apply_compact(); self.apply_visual_settings(force=False)
+            self.ensurePolished(); self.layout().activate()
+            self.fit_categories()
+            self.grab()
+        except Exception:
+            pass
 
     def note_visible(self, visible, stamp):
         try:
@@ -1719,11 +1738,23 @@ class EdukaMenu(QWidget):
                 self.save_memory(force=True)
             elif action == 'ping':
                 self.beat(force=True)       # "still here" (eduka_ipc.menu_daemon_alive)
+            elif action == 'restart':
+                # 1.2.2: a new display scale (Eduka-Settings → Display) at once.
+                QTimer.singleShot(0, self.restart_daemon)
             elif action == 'toggle':
                 self.toggle_menu()
             # Unknown commands (a newer or older program) are ignored: they
             # opened the menu by themselves before.
         except Exception: pass
+
+    def restart_daemon(self):
+        """Start again in the same process (the scale is read when Qt starts)."""
+        if self.isVisible():
+            self.hide_menu(force=True)
+        quick=getattr(self, 'quick', None)
+        if quick is not None and quick.isVisible():
+            quick.hide()
+        restart_self()
 
     def show_quick(self):
         """Eduka-Quick (RC2): the round quick launcher where the mouse is.

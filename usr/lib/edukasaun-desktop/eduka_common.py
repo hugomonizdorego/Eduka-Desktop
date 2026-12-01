@@ -12,6 +12,14 @@ try:
     _sip.setdestroyonexit(False)
 except Exception:
     pass
+# 1.2.2: the display scale chosen in Eduka-Settings is used at once by every
+# Eduka program that starts (and the programs it starts), without logging
+# out; Qt reads it only when the program starts (eduka_device.use_saved_scale).
+try:
+    import eduka_device as _edev
+    _edev.use_saved_scale()
+except Exception:
+    pass
 
 def exit_now(code=0):
     """End an Eduka program after its window closed. PyQt5 tears down every
@@ -26,8 +34,8 @@ def exit_now(code=0):
 
 # Edukasaun Desktop Suite 1.1.29: the version number alone, without words
 # like alpha, RC or stable (since 1.1.28). The package version is the same.
-VERSION = "1.2.1"
-DEB_VERSION = "1.2.1"
+VERSION = "1.2.2"
+DEB_VERSION = "1.2.2"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"
@@ -645,10 +653,11 @@ def wait_for_compositor(timeout=2.5):
             return True
     return False
 
-def restart_self(before=None):
+def restart_self(before=None, args=None):
     """Start this Eduka program again inside the same process: the PID stays,
     so lxqt-session keeps it as its module and `pkill -x eduka-panel` still
-    finds it (starting it through the Python binary showed up as "python3")."""
+    finds it (starting it through the Python binary showed up as "python3").
+    `args` replaces the arguments (Eduka-Settings opens on its page again)."""
     if before:
         try: before()
         except Exception: pass
@@ -656,10 +665,11 @@ def restart_self(before=None):
         sys.stdout.flush(); sys.stderr.flush()
     except Exception:
         pass
+    rest=list(sys.argv[1:] if args is None else args)
     script=os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ''
     if script and os.path.isfile(script) and os.access(script, os.X_OK):
-        os.execv(script, [script]+sys.argv[1:])
-    os.execv(sys.executable, [sys.executable]+sys.argv)
+        os.execv(script, [script]+rest)
+    os.execv(sys.executable, [sys.executable, sys.argv[0]]+rest)
 
 def _package_stamp():
     """Identity of the eduka_common.py this process loaded; it changes when
@@ -1842,6 +1852,55 @@ def panel_style(cfg=None):
 def panel_position(cfg=None):
     value=str((cfg or read_panel_config()).get('position', 'Bottom')).capitalize()
     return value if value in PANEL_POSITIONS else 'Bottom'
+
+# Display mode of Eduka-Panel (1.2.2): always on the screen, hidden until the
+# pointer reaches its screen edge, or hidden only while a window would cover
+# it. The hidden modes give the screen edge to the programs (no reserved
+# space), so a maximized program uses the whole screen.
+PANEL_HIDE_MODES = [('show', 'Always show'), ('hide', 'Always hide'), ('smart', 'Smart hide')]
+
+def panel_hide_mode(cfg=None):
+    value=str((cfg or read_panel_config()).get('hide_mode', 'show'))
+    return value if value in dict(PANEL_HIDE_MODES) else 'show'
+
+def panel_hide_preview(mode, w=96, h=60, accent='#00a879', dark=False):
+    """Small picture of the display mode: the panel below a window, a
+    program over the whole screen with the panel waiting at the edge (dashed),
+    or a program that covers only the panel's place."""
+    from PyQt5.QtGui import QPixmap, QPainter, QColor, QPen, QPainterPath
+    from PyQt5.QtCore import Qt, QRectF, QPointF
+    pix=QPixmap(w, h); pix.fill(Qt.transparent)
+    p=QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor('#7a8f89'), 1.5)); p.setBrush(QColor('#2f3b38' if dark else '#e9f2ee')); p.drawRoundedRect(QRectF(2, 2, w-4, h-4), 6, 6)
+    win=QColor('#ffffff' if not dark else '#5b6764'); title=QColor(accent); title.setAlpha(170)
+    bar=QRectF(12, h-13, w-24, 8)
+    if mode == 'show':
+        p.setPen(QPen(QColor('#9fb1ab'), 1)); p.setBrush(win); p.drawRoundedRect(QRectF(14, 9, w-28, h-26), 3, 3)
+        p.setPen(Qt.NoPen); p.setBrush(title); p.drawRoundedRect(QRectF(14, 9, w-28, 5), 2, 2)
+        p.setBrush(QColor(accent)); p.drawRoundedRect(bar, 4, 4)
+    elif mode == 'smart':
+        # Two moments: a small window leaves the panel in place (left); a
+        # window over the panel's place sends it away (right).
+        half=w/2
+        p.setPen(QPen(QColor('#9fb1ab'), 1)); p.setBrush(win); p.drawRoundedRect(QRectF(8, 9, half-18, h-30), 3, 3)
+        p.setPen(Qt.NoPen); p.setBrush(title); p.drawRoundedRect(QRectF(8, 9, half-18, 5), 2, 2)
+        p.setBrush(QColor(accent)); p.drawRoundedRect(QRectF(8, h-13, half-14, 8), 4, 4)
+        p.setPen(QPen(QColor('#9fb1ab'), 1)); p.setBrush(win); p.drawRoundedRect(QRectF(half+4, 6, half-10, h-12), 3, 3)
+        p.setPen(Qt.NoPen); p.setBrush(title); p.drawRoundedRect(QRectF(half+4, 6, half-10, 5), 2, 2)
+        p.setPen(QPen(QColor(accent), 1.4, Qt.DashLine)); p.setBrush(Qt.NoBrush); p.drawRoundedRect(QRectF(half+6, h-13, half-14, 8), 4, 4)
+        p.setPen(QPen(QColor('#9fb1ab'), 1, Qt.DotLine)); p.drawLine(QPointF(half, 6), QPointF(half, h-6))
+    else:
+        p.setPen(QPen(QColor('#9fb1ab'), 1)); p.setBrush(win)
+        p.drawRoundedRect(QRectF(6, 6, w-12, h-12), 3, 3)
+        p.setPen(Qt.NoPen); p.setBrush(title)
+        p.drawRoundedRect(QRectF(6, 6, w-12, 5), 2, 2)
+        pen=QPen(QColor(accent), 1.4, Qt.DashLine); p.setPen(pen); p.setBrush(Qt.NoBrush); p.drawRoundedRect(bar, 4, 4)
+        # The pointer at the edge brings the panel back.
+        p.setPen(QPen(QColor('#2f3b38' if not dark else '#e9f2ee'), 1.6, Qt.SolidLine, Qt.RoundCap))
+        c=QPointF(w/2, h-17); path=QPainterPath(); path.moveTo(c.x()-5, c.y()+3); path.lineTo(c.x(), c.y()-2); path.lineTo(c.x()+5, c.y()+3)
+        p.drawPath(path)
+    p.end()
+    return pix
 
 # ---------------------------------------------------------------- cursor themes
 def list_cursor_themes():
@@ -3026,6 +3085,41 @@ def request_panel_restart():
             return False
     return safe_popen(['eduka-panel'])
 
+class WheelGuard(QObject):
+    """Scrolling a page with the mouse wheel over a choice box, a number box
+    or a slider changed that setting instead of scrolling the page (1.2.2:
+    "When a projector … is plugged in" became "Do nothing" by itself). Such
+    controls take the wheel only after they were clicked or reached with
+    Tab; otherwise the page scrolls on."""
+    KINDS = None
+
+    def eventFilter(self, obj, ev):
+        kind = ev.type()
+        if kind not in (QEvent.Polish, QEvent.Wheel):
+            return False
+        if WheelGuard.KINDS is None:
+            from PyQt5.QtWidgets import QComboBox, QAbstractSpinBox, QAbstractSlider, QScrollBar
+            WheelGuard.KINDS = ((QComboBox, QAbstractSpinBox, QAbstractSlider), QScrollBar)
+        # The scroll bars scroll the page: they always take the wheel.
+        if not isinstance(obj, WheelGuard.KINDS[0]) or isinstance(obj, WheelGuard.KINDS[1]):
+            return False
+        if kind == QEvent.Polish:
+            if obj.focusPolicy() == Qt.WheelFocus:
+                obj.setFocusPolicy(Qt.StrongFocus)      # the wheel alone gives no focus
+            return False
+        if obj.hasFocus() or obj.property('eduka_wheel_free'):
+            return False
+        ev.ignore()            # not handled here: Qt hands the wheel to the page
+        return True
+
+
+def install_wheel_guard(app):
+    """WheelGuard for every window of a program with scrolling pages."""
+    guard = WheelGuard(app)
+    app.installEventFilter(guard)
+    return guard
+
+
 def install_crash_log(name):
     """Errors no longer close an Eduka program: a Python error in a button or
     timer is written to ~/.cache/eduka-desktop/<name>-errors.log and the
@@ -3149,6 +3243,7 @@ def current_icon_theme_name():
 
 _ICON_THEME_LAST_CHECK = 0.0
 _ICON_THEME_LAST_SELECTED = ''
+_ICON_THEME_STAMP = {}
 
 def icon_theme_setup(force=False):
     global _ICON_THEME_LAST_CHECK, _ICON_THEME_LAST_SELECTED
@@ -3159,6 +3254,19 @@ def icon_theme_setup(force=False):
     # repeated filesystem work while one menu frame is being built.
     if not force and _ICON_THEME_LAST_CHECK and now - _ICON_THEME_LAST_CHECK < 2.0:
         return _ICON_THEME_LAST_SELECTED or QIcon.themeName()
+    # 1.2.2: the theme files are read again only when one of them changed.
+    stamp=[]
+    for pth in lxqt_appearance_files():
+        try:
+            st=os.stat(pth); stamp.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            stamp.append(None)
+    stamp=tuple(stamp)
+    if not force and _ICON_THEME_LAST_SELECTED and stamp == _ICON_THEME_STAMP.get('files') \
+            and QIcon.themeName() == _ICON_THEME_LAST_SELECTED:
+        _ICON_THEME_LAST_CHECK=now
+        return _ICON_THEME_LAST_SELECTED
+    _ICON_THEME_STAMP['files']=stamp
     paths=QIcon.themeSearchPaths()+['/usr/share/icons','/usr/local/share/icons',str(Path.home()/'.icons'),str(Path.home()/'.local/share/icons'),'/usr/share/pixmaps']
     QIcon.setThemeSearchPaths(list(dict.fromkeys(paths)))
     selected=current_icon_theme_name()
