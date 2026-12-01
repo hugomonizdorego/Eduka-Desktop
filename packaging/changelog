@@ -1,3 +1,30 @@
+edukasaun-desktop-menu (1.1.30) trixie; urgency=medium
+
+  * LXQt no longer stops the login with "Welcome to LXQt - Please select
+    your default Window Manager" (the list then shows only "Other ...",
+    because no window manager was installed): Openbox, the window manager
+    of Edukasaun Desktop Suite, is a dependency now (openbox | xfwm4, was
+    only recommended, so an image made without recommended packages had
+    none). The LXQt file manager (pcmanfm-qt, it also draws the
+    wallpaper) and SDDM are dependencies too.
+  * eduka-desktop-session sets the window manager first, before the
+    keyboard shortcuts are made for it (lxqt-defaults.sh): a missing or
+    empty window_manager= is filled as before, and a value whose program
+    is gone (xfwm4 after it was removed, a path picked in that dialog) is
+    replaced; a working choice is kept. x-window-manager is the last
+    choice. eduka-session-prepare reads the same window manager and
+    prefers Openbox like the session (it guessed xfwm4 first).
+  * SDDM: with SDDM installed first, the Edukasaun theme and the
+    Eduka-Desktop session are set when the package is configured. On a
+    new installation and on the update to 1.1.30 SDDM becomes the display
+    manager (once; a later choice of the administrator stays).
+  * Live session: eduka-live-autologin also handles boot=casper (Ubuntu
+    based images) and the live user of /etc/casper.conf, so the live
+    system logs in to Eduka-Desktop by itself there too.
+  * About: what is new in 1.1.30.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Tue, 01 Dec 2026 12:00:00 +0000
+
 edukasaun-desktop-menu (1.1.29) trixie; urgency=medium
 
   * Projectors, TVs and second monitors (eduka_screens.py,

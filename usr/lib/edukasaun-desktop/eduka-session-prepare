@@ -196,17 +196,26 @@ def windows_shortcuts(cfg):
     if '/usr/lib/edukasaun-desktop' not in sys.path:
         sys.path.insert(0, '/usr/lib/edukasaun-desktop')
     import eduka_shortcuts
-    # The window manager starts after this script: read the one LXQt will start.
+    # The window manager starts after this script: read the one LXQt will
+    # start (eduka-desktop-session has set it, lxqt-defaults.sh).
+    import shutil
     wm = ''
     try:
         with open(os.path.join(cfg, 'lxqt', 'session.conf'), encoding='utf-8', errors='ignore') as f:
-            m = [l.split('=', 1)[1].strip() for l in f if l.strip().startswith('window_manager=')]
-        wm = os.path.basename(m[-1]) if m else ''
+            m = [l.split('=', 1)[1].strip().strip('"') for l in f if l.strip().startswith('window_manager=')]
+        program = m[0].split(' ', 1)[0] if m and m[0] else ''
+        if program.startswith('/'):
+            found = program if os.access(program, os.X_OK) else ''
+        else:
+            found = shutil.which(program) if program else ''
+        if found:
+            # x-window-manager: the program the Debian alternative points to.
+            name = os.path.basename(program)
+            wm = os.path.basename(os.path.realpath(found)) if name == 'x-window-manager' else name
     except OSError:
         pass
-    if not wm:                                   # first login: the one lxqt-defaults.sh will pick
-        import shutil
-        wm = next((w for w in ('xfwm4', 'kwin_x11', 'openbox', 'marco', 'fluxbox', 'icewm') if shutil.which(w)), '')
+    if not wm:                                   # the one lxqt-defaults.sh picks (Openbox first)
+        wm = next((w for w in ('openbox', 'xfwm4', 'kwin_x11', 'marco', 'fluxbox', 'icewm') if shutil.which(w)), '')
     eduka_shortcuts.apply(cfg, wm=wm)
 
 

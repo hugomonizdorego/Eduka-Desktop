@@ -1,14 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-# Live session (kernel option boot=live): go straight into Eduka-Desktop
-# without asking for a user name or password. On an installed system any
-# leftover live autologin file is removed, so the login screen asks again.
+# Live session (kernel option boot=live of Debian live, or boot=casper of
+# an Ubuntu based image, 1.1.30): go straight into Eduka-Desktop without
+# asking for a user name or password. On an installed system any leftover
+# live autologin file is removed, so the login screen asks again.
 set -u
 CMDLINE="${EDUKA_CMDLINE_FILE:-/proc/cmdline}"  # override for tests
 SDDM_FILE=/etc/sddm.conf.d/zz-eduka-live-autologin.conf
 
-if ! grep -qw "boot=live" "$CMDLINE" 2>/dev/null; then
+if ! grep -Eqw "boot=(live|casper)" "$CMDLINE" 2>/dev/null; then
     rm -f "$SDDM_FILE"
     # Installed system: the installer created the owner's account. The
     # standard live account edukasaun/edukasaun (copied from the live image)
@@ -57,6 +58,13 @@ if [ -z "$user" ]; then
         value=$(sed -n 's/^[[:space:]]*LIVE_USERNAME=["'"'"']\{0,1\}\([^"'"'"']*\).*/\1/p' "$conf" | tail -n1)
         [ -n "$value" ] && user="$value"
     done
+fi
+# casper (Ubuntu based images) names its live user in /etc/casper.conf.
+if [ -z "$user" ] && [ -r /etc/casper.conf ]; then
+    value=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}USERNAME=["'"'"']\{0,1\}\([^"'"'"']*\).*/\2/p' /etc/casper.conf | tail -n1)
+    if [ -n "$value" ] && getent passwd "$value" >/dev/null 2>&1; then
+        user="$value"
+    fi
 fi
 # Edukasaun OS has one live account: edukasaun.
 if [ -z "$user" ] && getent passwd edukasaun >/dev/null 2>&1; then

@@ -61,6 +61,7 @@ class AboutDialog(QDialog):
         details.setOpenExternalLinks(True)
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('Openbox is the window manager of Edukasaun Desktop Suite and comes with it, like the LXQt file manager and the SDDM login screen with the Edukasaun theme: after the login screen and on the live system the desktop starts at once, without LXQt asking for a window manager ("Welcome to LXQt").'),
             _('Eduka-Notch: a pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.'),
             _('Around Eduka-Notch: the Buddy, Snap Zones for windows, a teleprompter and a color picker; everything is set in Eduka-Settings and follows the theme.'),
             _('Projectors, TVs and second monitors: when a cable is plugged in, choose Duplicate, Extend or one screen; Super+P and Eduka-Settings → Display arrange them.'),

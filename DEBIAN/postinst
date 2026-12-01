@@ -150,6 +150,31 @@ if [ -f "$meta" ]; then
     fi
 fi
 
+# --- 1.1.30: SDDM is the login screen ------------------------------------
+# SDDM is a dependency now, so the Edukasaun theme above is in place before
+# the first start. On a new installation and on the update to 1.1.30 SDDM
+# becomes the display manager (once: a later choice of the administrator
+# stays), so the computer starts with the Edukasaun login screen, which
+# logs in to Eduka-Desktop.
+if [ -z "$2" ] || dpkg --compare-versions "$2" lt 1.1.30; then
+    sddm_path=$(command -v sddm 2>/dev/null || true)
+    current_dm=$(cat /etc/X11/default-display-manager 2>/dev/null || true)
+    if [ -n "$sddm_path" ] && [ "$current_dm" != "$sddm_path" ]; then
+        mkdir -p /etc/X11
+        echo "$sddm_path" > /etc/X11/default-display-manager
+        if command -v debconf-set-selections >/dev/null 2>&1; then
+            echo "shared shared/default-x-display-manager select sddm" | debconf-set-selections >/dev/null 2>&1 || true
+        fi
+        for unit in /usr/lib/systemd/system/sddm.service /lib/systemd/system/sddm.service; do
+            if [ -f "$unit" ]; then
+                mkdir -p /etc/systemd/system
+                ln -sf "$unit" /etc/systemd/system/display-manager.service
+                break
+            fi
+        done
+    fi
+fi
+
 # --- Fingerprint login (0.11 RC3) ----------------------------------------
 # The Edukasaun PAM profile eduka-fingerprint asks for the password first and
 # for the finger second (Debian's fprintd profile asks for the finger first,
@@ -184,7 +209,7 @@ if command -v deb-systemd-helper >/dev/null 2>&1; then
         fi
     done
 fi
-# Not inside the Cubic chroot (no systemd running there).
+# Not inside the chroot of an ISO (no systemd running there).
 if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
     systemctl --system daemon-reload >/dev/null || true
     if command -v deb-systemd-invoke >/dev/null 2>&1; then
@@ -193,7 +218,7 @@ if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
 fi
 
 # --- Standard account edukasaun / edukasaun --------------------------------
-# Only while the ISO is built: no personal account exists yet (the Cubic
+# Only while the ISO is built: no personal account exists yet (the
 # chroot). An installed computer with its own users is never changed; there
 # 'sudo eduka-default-user' adds the account on request.
 # The live system uses this account too (live-config would otherwise add

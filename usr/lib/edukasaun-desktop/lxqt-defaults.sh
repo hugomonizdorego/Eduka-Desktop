@@ -9,7 +9,10 @@
 # effects come from picom, which Eduka-Panel starts only on computers that
 # can carry it (4 GB of RAM or more and a capable graphics chip). xfwm4 and
 # kwin_x11 (they composite by themselves) are used when Openbox is missing.
-EDUKA_WM_CANDIDATES="openbox xfwm4 kwin_x11 marco fluxbox icewm"
+# 1.1.30: Openbox is a dependency of the package; x-window-manager (the
+# Debian alternative every window manager package provides) is the last
+# choice, so LXQt never has to ask.
+EDUKA_WM_CANDIDATES="openbox xfwm4 kwin_x11 marco fluxbox icewm x-window-manager"
 
 eduka_pick_window_manager() {
     for candidate in $EDUKA_WM_CANDIDATES; do
@@ -21,17 +24,39 @@ eduka_pick_window_manager() {
     return 1
 }
 
+# eduka_wm_usable VALUE
+# True when the program of a window_manager= value (its first word, or a
+# full path such as Eduka's Compiz wrapper) can be started; LXQt asks for
+# a window manager whenever it can not.
+eduka_wm_usable() {
+    value="$1"
+    case "$value" in
+        \"*\") value=${value#\"}; value=${value%\"} ;;
+    esac
+    program=${value%% *}
+    [ -n "$program" ] || return 1
+    case "$program" in
+        /*) [ -x "$program" ] ;;
+        *) command -v "$program" >/dev/null 2>&1 ;;
+    esac
+}
+
 # eduka_ensure_window_manager CONFIG_HOME
-# Make sure CONFIG_HOME/lxqt/session.conf names a window manager so LXQt
-# never shows "Welcome to LXQt - select your default window manager".
-# Only fills a missing or empty value; a user's choice is never changed.
+# Make sure CONFIG_HOME/lxqt/session.conf names a window manager that is
+# installed, so LXQt never shows "Welcome to LXQt - select your default
+# window manager". Fills a missing or empty value and (1.1.30) replaces
+# one whose program is gone (for example xfwm4 after it was removed, or a
+# path picked in that dialog); a working choice of the user is kept.
 eduka_ensure_window_manager() {
     config_home="$1"
     [ -n "$config_home" ] || return 0
     conf="$config_home/lxqt/session.conf"
     has_wm='^[[:space:]]*window_manager[[:space:]]*=[[:space:]]*[^[:space:]]'
     if [ -f "$conf" ] && grep -Eq "$has_wm" "$conf"; then
-        return 0
+        current=$(sed -n 's/^[[:space:]]*window_manager[[:space:]]*=[[:space:]]*//p' "$conf" | head -n1 | tr -d '\r')
+        if eduka_wm_usable "$current"; then
+            return 0
+        fi
     fi
     wm=$(eduka_pick_window_manager) || return 0
     mkdir -p "$config_home/lxqt" || return 0
@@ -45,8 +70,8 @@ eduka_ensure_window_manager() {
         done
         [ -f "$conf" ] || printf '[General]\n' > "$conf"
     fi
-    # Drop an empty window_manager= line, then add the chosen one.
-    sed -i '/^[[:space:]]*window_manager[[:space:]]*=[[:space:]]*$/d' "$conf" 2>/dev/null || :
+    # Drop an empty or unusable window_manager= line, then add the chosen one.
+    sed -i '/^[[:space:]]*window_manager[[:space:]]*=/d' "$conf" 2>/dev/null || :
     if grep -Eq "$has_wm" "$conf"; then
         return 0
     fi
