@@ -15,6 +15,11 @@ system it runs on (session, window manager, login screen, Qt, sound,
 network, drivers, kernel and boot loader). apt simulates the removal first;
 when that would also take away a protected package, nothing is removed.
 
+1.2.1: the LXQt tools and programs Edukasaun Desktop Suite only recommends
+(LXQt Preferences, power management, the runner, lxqt-sudo, QTerminal,
+FeatherPad, LXQt Archiver, Qps, ScreenGrab, the screen lock) are not
+protected: they can be removed, and Eduka-Desktop keeps working without them.
+
 Programs that only came with a metapackage (lxqt, lxqt-core, task-*) stay:
 when a removal takes such a metapackage away, the other packages it held are
 marked as installed by hand first, so "apt autoremove" later does not remove
@@ -30,9 +35,8 @@ PROTECTED = {
     SELF, 'apt', 'dpkg', 'sudo', 'pkexec', 'polkitd', 'policykit-1', 'dbus', 'dbus-bin', 'dbus-daemon', 'dbus-x11',
     'dbus-user-session', 'systemd', 'systemd-sysv', 'udev', 'login', 'passwd', 'adduser', 'base-files', 'bash',
     'coreutils', 'network-manager', 'wpasupplicant', 'bluez', 'sddm', 'xorg', 'xinit', 'xwayland', 'openbox',
-    'xfwm4', 'picom', 'pcmanfm-qt', 'lxqt-session', 'lxqt-policykit', 'lxqt-globalkeys',
-    'lxqt-qtplugin', 'lxqt-config', 'lxqt-notificationd', 'lxqt-system-theme', 'lxqt-themes', 'lxqt-sudo',
-    'lxqt-powermanagement', 'xdg-utils', 'xdg-user-dirs', 'xdotool', 'wmctrl', 'hicolor-icon-theme',
+    'xfwm4', 'picom', 'pcmanfm-qt', 'gvfs', 'gvfs-daemons', 'lxqt-session', 'lxqt-policykit', 'lxqt-globalkeys',
+    'lxqt-qtplugin', 'lxqt-system-theme', 'xdg-utils', 'xdg-user-dirs', 'xdotool', 'wmctrl', 'hicolor-icon-theme',
     'papirus-icon-theme', 'adwaita-icon-theme', 'orca', 'at-spi2-core', 'pipewire', 'pipewire-pulse',
     'wireplumber', 'pulseaudio', 'alsa-utils', 'alsa-ucm-conf', 'udisks2', 'upower', 'accountsservice',
     'python3', 'python3-minimal', 'python3-pyqt5', 'python3-dbus', 'linux-firmware', 'grub-common', 'shim-signed',

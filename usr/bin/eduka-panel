@@ -686,10 +686,23 @@ def save_panel_state(**values):
     except Exception: pass
 
 def notch_enabled():
-    """Eduka-Notch on (its own switch, or the default of this computer)."""
+    """Eduka-Notch on: its own switch (Eduka-Settings or the Action Center);
+    1.2.1: off until it is switched on."""
     raw=read_panel_config().get('notch')
-    on=raw.get('enabled') if isinstance(raw, dict) else None
-    return (hardware_tier() != 'light') if on is None else bool(on)
+    return bool(raw.get('enabled')) if isinstance(raw, dict) else False
+
+def notch_off_once():
+    """1.2.1: Eduka-Notch starts switched off. An account that had it on (the
+    default of 1.1.29 and 1.1.30) finds it off once after the update; it is
+    switched on again in Eduka-Settings → Eduka-Notch or the Action Center."""
+    if read_panel_state().get('notch_off_121'):
+        return
+    cfg=read_panel_config(); raw=cfg.get('notch')
+    if isinstance(raw, dict) and raw.get('enabled'):
+        # Written directly: no reload of the programs at the start.
+        cfg['notch']={**raw, 'enabled': False}
+        write_json(panel_config_path(), cfg)
+    save_panel_state(notch_off_121=True)
 
 def dnd_enabled():
     return bool(read_panel_state().get('dnd', False))
@@ -3876,6 +3889,8 @@ class EdukaPanel(QWidget):
         self.notifications=NotificationCenter(self); self.notifications.changed.connect(self.update_notification_badge)
         self.build_ui(); translate_tree(self); self.load_config(); self.setup_watcher(); self.setup_screen_tracking()
         QTimer.singleShot(1500, self.setup_screen_watcher)
+        try: notch_off_once()
+        except Exception: pass
         QTimer.singleShot(2200, self.apply_notch)
         self._osd=None; self._cmd_server=None; QTimer.singleShot(400, self.start_command_socket)
         # Memory (0.11 RC3): a warning before the computer starts to freeze,

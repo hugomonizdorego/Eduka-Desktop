@@ -15,8 +15,8 @@ import os
 import shutil
 from pathlib import Path
 
-from PyQt5.QtCore import QProcess, QRectF, Qt, QTime, QTimer
-from PyQt5.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PyQt5.QtCore import QProcess, QRectF, QSize, Qt, QTime, QTimer
+from PyQt5.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt5.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel,
                              QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QSpinBox, QTimeEdit,
                              QVBoxLayout)
@@ -157,6 +157,67 @@ def buddy_preview(kind, color, size=92):
     return pix
 
 
+class OnOffSwitch(QCheckBox):
+    """The On/Off switch of Eduka-Notch (1.2.1): a track with a knob and
+    "On" or "Off" in it, the text beside it. It is a check box underneath
+    (keyboard, screen readers, the toggled signal)."""
+    TRACK_H = 32
+
+    def __init__(self, text, parent=None):
+        super().__init__(text, parent)
+        self.setCursor(Qt.PointingHandCursor)
+        f = QFont(self.font()); f.setBold(True); f.setPointSizeF(max(10.0, f.pointSizeF() * 1.12)); self.setFont(f)
+
+    def _word_font(self):
+        f = QFont(self.font()); f.setPixelSize(12); f.setBold(True)
+        return f
+
+    def track_width(self):
+        """Wide enough for "On" and "Off" in every language (Desligado)."""
+        fm = QFontMetrics(self._word_font())
+        word = max(fm.horizontalAdvance(_('On')), fm.horizontalAdvance(_('Off')))
+        return max(78, word + (self.TRACK_H - 6) + 22)
+
+    def sizeHint(self):
+        fm = QFontMetrics(self.font())
+        return QSize(self.track_width() + 14 + fm.horizontalAdvance(self.text()) + 6,
+                     max(self.TRACK_H + 8, fm.height() + 10))
+
+    def minimumSizeHint(self):
+        return QSize(self.track_width() + 20, self.TRACK_H + 8)
+
+    def hitButton(self, pos):
+        return self.rect().contains(pos)
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.TextAntialiasing)
+        on = self.isChecked()
+        try:
+            from eduka_common import theme_accent
+            accent = QColor(theme_accent() or '#3b87d4')
+        except Exception:
+            accent = QColor('#3b87d4')
+        track = QRectF(1, (self.height() - self.TRACK_H) / 2, self.track_width(), self.TRACK_H)
+        color = QColor(accent) if on else QColor('#98a2ae')
+        if not self.isEnabled():
+            color.setAlpha(110)
+        p.setPen(Qt.NoPen); p.setBrush(color)
+        p.drawRoundedRect(track, track.height() / 2, track.height() / 2)
+        if self.hasFocus():
+            p.setPen(QPen(accent.darker(130), 2)); p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(track.adjusted(-2, -2, 2, 2), track.height() / 2 + 2, track.height() / 2 + 2)
+        d = track.height() - 6
+        knob = QRectF(track.right() - d - 3 if on else track.left() + 3, track.top() + 3, d, d)
+        p.setPen(Qt.NoPen); p.setBrush(QColor('#ffffff')); p.drawEllipse(knob)
+        p.setFont(self._word_font()); p.setPen(QColor('#ffffff'))
+        word = QRectF(track.left() + 6, track.top(), knob.left() - track.left() - 6, track.height()) if on else \
+            QRectF(knob.right(), track.top(), track.right() - knob.right() - 4, track.height())
+        p.drawText(word, Qt.AlignCenter, _('On') if on else _('Off'))
+        p.setFont(self.font()); p.setPen(self.palette().color(QPalette.WindowText))
+        p.drawText(QRectF(track.right() + 14, 0, self.width() - track.right() - 14, self.height()),
+                   Qt.AlignVCenter | Qt.AlignLeft, self.text())
+
+
 class NotchPages:
     """Mixin of the Settings window: the four tabs of Eduka-Notch."""
 
@@ -188,6 +249,31 @@ class NotchPages:
         self._nt_register(key, box.isChecked, box.setChecked, box.toggled)
         self._nt_refs[key] = box
         return box
+
+    def _nt_switch(self):
+        """The On/Off switch of Eduka-Notch at the top of each tab (1.2.1);
+        every switch shows the same state."""
+        sw = OnOffSwitch(_('Show Eduka-Notch at the top of the screen')); sw.setProperty('eduka_no_live', True)
+        switches = self._nt_refs.setdefault('switches', [])
+        switches.append(sw)
+        if 'enabled' not in self._nt_widgets:
+            self._nt_on = bool(self._nt_cfg['enabled'])
+
+            def put(value):
+                self._nt_on = bool(value)
+                for other in list(self._nt_refs.get('switches', [])):
+                    try:
+                        other.blockSignals(True); other.setChecked(self._nt_on); other.blockSignals(False)
+                    except RuntimeError:                 # its page is gone
+                        self._nt_refs['switches'].remove(other)
+            self._nt_widgets['enabled'] = (lambda: self._nt_on, put)
+        sw.setChecked(self._nt_on)
+
+        def toggled(value):
+            self._nt_widgets['enabled'][1](value)
+            self._nt_changed()
+        sw.toggled.connect(toggled)
+        return sw
 
     def _nt_combo(self, key, choices=None):
         box = QComboBox(); box.setProperty('eduka_no_live', True)
@@ -298,7 +384,7 @@ class NotchPages:
             w.setPixmap(buddy_preview(cfg['buddy_kind'], cfg['buddy_color']))
         w = alive('pic')
         if w is not None:
-            w.setPixmap(notch_preview(cfg, self._nt_accent()))
+            w.setPixmap(notch_preview(cfg, self._nt_accent(), w.width(), w.height()))
 
     def _nt_accent(self):
         try:
@@ -313,17 +399,16 @@ class NotchPages:
         p = UI.Page('Eduka-Notch', 'A small pill at the top of the screen: the time, a class timer, the music, '
                     'notifications and 25 modules at hand. Point at it or click it; Super+Alt+N opens it.')
         c = p.v
+        # 1.2.1: the On/Off switch first, across the card.
+        c.addWidget(self._nt_switch())
         top = QHBoxLayout(); top.setSpacing(18)
-        pic = QLabel(); pic.setFixedSize(300, 170); top.addWidget(pic, 0, Qt.AlignTop); self._nt_refs['pic'] = pic
+        pic = QLabel(); pic.setFixedSize(250, 142); top.addWidget(pic, 0, Qt.AlignTop); self._nt_refs['pic'] = pic
         side = QVBoxLayout(); side.setSpacing(8)
-        on = self._nt_check('enabled', 'Show Eduka-Notch at the top of the screen'); on.setObjectName('bigSwitch')
-        side.addWidget(on)
         side.addWidget(UI.hint_label('It follows the theme of Eduka-Desktop and works with the Action Center '
                                      '(its button there shows or hides it), the agenda, Do Not Disturb, the sound, '
                                      'the brightness and the notifications of Eduka-Panel.'))
-        if hardware_tier() == 'light':
-            side.addWidget(UI.hint_label('This computer runs the light set of Eduka-Desktop (Performance), so '
-                                         'Eduka-Notch starts switched off; it can be switched on here.'))
+        side.addWidget(UI.hint_label('Eduka-Notch starts switched off. Switch it on here when it is needed; '
+                                     'the Eduka-Notch button of the Action Center does the same.'))
         buttons = QHBoxLayout()
         try_btn = QPushButton(get_icon('eduka-notch', 'video-display'), ' ' + _('Open Eduka-Notch'))
         try_btn.clicked.connect(self._nt_open); self._nt_refs['try'] = try_btn
@@ -415,7 +500,8 @@ class NotchPages:
             subprocess.Popen(['eduka-shortcut', 'notch'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def _nt_reset(self):
-        cfg = self._en.notch_config({}, light=hardware_tier() == 'light')
+        # The other settings go back to their defaults; on or off stays.
+        cfg = self._en.notch_config({'enabled': bool(self._nt_cfg.get('enabled'))}, light=hardware_tier() == 'light')
         save_panel_config({'notch': cfg})
         self._nt_load(cfg)
         self.show_status(_('Eduka-Notch has its default settings again.'))
@@ -451,6 +537,7 @@ class NotchPages:
         p = UI.Page('Modules', 'Each module is a tab of the open notch. Switch on what you need; the others stay '
                     'hidden and use nothing.')
         c = p.v
+        c.addWidget(self._nt_switch())
         boxes = {}
 
         def get():
@@ -498,6 +585,7 @@ class NotchPages:
         nd = self._nd
         p = UI.Page('Features', 'The settings of the modules. A module that is off keeps its settings.')
         c = p.v
+        c.addWidget(self._nt_switch())
         t = QLabel(_('Music')); t.setObjectName('cardTitle'); c.addWidget(t)
         for key in ('lyrics', 'visualizer', 'art_glow'):
             c.addWidget(self._nt_check(key))
@@ -740,6 +828,7 @@ class NotchPages:
         self._nt_setup()
         p = UI.Page('Buddy & more', 'A small friend near the notch, Snap Zones for windows and the Dock.')
         c = p.v
+        c.addWidget(self._nt_switch())
         t = QLabel(_('Buddy')); t.setObjectName('cardTitle'); c.addWidget(t)
         top = QHBoxLayout(); top.setSpacing(18)
         pic = QLabel(); pic.setFixedSize(96, 96); self._nt_refs['buddy_pic'] = pic; top.addWidget(pic, 0, Qt.AlignTop)

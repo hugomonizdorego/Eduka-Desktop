@@ -26,8 +26,8 @@ def exit_now(code=0):
 
 # Edukasaun Desktop Suite 1.1.29: the version number alone, without words
 # like alpha, RC or stable (since 1.1.28). The package version is the same.
-VERSION = "1.1.30"
-DEB_VERSION = "1.1.30"
+VERSION = "1.2.1"
+DEB_VERSION = "1.2.1"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"
@@ -3416,6 +3416,11 @@ def open_folder(path=None):
 def open_terminal(workdir=None):
     term=default_terminal()
     if not term:
+        # 1.2.1: QTerminal is recommended, not required, so it can be removed:
+        # say so instead of doing nothing.
+        eduka_ipc.notify(_('No terminal is installed'),
+                         _('Install QTerminal (or another terminal) and choose it in Eduka-Settings → Default Programs.'),
+                         'utilities-terminal')
         return False
     try:
         subprocess.Popen([term], cwd=str(workdir or Path.home()), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

@@ -317,10 +317,121 @@ def power_management(cfg):
     write_atomic(path, '\n'.join(out).strip('\n') + '\n')
 
 
+DESKTOP_ICONS = ('Home', 'Trash', 'Computer')
+DESKTOP_ICONS_MARK = 'desktop-icons-1.2.1'
+
+
+def _ini_get(text, section, key):
+    inside = False
+    for line in text.splitlines():
+        st = line.strip()
+        if st.startswith('[') and st.endswith(']'):
+            inside = st[1:-1] == section
+        elif inside and '=' in st and st.split('=', 1)[0].strip() == key:
+            return st.split('=', 1)[1].strip()
+    return None
+
+
+def _ini_set(text, section, key, value):
+    out, inside, done, seen = [], False, False, False
+    for line in text.splitlines():
+        st = line.strip()
+        if st.startswith('[') and st.endswith(']'):
+            if inside and not done:
+                out.append(f'{key}={value}'); done = True
+            inside = st[1:-1] == section; seen = seen or inside
+        elif inside and '=' in st and st.split('=', 1)[0].strip() == key:
+            if not done:
+                out.append(f'{key}={value}'); done = True
+            continue
+        out.append(line)
+    if not done:
+        if not seen:
+            if out and out[-1].strip():
+                out.append('')
+            out.append(f'[{section}]')
+        out.append(f'{key}={value}')
+    return '\n'.join(out) + '\n'
+
+
+def desktop_folder():
+    """The desktop folder of ~/.config/user-dirs.dirs (XDG_DESKTOP_DIR)."""
+    home = os.path.expanduser('~')
+    try:
+        with open(os.path.join(config_home(), 'user-dirs.dirs'), encoding='utf-8', errors='ignore') as f:
+            for line in f:
+                if line.startswith('XDG_DESKTOP_DIR='):
+                    value = line.split('=', 1)[1].strip().strip('"').replace('$HOME', home)
+                    if value.startswith('/'):
+                        return value
+    except OSError:
+        pass
+    return os.path.join(home, 'Desktop')
+
+
+def desktop_icons(cfg):
+    """1.2.1: the desktop shows Home, Trash and Computer, never Network (it
+    needs network browsing; a click showed "Operation not supported").
+    Once per account the three are set: new accounts, the live account and
+    accounts of older versions; afterwards Eduka-Settings → Desktop Icons
+    decides and Network stays away. Written before pcmanfm-qt draws the
+    desktop (it reads the setting when it starts and saves it when it
+    quits); a missing file starts from LXQt's defaults."""
+    conf = os.path.join(cfg, 'pcmanfm-qt', 'lxqt', 'settings.conf')
+    mark = os.path.join(cfg, 'eduka-desktop', 'desktop', DESKTOP_ICONS_MARK)
+    text = ''
+    if os.path.isfile(conf):
+        with open(conf, encoding='utf-8', errors='ignore') as f:
+            text = f.read()
+    else:
+        for source in ('/etc/xdg/pcmanfm-qt/lxqt/settings.conf', '/usr/share/pcmanfm-qt/lxqt/settings.conf'):
+            if os.path.isfile(source):
+                with open(source, encoding='utf-8', errors='ignore') as f:
+                    text = f.read()
+                break
+    current = _ini_get(text, 'Desktop', 'DesktopShortcuts')
+    if not os.path.exists(mark) or current is None:
+        names = list(DESKTOP_ICONS)
+    else:
+        names = [n.strip() for n in current.split(',') if n.strip() in DESKTOP_ICONS]
+    wanted = ', '.join(names)
+    if wanted != current or not os.path.isfile(conf):
+        write_atomic(conf, _ini_set(text, 'Desktop', 'DesktopShortcuts', wanted))
+    if not os.path.exists(mark):
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        with open(mark, 'w', encoding='utf-8') as f:
+            f.write('Home, Trash and Computer on the desktop (Eduka-Desktop 1.2.1)\n')
+    # The Network shortcut pcmanfm-qt left on the desktop before.
+    left = os.path.join(desktop_folder(), 'network.desktop')
+    try:
+        with open(left, encoding='utf-8', errors='ignore') as f:
+            mine = 'network:///' in f.read()
+        if mine:
+            os.remove(left)
+    except OSError:
+        pass
+
+
+def screensaver_blank(cfg):
+    """1.2.1: xscreensaver (the screen lock LXQt uses, recommended) blanks
+    the screen instead of showing animations: its 3D animations would keep
+    an old school computer busy while nobody uses it. Only for an account
+    without its own ~/.xscreensaver; the screensaver settings (Eduka-Settings
+    → All Settings → Advanced tools) change it."""
+    import shutil
+    if not shutil.which('xscreensaver'):
+        return
+    path = os.path.join(os.path.expanduser('~'), '.xscreensaver')
+    if os.path.lexists(path):
+        return
+    write_atomic(path, '# XScreenSaver preferences (Eduka-Desktop 1.2.1: blank screen, no animations)\n'
+                       'mode:\t\tblank\n')
+
+
 def main():
     cfg = config_home()
     for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound,
-                 power_management):
+                 power_management, desktop_icons, screensaver_blank):
         try:
             step(cfg)
         except Exception as e:                   # never stop the login

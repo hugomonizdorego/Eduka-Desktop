@@ -1380,7 +1380,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self._ew=ew
         p=Page('Desktop Icons', 'Icons shown on the desktop. Every change appears at once.')
         shown=ew.desktop_shortcuts(); self.desk_icons={}
-        labels={'Home': ('Home folder', 'user-home'), 'Trash': ('Trash', 'user-trash'), 'Computer': ('Computer', 'computer'), 'Network': ('Network', 'network-workgroup')}
+        labels={'Home': ('Home folder', 'user-home'), 'Trash': ('Trash', 'user-trash'), 'Computer': ('Computer', 'computer')}
         for key, _f in ew.SHORTCUTS:
             text, icon=labels[key]
             cb=QCheckBox(text); cb.setIcon(get_icon(icon, 'folder')); cb.setIconSize(QSize(22, 22)); cb.setChecked(key in shown)
@@ -1390,7 +1390,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self.desk_drives.setChecked(bool(read_desktop_config().get('desktop_drives', True)))
         self.desk_drives.toggled.connect(lambda on: (save_desktop_config({'desktop_drives': bool(on)}), touch_reload(), self.show_status(_('Desktop icons updated.'))))
         p.v.addWidget(self.desk_drives)
-        p.v.addWidget(hint_label('The desktop restarts for a moment when Home, Trash, Computer or Network change.'))
+        p.v.addWidget(hint_label('The desktop restarts for a moment when Home, Trash or Computer change.'))
         self._desk_timer=QTimer(self); self._desk_timer.setSingleShot(True); self._desk_timer.timeout.connect(self.apply_desktop_icons)
         return p.finish()
 

@@ -1,3 +1,41 @@
+edukasaun-desktop-menu (1.2.1) trixie; urgency=medium
+
+  * Dependencies: what Edukasaun Desktop Suite needs to run without errors
+    is a dependency (Depends): lxqt-globalkeys (all keyboard shortcuts,
+    the Super key and Super+Q for Eduka-Quick), lxqt-policykit (the
+    password dialogs of the administrator actions), lxqt-qtplugin (the
+    Qt look and icons), gvfs (Trash, Computer and drives in the file
+    manager and on the desktop) and pkexec, besides lxqt-session, Openbox,
+    PCManFM-Qt and SDDM. The LXQt tools and programs that help are
+    recommended, so apt installs them by default and each can be removed:
+    LXQt Preferences (lxqt-config), lxqt-powermanagement, lxqt-runner,
+    lxqt-sudo, LXQt Archiver, QTerminal, FeatherPad, Qps, ScreenGrab,
+    xscreensaver (screen lock), obconf-qt, pavucontrol-qt and
+    gvfs-backends (phones, network shares). lxqt-admin (replaced by
+    Eduka-Settings) is only suggested. No media player or picture viewer
+    is installed with the package. xscreensaver blanks the screen for an
+    account without its own ~/.xscreensaver (its 3D animations would keep
+    old computers busy).
+  * eduka-uninstall-apply: the recommended LXQt tools are no longer
+    protected (LXQt Preferences, power management, lxqt-sudo, the
+    notification daemon and the LXQt themes can be removed); gvfs is.
+    Without a terminal, the Terminal button and Ctrl+Alt+T say how to get
+    one instead of doing nothing.
+  * Eduka-Notch starts switched off on every computer; an account that had
+    it on finds it off once after the update. Eduka-Settings ->
+    Eduka-Notch has an On/Off switch at the top of each of its four tabs
+    (all show the same state); "Default settings" keeps on or off.
+  * Eduka-Quick works from the first login and in the live system
+    (Super+Q needs lxqt-globalkeysd, now a dependency).
+  * Desktop icons: Home, Trash and Computer. Network is not offered any
+    more; eduka-session-prepare sets the three once per account (new
+    accounts, the live account, older accounts), keeps Network away at
+    every login and removes the Network shortcut pcmanfm-qt left. Computer
+    and Trash no longer show "Operation not supported" (gvfs).
+  * About: what is new in 1.2.1. Version 1.2.1.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Tue, 01 Dec 2026 18:00:00 +0000
+
 edukasaun-desktop-menu (1.1.30) trixie; urgency=medium
 
   * LXQt no longer stops the login with "Welcome to LXQt - Please select

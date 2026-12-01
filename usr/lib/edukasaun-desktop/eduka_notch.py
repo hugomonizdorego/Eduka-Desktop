@@ -159,13 +159,14 @@ OPTIONS = {
 
 def notch_config(raw=None, light=False):
     """The settings of Eduka-Notch, every value checked; `raw` is
-    panel.json's "notch"."""
+    panel.json's "notch". 1.2.1: off until it is switched on (on every
+    computer; `light` is kept for the callers)."""
     raw = raw if isinstance(raw, dict) else {}
     cfg = {}
     for key, (default, kind, extra) in OPTIONS.items():
         value = raw.get(key, default)
         if kind == 'bool':
-            value = (not light) if value is None and key == 'enabled' else bool(value)
+            value = False if value is None and key == 'enabled' else bool(value)
         elif kind == 'choice':
             value = value if value in dict(extra) else default
         elif kind == 'int':

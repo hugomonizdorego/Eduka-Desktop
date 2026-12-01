@@ -12,10 +12,12 @@ rendering gets its own name. This keeps the result identical everywhere and
 lets the background color work, which pcmanfm-qt cannot set from the command
 line.
 
-Desktop icons (Home, Trash, Computer, Network) are pcmanfm-qt's
-`DesktopShortcuts`; pcmanfm-qt reads them only when it starts and saves its
-own settings when it quits, so Eduka quits it, writes the setting and starts
-the desktop again. Drives are shown as links on the desktop by Eduka-Panel.
+Desktop icons (Home, Trash, Computer) are pcmanfm-qt's `DesktopShortcuts`;
+pcmanfm-qt reads them only when it starts and saves its own settings when it
+quits, so Eduka quits it, writes the setting and starts the desktop again.
+1.2.1: Network is not offered any more (it needs network browsing and showed
+"Operation not supported"); Trash and Computer work with gvfs, a dependency.
+Drives are shown as links on the desktop by Eduka-Panel.
 """
 import hashlib, os, random, re, shutil, subprocess, time
 from pathlib import Path
@@ -40,7 +42,9 @@ RENDER_DIR = CACHE_DIR/'wallpaper'
 PCMANFM_CONF = Path.home()/'.config/pcmanfm-qt/lxqt/settings.conf'
 DEFAULTS = {'images': [], 'mode': 'zoom', 'color': '#1f6b45', 'slideshow': False, 'interval': 10,
             'random': True, 'transition': 'normal', 'extra': []}
-SHORTCUTS = [('Home', 'user-home.desktop'), ('Trash', 'trash-can.desktop'), ('Computer', 'computer.desktop'), ('Network', 'network.desktop')]
+SHORTCUTS = [('Home', 'user-home.desktop'), ('Trash', 'trash-can.desktop'), ('Computer', 'computer.desktop')]
+DEFAULT_SHORTCUTS = {'Home', 'Trash', 'Computer'}
+NETWORK_SHORTCUT = 'network.desktop'      # left by pcmanfm-qt from before 1.2.1
 
 
 def _relocated(path):
@@ -275,8 +279,9 @@ def desktop_dir():
 def desktop_shortcuts():
     value = _get_ini_value(PCMANFM_CONF, 'Desktop', 'DesktopShortcuts') if PCMANFM_CONF.exists() else None
     if value is None:
-        return {'Home', 'Trash'}
-    return {v.strip() for v in str(value).split(',') if v.strip()}
+        return set(DEFAULT_SHORTCUTS)
+    known = {n for n, _f in SHORTCUTS}
+    return {v.strip() for v in str(value).split(',') if v.strip() in known}
 
 
 def set_desktop_shortcuts(names, show_drives=None):
@@ -295,7 +300,7 @@ def set_desktop_shortcuts(names, show_drives=None):
     _set_ini_value(PCMANFM_CONF, 'Desktop', 'DesktopShortcuts', ', '.join(names))
     # pcmanfm-qt only adds shortcut files; remove the ones switched off.
     ddir = desktop_dir()
-    for name, fname in SHORTCUTS:
+    for name, fname in SHORTCUTS + [('Network', NETWORK_SHORTCUT)]:
         if name not in names:
             try: (ddir/fname).unlink()
             except Exception: pass

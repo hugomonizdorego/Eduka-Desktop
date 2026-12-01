@@ -61,6 +61,10 @@ class AboutDialog(QDialog):
         details.setOpenExternalLinks(True)
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('Eduka-Notch starts switched off: switch it on in Eduka-Settings → Eduka-Notch, where every tab has an On/Off switch, or with its button in the Action Center.'),
+            _('Eduka-Quick is ready from the first login and in the live system: press Super+Q.'),
+            _('The desktop shows Home, Trash and Computer; Computer and Trash open without "Operation not supported".'),
+            _('The LXQt tools Edukasaun Desktop Suite needs come with it (terminal, text editor, archiver, task manager, screenshots, screen lock, LXQt Preferences) and can be uninstalled again; no media player or picture viewer is installed with it.'),
             _('Openbox is the window manager of Edukasaun Desktop Suite and comes with it, like the LXQt file manager and the SDDM login screen with the Edukasaun theme: after the login screen and on the live system the desktop starts at once, without LXQt asking for a window manager ("Welcome to LXQt").'),
             _('Eduka-Notch: a pill at the top of the screen with 25 modules: music and lyrics, calendar, to-dos, notes, timers, health, AI chat and translation, files from a phone and more.'),
             _('Around Eduka-Notch: the Buddy, Snap Zones for windows, a teleprompter and a color picker; everything is set in Eduka-Settings and follows the theme.'),

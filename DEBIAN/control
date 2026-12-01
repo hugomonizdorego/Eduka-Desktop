@@ -1,13 +1,13 @@
 Package: edukasaun-desktop-menu
-Version: 1.1.30
+Version: 1.2.1
 Section: x11
 Priority: optional
 Architecture: all
 Installed-Size: 3632
 Maintainer: Edukasaun OS <dev@edukasaun.org>
-Depends: python3, python3-pyqt5, libqt5svg5, lxqt-session, openbox | xfwm4, pcmanfm-qt, sddm, dbus-bin, xdg-utils, hicolor-icon-theme, wmctrl, x11-utils, x11-xserver-utils, x11-xkb-utils, xdotool, procps, at-spi2-core, orca, speech-dispatcher-espeak-ng
-Recommends: lxqt-config, lxqt-admin, lxqt-policykit, lxqt-qtplugin, lxqt-globalkeys, lxqt-powermanagement, network-manager, pavucontrol-qt, papirus-icon-theme, picom, bluez, rfkill, brightnessctl, pkexec, pulseaudio-utils, alsa-utils, libnotify-bin, libglib2.0-bin, xdg-user-dirs, udisks2, xinput, numlockx, power-profiles-daemon, fonts-noto-color-emoji, qml6-module-qtquick-virtualkeyboard | qml-module-qtquick-virtualkeyboard, fprintd, libpam-fprintd, onboard, accountsservice, systemd-timesyncd | time-daemon, zram-tools, earlyoom, touchegg, python3-venv, qrencode
-Suggests: qterminal | x-terminal-emulator, network-manager-gnome, blueman, magnus, mesa-utils, cups-client, system-config-printer, gufw, easyeffects, lsp-plugins-lv2, calf-plugins, tesseract-ocr, tesseract-ocr-por, tesseract-ocr-ind, ffmpeg, ghostscript, mpv
+Depends: python3, python3-pyqt5, libqt5svg5, lxqt-session, lxqt-globalkeys, lxqt-policykit, lxqt-qtplugin, openbox | xfwm4, pcmanfm-qt, gvfs, sddm, pkexec, dbus-bin, xdg-utils, hicolor-icon-theme, wmctrl, x11-utils, x11-xserver-utils, x11-xkb-utils, xdotool, procps, at-spi2-core, orca, speech-dispatcher-espeak-ng
+Recommends: lxqt-config, lxqt-powermanagement, lxqt-runner, lxqt-sudo, lxqt-archiver, qterminal, featherpad, qps, screengrab, xscreensaver, obconf-qt, pavucontrol-qt, gvfs-backends, network-manager, papirus-icon-theme, picom, bluez, rfkill, brightnessctl, pulseaudio-utils, alsa-utils, libnotify-bin, libglib2.0-bin, xdg-user-dirs, udisks2, xinput, numlockx, power-profiles-daemon, fonts-noto-color-emoji, qml6-module-qtquick-virtualkeyboard | qml-module-qtquick-virtualkeyboard, fprintd, libpam-fprintd, onboard, accountsservice, systemd-timesyncd | time-daemon, zram-tools, earlyoom, touchegg, python3-venv, qrencode
+Suggests: lxqt-admin, network-manager-gnome, blueman, magnus, mesa-utils, cups-client, system-config-printer, gufw, easyeffects, lsp-plugins-lv2, calf-plugins, tesseract-ocr, tesseract-ocr-por, tesseract-ocr-ind, ffmpeg, ghostscript, mpv
 Homepage: https://github.com/hugomonizdorego/Eduka-Desktop
 Description: Edukasaun Desktop Suite: start menu, panel and settings on LXQt
  Edukasaun Desktop Suite is the desktop of Edukasaun OS (Debian stable with
@@ -16,20 +16,22 @@ Description: Edukasaun Desktop Suite: start menu, panel and settings on LXQt
     that also finds the pages of Eduka-Settings; the learning programs
     are sorted by the class levels of the school system of Timor-Leste,
     and programs can be uninstalled from the right-click menu;
-  * Eduka-Quick, a round, see-through quick launcher on Super+Q with every
-    learning program in its Edukasaun slice;
+  * Eduka-Quick, a round, see-through quick launcher on Super+Q, ready
+    from the first login and in the live system, with every learning
+    program in its Edukasaun slice;
   * Eduka-Panel with the task bar, workspaces (added, renamed and removed
     with a right click), the Action Center (calendar, weather, time sync,
     sound, brightness, Wi-Fi, Bluetooth and drives), the notifications, a
     clipboard history (Super+V), screen recording with sound
     (Super+Alt+R), Force Close for programs that hang and a warning before
     the memory is full;
-  * Eduka-Notch, a pill at the top of the screen with 25 modules (music
-    and lyrics, radio, calendar, to-dos, notes, world clock, teleprompter,
-    currency, timers, health, screen time, AI chat and translation with
-    Claude or Ollama, a shelf for files, files from a phone, text from
-    the screen, bookmarks, sound, Wi-Fi, notifications, system, weather),
-    a Buddy and Snap Zones for windows;
+  * Eduka-Notch (off until it is switched on in Eduka-Settings), a pill
+    at the top of the screen with 25 modules (music
+    and lyrics, radio, calendar, to-dos, notes, world clock,
+    teleprompter, currency, timers, health, screen time, AI chat and
+    translation with Claude or Ollama, a shelf for files, files from a
+    phone, text from the screen, bookmarks, sound, Wi-Fi, notifications,
+    system, weather), a Buddy and Snap Zones for windows;
   * projectors, TVs and second monitors: duplicate, extend or one screen,
     chosen when a cable is plugged in or with Super+P;
   * the LXQt and Windows keyboard shortcuts together, without clashes,
@@ -48,11 +50,16 @@ Description: Edukasaun Desktop Suite: start menu, panel and settings on LXQt
  It runs inside an LXQt session (startlxqt) and comes with Openbox, its
  default window manager (xfwm4 works too, Compiz can be installed
  separately), so LXQt never asks for a window manager at the first login,
- with the LXQt file manager (pcmanfm-qt, which also draws the wallpaper)
- and with the SDDM login screen in the Edukasaun theme. It runs smoothly
- with 2 GB of RAM; from 4 GB, on computers that can carry it, the picom
- compositor adds transparency and effects. In the LXQt Wayland session
- the settings also reach labwc and KWin. Eduka-Panel replaces lxqt-panel
- and Eduka-Settings replaces the LXQt configuration tools; programs such
- as the text editor, image viewer and media players can be removed or
- replaced freely.
+ with the LXQt file manager (pcmanfm-qt, which also draws the wallpaper;
+ gvfs for Trash, Computer and drives), the parts of LXQt the keyboard
+ shortcuts, the password dialogs and the Qt look need, and the SDDM login
+ screen in the Edukasaun theme. The LXQt tools and programs that help (the
+ LXQt Preferences, power management, QTerminal, FeatherPad, LXQt Archiver,
+ Qps, ScreenGrab, the runner, the screen lock) are recommended: apt
+ installs them by default and each can be removed again; no media player
+ or picture viewer is installed with it. It runs smoothly with 2 GB of
+ RAM; from 4 GB, on computers that can carry it, the picom compositor adds
+ transparency and effects. In the LXQt Wayland session the settings also
+ reach labwc and KWin. Eduka-Panel replaces lxqt-panel and Eduka-Settings
+ replaces the LXQt configuration tools; programs such as the text editor,
+ image viewer and media players can be removed or replaced freely.
