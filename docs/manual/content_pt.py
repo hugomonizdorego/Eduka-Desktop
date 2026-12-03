@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.30, 1.2.1 e 1.2.2. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.30, 1.2.1, 1.2.2 e 1.2.3. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -28,6 +28,19 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.3'),
+    ('ul', [
+        '**Um ambiente de trabalho inteiro depois de cada entrada**: uma escala de ecrã abaixo de 100 % volta a 100 %. Ela cortava '
+        'o menu iniciar, o painel e o Centro de ações, também depois de sair e escolher um idioma. Para letras mais pequenas use '
+        'Eduka-Settings → Tipos de letra (Fonts).',
+        '**As suas pastas**: Documentos (Documents), Transferências (Downloads), Música (Music), Imagens (Pictures), Vídeos '
+        '(Videos), Modelos (Templates) e Público (Public) estão na sua pasta pessoal, e o gestor de ficheiros mostra-as no painel '
+        'lateral.',
+        '**O calendário do Eduka-Notch já não fica preto**: hoje tem uma marca redonda, os feriados são vermelhos e os dias com '
+        'eventos têm um ponto.',
+        '**Meteorologia e avisos em movimento no Eduka-Notch**, como no Centro de ações; os separadores aparecem suavemente.',
+        '**Bandeira e endereço de internet** no Eduka-Notch: no painel geral, na página Wi-Fi e Bluetooth e no seu menu.',
+    ]),
     ('h3', 'Novidades da versão 1.2.2'),
     ('ul', [
         '**O Eduka-Panel pode ocultar-se**: **Mostrar sempre** (Always show), **Ocultar sempre** (Always hide) ou **Ocultar de '
@@ -88,6 +101,13 @@ SECTIONS = [
           'leitor de impressões digitais também aceitam um dedo, se isso foi ligado em Eduka-Settings → Utilizadores e entrada → Impressão digital.'),
     ('p', 'O ecrã de entrada só oferece a sessão **Eduka-Desktop**; ela inicia o LXQt com o Eduka-Panel e o Eduka-Desktop. A primeira '
           'entrada de uma conta nova configura o fundo, o tema, o teclado e a escala de ecrã recomendada.'),
+    ('h3', 'As suas pastas'),
+    ('p', 'Em cada entrada a sua pasta pessoal recebe as pastas **Desktop**, **Documents**, **Downloads**, **Music**, '
+          '**Pictures**, **Videos**, **Templates** e **Public** quando falta alguma (os nomes são em inglês em todas as línguas). '
+          'O gestor de ficheiros mostra Documents, Downloads, Music, Pictures e Videos em **Bookmarks** no painel lateral, e os '
+          'programas guardam nelas (um navegador em Downloads, um programa de câmara em Pictures). Uma pasta que mudou para '
+          'outro lugar fica onde a pôs.'),
+    ('img', 'file-manager-folders', 'A pasta pessoal com as suas pastas; os marcadores no painel lateral do gestor de ficheiros.'),
     ('h3', 'O ecrã de saída'),
     ('p', 'Prima [[Ctrl+Alt+Delete]], ou use os botões em baixo no Centro de ações, para abrir o ecrã de saída. Um clique executa logo a '
           'ação: **Bloquear** (os programas ficam abertos e a sua palavra-passe desbloqueia o ecrã), **Terminar sessão**, **Suspender**, '
@@ -244,12 +264,21 @@ SECTIONS = [
           'margem de cima, por cima dele, e ele vem para a frente; uma notificação também o traz para a frente por um momento. '
           'Eduka-Settings → Eduka-Notch → **Programas** (Programs) mantém-no sempre à frente. Segue o tema do Eduka-Desktop e pode '
           'ser **transparente** (Look → See-through).'),
-    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch: Transparência, a bandeira e Programas.'),
+    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch → Aspeto: Transparência, animações, a bandeira e o endereço de internet.'),
     ('p', 'Pouse o ponteiro na pílula, clique nela ou prima [[Super+Alt+N]] para o abrir. Os separadores em cima são os módulos; um '
           'clique num separador mostra-o. O alfinete mantém o entalhe aberto, a roda dentada abre as definições, [[Esc]] ou um '
           'clique noutro sítio fecha-o. Um duplo clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se '
           'enquanto um vídeo ou uma apresentação ocupa o ecrã.'),
-    ('img', 'notch-open', 'O Eduka-Notch aberto com o painel geral: a hora, interruptores rápidos e programas favoritos.'),
+    ('img', 'notch-open', 'O Eduka-Notch aberto com o painel geral: a meteorologia em movimento atrás do relógio, a bandeira '
+                          'com o endereço de internet, interruptores rápidos e programas favoritos.'),
+    ('p', 'Atrás do relógio do **painel geral** (Dashboard) a meteorologia de hoje move-se como no Centro de ações: um sol com '
+          'raios que giram, a lua e as estrelas à noite, nuvens, chuva, neve, nevoeiro ou relâmpagos; a página **Meteorologia** '
+          '(Weather) também a mostra. Em baixo no relógio estão a temperatura e, à esquerda, a **bandeira** do país com o '
+          '**endereço de internet** da ligação. A página **Wi-Fi e Bluetooth** começa com o país, a cidade, o endereço de internet '
+          'e o endereço deste computador na rede da escola; o botão de copiar põe o endereço na área de transferência. Um clique '
+          'com o botão direito no notch fechado também os mostra. Eduka-Settings → Eduka-Notch → Aspeto → **O endereço de '
+          'internet ao lado da bandeira** desliga o endereço.'),
+    ('img', 'notch-network', 'Wi-Fi e Bluetooth: o país com a bandeira, o endereço de internet e o endereço deste computador.'),
     ('h3', 'Música, letras, cumprimentos e feriados'),
     ('p', '**Música e letras** mostra a música de qualquer leitor (VLC, Rhythmbox, Audacious, Spotify, Firefox ou Chromium com o '
           'YouTube …); com dois leitores, uma lista escolhe aquele que os botões controlam, e sem leitor os que estão instalados '
@@ -259,11 +288,15 @@ SECTIONS = [
     ('img', 'notch-music', 'Música e letras: o leitor, a música e a linha que está a ser cantada.'),
     ('p', 'De manhã, ao meio-dia, à tarde e à noite, o Eduka-Notch **cumprimenta** com a data e a meteorologia, na língua do '
           'Eduka-Desktop. O seu **calendário** marca a vermelho os feriados nacionais do país (Timor-Leste está incluído, os outros '
-          'países vêm da internet) e conta os dias até ao próximo.'),
+          'países vêm da internet) e conta os dias até ao próximo. Hoje tem uma marca redonda, o dia em que clica recebe um '
+          'anel e os dias com um evento têm um ponto; o calendário segue o aspeto e a transparência do Eduka-Notch.'),
     ('img', 'notch-calendar', 'O calendário do Eduka-Notch com os feriados de Timor-Leste.'),
     ('p', 'Os **avisos** de sismos, tsunamis, tempestades e mau tempo perto do computador aparecem no Eduka-Notch, com a fonte e a '
-          'hora (ligam-se e desligam-se em Eduka-Settings → Relógio e meteorologia).'),
-    ('img', 'notch-alert', 'Um aviso no Eduka-Notch: um sismo a 61 km.'),
+          'hora (ligam-se e desligam-se em Eduka-Settings → Relógio e meteorologia). A notificação de um aviso tem ondas à volta '
+          'da imagem; até ser lido, a margem do notch fechado pulsa a vermelho ou laranja com um **!**, e o painel geral mostra o '
+          'aviso atrás do relógio. Um clique marca-o como lido.'),
+    ('img', 'notch-alert', 'A notificação de um aviso no Eduka-Notch: um sismo a 60 km.', 'half'),
+    ('img', 'notch-dashboard-alert', 'O aviso atrás do relógio do painel geral até ser lido.'),
     ('h3', 'Os módulos'),
     ('table', ['Grupo', 'Módulos'], [
         ['Música', '**Música e letras** (a canção a tocar, a sua imagem, letras sincronizadas), **Rádio** (estações da internet).'],
@@ -471,17 +504,18 @@ SECTIONS = [
     ('p', 'A página **Ecrã** mostra que tipo de computador o Eduka-Desktop encontrou (portátil, computador de secretária, tablet ou '
           'máquina virtual) e o tamanho do ecrã.'),
     ('ul', [
-        '**Escala**: 75, 85, 95, 100, 125, 150, 175 ou 200 %, ou **Tamanho à escolha** em passos de 5 % com o controlo '
+        '**Escala**: 100, 110, 125, 150, 175 ou 200 %, ou **Tamanho à escolha** em passos de 5 % com o controlo '
         'deslizante, **−** e **+** (ou a roda do rato depois de clicar no controlo): torna o texto, os ícones, os painéis e as '
-        'janelas maiores ou mais pequenos ao mesmo tempo. A escala recomendada está marcada. Uma nova escala é usada de imediato: '
+        'janelas maiores ao mesmo tempo. A escala recomendada está marcada. Uma nova escala é usada de imediato: '
         'o Eduka-Panel, o Eduka-Desktop, os ícones do ambiente de trabalho e o Eduka-Settings reiniciam com ela; os programas '
-        'abertos mantêm o seu tamanho até serem reiniciados.',
+        'abertos mantêm o seu tamanho até serem reiniciados. Abaixo de 100 % não é oferecido, porque cortava as janelas; para '
+        'letras mais pequenas use **Tipos de letra → Fator de escala do texto** (Fonts → Text scaling factor).',
         '**Ecrãs, projetores e televisores**: ver abaixo.',
         '**Gráficos**: as placas gráficas e os seus controladores, com conselhos quando falta um controlador ou o seu firmware. Em '
         'portáteis com duas placas, os jogos e programas que o pedem iniciam na placa dedicada; qualquer programa pode ser iniciado '
         'nela a partir do seu menu do botão direito no Eduka-Desktop.',
     ]),
-    ('img', 'settings-display-scale', 'Ecrã → Escala: um clique num tamanho usa-o de imediato.'),
+    ('img', 'settings-display-scale', 'Ecrã → Escala: 100 a 200 %; um clique num tamanho usa-o de imediato.'),
     ('h3', 'Projetores, televisores e segundos monitores'),
     ('p', 'Quando se liga um projetor, uma televisão ou um segundo monitor, o Eduka-Panel pergunta o que mostrar: **Só este ecrã**, '
           '**Duplicar** (a mesma imagem nos dois ecrãs, para as aulas), **Estender** (um grande ambiente de trabalho nos dois '
@@ -664,7 +698,9 @@ SECTIONS = [
         ['Um programa bloqueou', 'Espere, ou [[Ctrl+Alt+Esc]] → Forçar fecho.'],
         ['Remover um programa', 'Clique nele com o botão direito no Eduka-Desktop → Desinstalar…'],
         ['O menu ou o painel parecem errados', 'Manutenção → Recarregar o Eduka-Desktop / Reiniciar o Eduka-Panel.'],
-        ['Está tudo pequeno ou grande demais', 'Ecrã → Escala (usada de imediato).'],
+        ['Está tudo pequeno ou grande demais', 'Ecrã → Escala (usada de imediato); letras mais pequenas: Tipos de letra → Fator de escala do texto.'],
+        ['O menu, o painel ou o Centro de ações aparecem cortados depois de entrar', 'Atualize o Edukasaun Desktop Suite para 1.2.3: uma escala abaixo de 100 % volta a 100 % (saia e entre uma vez).'],
+        ['Faltam Documents, Music ou Pictures', 'Saia e entre: as pastas da sua conta são criadas de novo em cada entrada.'],
         ['O computador está lento', 'Desempenho: Leve, Eduka-Low-Theme, zram e earlyoom (capítulo "Computadores antigos").'],
         ['Esqueceu a palavra-passe', 'Um administrador muda-a em Utilizadores; com a entrada por impressão digital pode definir uma nova depois de entrar com o dedo.'],
     ]),

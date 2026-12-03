@@ -9,7 +9,7 @@ SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, December 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.30, 1.2.1 and 1.2.2.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.30, 1.2.1, 1.2.2 and 1.2.3.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -28,6 +28,17 @@ SECTIONS = [
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
+    ('h3', 'What is new in 1.2.3'),
+    ('ul', [
+        '**A whole desktop after every login**: a display scale below 100 % is set back to 100 %. It cut off the start menu, '
+        'the panel and the Action Center, also after logging out and choosing a language. For smaller letters use '
+        'Eduka-Settings → Fonts.',
+        '**Your folders**: Documents, Downloads, Music, Pictures, Videos, Templates and Public are in your home folder, and the '
+        'file manager shows them in its side pane.',
+        '**The calendar of Eduka-Notch is no longer black**: today is a round mark, holidays are red and days with events have a dot.',
+        '**Moving weather and warnings in Eduka-Notch**, like in the Action Center; tabs fade in.',
+        '**Flag and internet address** in Eduka-Notch: on the dashboard, on the Wi-Fi & Bluetooth page and in its menu.',
+    ]),
     ('h3', 'What is new in 1.2.2'),
     ('ul', [
         '**Eduka-Panel can hide**: **Always show**, **Always hide** or **Smart hide** (Eduka-Settings → Eduka-Panel → Display '
@@ -86,6 +97,12 @@ SECTIONS = [
           'fingerprint reader can also accept a finger when this was switched on in Eduka-Settings → Users & Login → Fingerprint.'),
     ('p', 'Only the **Eduka-Desktop** session is offered at the login screen; it starts LXQt with Eduka-Panel and Eduka-Desktop. '
           'The first login of a new account sets up the wallpaper, the theme, the keyboard and the recommended display scale.'),
+    ('h3', 'Your folders'),
+    ('p', 'At every login your home folder gets the folders **Desktop**, **Documents**, **Downloads**, **Music**, **Pictures**, '
+          '**Videos**, **Templates** and **Public** when one is missing. The file manager lists Documents, Downloads, Music, '
+          'Pictures and Videos under **Bookmarks** in its side pane, and programs save into them (a browser into Downloads, '
+          'a camera program into Pictures). A folder you moved elsewhere stays where you put it.'),
+    ('img', 'file-manager-folders', 'The home folder with its folders; the bookmarks in the side pane of the file manager.'),
     ('h3', 'The leave screen'),
     ('p', 'Press [[Ctrl+Alt+Delete]], or use the buttons at the bottom of the Action Center, to open the leave screen. One click runs '
           'the action at once: **Lock** (your programs stay open and your password unlocks the screen), **Log Out**, **Sleep**, '
@@ -240,12 +257,21 @@ SECTIONS = [
           'the top edge above it and it comes forward; a notification also brings it to the front for a moment. '
           'Eduka-Settings → Eduka-Notch → **Programs** keeps it always in front instead. It follows the theme of Eduka-Desktop and '
           'can be **see-through** (Look → See-through).'),
-    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch: See-through, the flag and Programs.'),
+    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch → Look: See-through, animations, the flag and the internet address.'),
     ('p', 'Rest the pointer on the pill, click it or press [[Super+Alt+N]] to open it. The tabs at the top are the modules; a '
           'click on a tab shows it. The pin keeps the notch open, the gear opens its settings, [[Esc]] or a click elsewhere '
           'closes it. A double right-click tucks it away as a thin handle; a click brings it back. It steps aside while a video '
           'or a presentation fills the screen.'),
-    ('img', 'notch-open', 'Eduka-Notch open with the Dashboard: the time, quick switches and favorite programs.'),
+    ('img', 'notch-open', 'Eduka-Notch open with the Dashboard: the moving weather behind the clock, the flag with the internet '
+                          'address, quick switches and favorite programs.'),
+    ('p', 'Behind the clock of the **Dashboard** the weather of today moves as in the Action Center: a sun with turning rays, '
+          'the moon and stars at night, clouds, rain, snow, fog or lightning; the **Weather** page shows it too. At the bottom '
+          'of the clock are the temperature and, on the left, the **flag** of the country with the **internet address** of the '
+          'connection. The **Wi-Fi & Bluetooth** page starts with the country, the town, the internet address and the address '
+          'of this computer in the school network; the copy button puts the address on the clipboard. A right click on the '
+          'closed notch shows them as well. Eduka-Settings → Eduka-Notch → Look → **The internet address beside the flag** '
+          'switches the address off.'),
+    ('img', 'notch-network', 'Wi-Fi & Bluetooth: the country with its flag, the internet address and the address of this computer.'),
     ('h3', 'Music, lyrics, greetings and holidays'),
     ('p', '**Music & lyrics** shows the song of any music player (VLC, Rhythmbox, Audacious, Spotify, Firefox or Chromium with '
           'YouTube …); with two players a list chooses the one the buttons control, and without a player the installed ones can be '
@@ -255,11 +281,16 @@ SECTIONS = [
     ('img', 'notch-music', 'Music & lyrics: the player, the song and the line that is sung.'),
     ('p', 'In the morning, at noon, in the afternoon and in the evening Eduka-Notch **greets** with the date and the weather, in '
           'the language of Eduka-Desktop. Its **calendar** marks the national holidays of the country in red (Timor-Leste is '
-          'built in, other countries come from the internet) and counts down to the next one.'),
+          'built in, other countries come from the internet) and counts down to the next one. Today is a round mark, the day '
+          'you click gets a ring and days with an event have a dot; the calendar follows the look and the see-through of '
+          'Eduka-Notch.'),
     ('img', 'notch-calendar', 'The calendar of Eduka-Notch with the holidays of Timor-Leste.'),
     ('p', '**Warnings** for earthquakes, tsunamis, storms and heavy weather near the computer show in Eduka-Notch, with their '
-          'source and time (switch them in Eduka-Settings → Clock & Weather).'),
-    ('img', 'notch-alert', 'A warning in Eduka-Notch: an earthquake 61 km away.'),
+          'source and time (switch them in Eduka-Settings → Clock & Weather). The notification of a warning has waves around '
+          'its picture; until it is read, the edge of the closed notch pulses red or orange with a **!**, and the dashboard '
+          'shows the warning behind the clock. A click on it marks it read.'),
+    ('img', 'notch-alert', 'The notification of a warning in Eduka-Notch: an earthquake 60 km away.', 'half'),
+    ('img', 'notch-dashboard-alert', 'The warning behind the clock of the dashboard until it is read.'),
     ('h3', 'The modules'),
     ('table', ['Group', 'Modules'], [
         ['Music', '**Music & lyrics** (the song playing, its picture, synced lyrics), **Radio** (internet radio stations).'],
@@ -459,16 +490,17 @@ SECTIONS = [
     ('p', 'The **Display** page shows what kind of computer Eduka-Desktop found (laptop, desktop computer, tablet or virtual '
           'machine) and the size of the screen.'),
     ('ul', [
-        '**Scale**: 75, 85, 95, 100, 125, 150, 175 or 200 %, or **Custom size** in steps of 5 % with the slider, **−** and **+** '
-        '(or the mouse wheel once the slider was clicked): makes text, icons, panels and windows bigger or smaller together. '
+        '**Scale**: 100, 110, 125, 150, 175 or 200 %, or **Custom size** in steps of 5 % with the slider, **−** and **+** '
+        '(or the mouse wheel once the slider was clicked): makes text, icons, panels and windows bigger together. '
         'The recommended scale is marked. A new scale is used at once: Eduka-Panel, Eduka-Desktop, the desktop icons and '
-        'Eduka-Settings start again in it; programs that are open keep their size until they are started again.',
+        'Eduka-Settings start again in it; programs that are open keep their size until they are started again. Smaller than '
+        '100 % is not offered, because it cut windows off; for smaller letters use **Fonts → Text scaling factor**.',
         '**Screens, projectors and TVs**: see below.',
         '**Graphics**: the graphics cards and their drivers, with advice when a driver or its firmware is missing. On laptops with '
         'two cards, games and programs that ask for it start on the dedicated card; any program can be started there from its '
         'right-click menu in Eduka-Desktop.',
     ]),
-    ('img', 'settings-display-scale', 'Display → Scale: a click on a size uses it at once.'),
+    ('img', 'settings-display-scale', 'Display → Scale: 100 to 200 %; a click on a size uses it at once.'),
     ('h3', 'Projectors, TVs and second monitors'),
     ('p', 'When a projector, TV or second monitor is plugged in, Eduka-Panel asks what to show: **Only this screen**, '
           '**Duplicate** (the same picture on both screens, for lessons), **Extend** (one large desktop over both screens) or '
@@ -648,7 +680,9 @@ SECTIONS = [
         ['A program hangs', 'Wait, or [[Ctrl+Alt+Esc]] → Force Close.'],
         ['Remove a program', 'Right-click it in Eduka-Desktop → Uninstall…'],
         ['The menu or the panel looks wrong', 'Maintenance → Reload Eduka-Desktop / Restart Eduka-Panel.'],
-        ['Everything is too small or too big', 'Display → Scale (used at once).'],
+        ['Everything is too small or too big', 'Display → Scale (used at once); smaller letters: Fonts → Text scaling factor.'],
+        ['The menu, the panel or the Action Center is cut off after logging in', 'Update Edukasaun Desktop Suite to 1.2.3: a scale below 100 % is set back to 100 % (log out and in once).'],
+        ['Documents, Music or Pictures is missing', 'Log out and in: the folders of your account are made again at every login.'],
         ['The computer is slow', 'Performance: Light, Eduka-Low-Theme, zram and earlyoom (chapter "Old computers").'],
         ['Forgot the password', 'An administrator changes it in Users; with fingerprint login a new password can be set after logging in with the finger.'],
     ]),

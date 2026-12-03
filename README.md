@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.2** (package 1.2.2). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.3** (package 1.2.3). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.2_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.3_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.2_all.deb
+   rm ./edukasaun-desktop-menu_1.2.3_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.2.txt` (release notes of 1.2.2; those of 1.2.1, 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.3.txt` (release notes of 1.2.3; those of 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -223,6 +223,36 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.3: whole desktop after login, user folders, notch calendar, moving weather, flag and address
+
+- Display scale: `eduka_device.SCALES` and the slider of Eduka-Settings go from
+  100 to 200 %. Qt 5 scales the geometry of a window with a `QT_SCALE_FACTOR`
+  below 1 but paints its content at 1:1, so content was cut off and the parts
+  not flushed stayed black. `eduka_device.repair_scale()` (run by
+  `eduka-session-prepare` before `startlxqt`) sets such a saved scale back to
+  100 %; `use_saved_scale()` drops a factor below 1 from the environment and
+  flags it, and Eduka-Panel then repairs the files and starts the desktop
+  icons again (`eduka_device.py --restart-desktop`).
+- `eduka-session-prepare` makes the folders of the account (English names of
+  `/etc/xdg/user-dirs.defaults`) before LXQt and `xdg-user-dirs-update` start,
+  writes `~/.config/user-dirs.dirs` and, once, bookmarks in
+  `~/.config/gtk-3.0/bookmarks` (the side pane of pcmanfm-qt);
+  `eduka-session-prepare --user-folders` runs only that step (Eduka-Panel,
+  right after an update). The package depends on `xdg-user-dirs`.
+- Eduka-Notch calendar: `QCalendarWidget` paints its date cells black when the
+  view's base color is not opaque; `NotchCalendar.paintCell` draws the days
+  itself (the Action Center's `ModernCalendar` already did).
+- `eduka_weather_fx` (new): the sky and the warning look of the Action
+  Center's clock card as `Sky.paint()`, used by `WeatherBackdrop` (Eduka-Panel)
+  and `SkyFrame` (Eduka-Notch: dashboard, weather page). Eduka-Panel passes the
+  newest warning to `NotchWindow.set_alert()`; the pill pulses
+  (`alert_timer`), notifications of warnings get rings, `_fade_in()` fades a
+  chosen tab in, `themed_icon()` draws dark one-color icons light on dark
+  looks.
+- `eduka_place`: the `ip` of the GeoJS answer (a cached answer without it is
+  asked again when online) and `local_addresses()` (`ip -j -4 addr`, else a
+  UDP socket without sending). Eduka-Notch option `ip` (on).
 
 ## 1.2.2: panel hide modes, brightness, live scale, smoother, notch, warnings
 
