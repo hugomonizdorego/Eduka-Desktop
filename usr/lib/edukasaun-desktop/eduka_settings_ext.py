@@ -697,7 +697,7 @@ class ExtPages:
         c.addWidget(UI.hint_label('Eduka-Desktop uses this to set Num Lock, the touchpad key and the recommended scale.'))
 
         sc = p.new_card('Scale')
-        sc.addWidget(UI.hint_label('Makes text, icons, panels and windows bigger or smaller together. 100 % is the normal size.'))
+        sc.addWidget(UI.hint_label('Makes text, icons, panels and windows bigger together. 100 % is the normal size.'))
         # 1.2.2: used at once, without logging out.
         sc.addWidget(UI.hint_label('A new size is used at once: Eduka-Panel, Eduka-Desktop, the desktop icons and '
                                    'Eduka-Settings start again in it. Programs that are open keep their size until '
@@ -707,7 +707,7 @@ class ExtPages:
         from PyQt5.QtWidgets import QButtonGroup
         grid = QGridLayout(); grid.setSpacing(8); self.scale_cards = {}; group = QButtonGroup(self); self.scale_group = group
         accent = theme_accent() if callable(theme_accent) else '#3b87d4'
-        # 1.2.1: 85 and 95 % too, four in a row.
+        # 1.2.3: 100 to 200 %, three in a row (Qt 5 cuts windows below 100 %).
         for i, value in enumerate(edev.SCALES):
             text = f'{round(value * 100)} %' + ('\n' + _('Recommended') if value == rec else '')
             card = QToolButton(); card.setObjectName('posCard'); card.setCheckable(True); card.setText(text)
@@ -717,12 +717,12 @@ class ExtPages:
             card.setAccessibleName(_('Scale {n} percent').replace('{n}', str(round(value * 100))))
             card.setChecked(abs(value - cur['scale']) < 0.01)
             card.clicked.connect(lambda _c=False, v=value: (self.set_display_scale(v), self.show_scale_value(v)))
-            group.addButton(card); grid.addWidget(card, i // 4, i % 4); self.scale_cards[value] = card
+            group.addButton(card); grid.addWidget(card, i // 3, i % 3); self.scale_cards[value] = card
         sc.addLayout(grid)
         # Any size by hand (1.2.1): the slider, − and + (5 % a click) or the mouse wheel.
         row = QHBoxLayout(); row.setSpacing(8)
         row.addWidget(QLabel(_('Custom size')))
-        self.scale_slider = _StepSlider(Qt.Horizontal); self.scale_slider.setRange(75, 200)
+        self.scale_slider = _StepSlider(Qt.Horizontal); self.scale_slider.setRange(round(edev.SCALE_MIN * 100), round(edev.SCALE_MAX * 100))
         self.scale_slider.setSingleStep(5); self.scale_slider.setPageStep(25)
         self.scale_slider.setAccessibleName(_('Custom size')); self.scale_slider.setMinimumWidth(180)
         steps = []
@@ -743,6 +743,9 @@ class ExtPages:
         self.scale_slider.sliderReleased.connect(lambda: self._scale_timer.start(300))
         self.show_scale_value(cur['scale'])
         self.scale_state = UI.hint_label(''); sc.addWidget(self.scale_state)
+        # 1.2.3: smaller than 100 % is no longer offered; smaller letters are.
+        sc.addWidget(UI.hint_label('Smaller than 100 % cuts windows off, so it is not offered. Smaller letters: '
+                                   'Fonts → Text scaling factor.'))
         actions = QHBoxLayout(); actions.addStretch(1)
         out = QPushButton(get_icon('system-log-out'), ' ' + _('Log out now')); out.clicked.connect(self.logout_for_scale)
         actions.addWidget(out); sc.addLayout(actions)

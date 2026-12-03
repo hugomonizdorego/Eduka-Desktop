@@ -55,7 +55,7 @@ MODULE_HINTS = {
 
 TEXT = {
     'style': 'Style', 'color': 'Color', 'position': 'Place', 'size': 'Size',
-    'animations': 'Animations (opening, notifications, confetti)',
+    'animations': 'Animations (opening, tabs, notifications, the moving weather and warnings, confetti)',
     'open_on': 'Opens', 'autohide': 'Hides by itself', 'autohide_programs': 'Hidden in front of',
     'hide_fullscreen': 'Step aside while a program fills the screen (videos, presentations)',
     'left': 'Left side', 'right': 'Right side', 'show_music': 'A small wave while music plays',
@@ -66,6 +66,7 @@ TEXT = {
     'notify_seconds': 'Shown for', 'notify_stack': 'At most',
     'hud': 'Volume, microphone and touchpad changes show in the notch',
     'flag': 'A small flag of the country of the internet connection',
+    'ip': 'The internet address beside the flag (dashboard, Wi-Fi page and the menu of the notch)',
     'greetings': 'Good morning, good day, good afternoon and good evening, with the date and the weather',
     'holidays': 'The national holidays of the country in the calendar',
     'lyrics': 'Synced lyrics that follow the song (Lyrica or LRCLIB, internet)', 'visualizer': 'A moving visualizer',
@@ -455,6 +456,7 @@ class NotchPages:
         look.addLayout(f)
         look.addWidget(self._nt_check('animations'))
         look.addWidget(self._nt_check('flag'))
+        look.addWidget(self._nt_check('ip'))
         look.addWidget(UI.hint_label('"The theme of Eduka-Desktop" follows Appearance: light, dark, Liquid Glass or '
                                      'Transparan. Without the compositor (Eduka-Low-Theme) every style is drawn solid.'))
 

@@ -36,6 +36,7 @@ in memory) and follows the theme of the Edukasaun Desktop Suite; its
 calendar is the agenda of the Action Center, its toggles are the ones of
 the Action Center, its settings live in Eduka-Settings.
 """
+import math
 import re
 import shutil
 import subprocess
@@ -45,8 +46,8 @@ from pathlib import Path
 
 from PyQt5.QtCore import (Qt, QEasingCurve, QEvent, QLocale, QObject, QPointF, QRect, QRectF, QSize, QThread, QTimer,
                           QVariantAnimation, pyqtSignal, pyqtSlot)
-from PyQt5.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QIcon, QLinearGradient, QPainter,
-                         QPainterPath, QPen, QPixmap, QRegion)
+from PyQt5.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QIcon, QImage, QLinearGradient,
+                         QPainter, QPainterPath, QPen, QPixmap, QRegion)
 from PyQt5.QtWidgets import (QApplication, QButtonGroup, QHBoxLayout, QLineEdit, QMenu, QPlainTextEdit, QScrollArea,
                              QSizePolicy, QSpinBox, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -129,7 +130,8 @@ OPTIONS = {
     'position': ('attached', 'choice', POSITIONS), 'size': ('normal', 'choice', SIZES),
     'open_on': ('hover', 'choice', OPEN_ON), 'autohide': ('never', 'choice', AUTOHIDE),
     'layer': ('behind', 'choice', LAYERS), 'opacity': (100, 'int', (30, 100)),
-    'flag': (True, 'bool', None), 'greetings': (True, 'bool', None), 'holidays': (True, 'bool', None),
+    'flag': (True, 'bool', None), 'ip': (True, 'bool', None), 'greetings': (True, 'bool', None),
+    'holidays': (True, 'bool', None),
     'holiday_country': ('', 'text', None),
     'autohide_programs': ('vlc, libreoffice-impress', 'text', None), 'hide_fullscreen': (True, 'bool', None),
     'animations': (True, 'bool', None),
@@ -550,6 +552,11 @@ class NotchWindow(QWidget):
         # 1.2.2: the country (flag, holidays) and the greetings of the day.
         self.place_info = None; self._place_busy = False; self._place_time = 0.0; self._flag_pix = None
         self.holiday_days = {}; self.holiday_cc = ''
+        # 1.2.3: the warning for this place (from Eduka-Panel) and the
+        # addresses of this computer (beside the flag in the open notch).
+        self.alert = None; self.alert_text = ''; self.alert_t = 0.0
+        self.alert_timer = QTimer(self); self.alert_timer.setInterval(60); self.alert_timer.timeout.connect(self._alert_tick)
+        self.local_ips = []; self._ips_time = 0.0; self._ips_busy = False
         self._cpu = None; self._cpu_pct = 0.0
         self.body = None; self.pages = {}; self.tab_buttons = {}; self.stack = None
         self.extras = {}
@@ -579,6 +586,7 @@ class NotchWindow(QWidget):
                 self.show()
         if self.body is not None:
             self.body.setStyleSheet(self.qss())
+            self._tint_icons()
             for key, b in self.tab_buttons.items():
                 b.setVisible(key in cfg['modules'])
             if self.current_tab() not in cfg['modules'] and cfg['modules']:
@@ -761,9 +769,13 @@ class NotchWindow(QWidget):
                 f'QSlider::handle:horizontal{{background:#ffffff;border:2px solid {a};width:14px;margin:-5px 0;'
                 f'border-radius:8px;}}'
                 f'QCheckBox{{color:{t};}}'
-                f'QCalendarWidget QAbstractItemView{{background:{solid};alternate-background-color:{solid};color:{t};'
-                f'selection-background-color:{a};selection-color:#ffffff;outline:0;border:0;}}'
-                f'QCalendarWidget QWidget{{alternate-background-color:{solid};}}'
+                # 1.2.3: the calendar shows the background of Eduka-Notch
+                # itself. A half see-through color of its own (glass themes,
+                # "See-through" below 100 %) was drawn black, with dark
+                # numbers on it: the whole calendar looked black.
+                'QCalendarWidget,QCalendarWidget QWidget{background:transparent;}'
+                f'QCalendarWidget QAbstractItemView{{background:transparent;alternate-background-color:transparent;color:{t};'
+                f'selection-background-color:transparent;selection-color:{t};outline:0;border:0;}}'
                 f'QCalendarWidget QToolButton{{color:{t};background:transparent;font-weight:700;border:0;'
                 f'border-radius:9px;padding:3px 8px;}}'
                 f'QCalendarWidget QToolButton:hover{{background:{hover};color:{t};}}'
@@ -833,6 +845,8 @@ class NotchWindow(QWidget):
             w += self.s(22)
         if self.flag_shown():
             w += self.s(28)
+        if self.alert:
+            w += self.s(24)
         w = max(self.s(190), min(self.s(360), w))
         song = self.song_line()
         if song:
@@ -908,6 +922,7 @@ class NotchWindow(QWidget):
         if self.cfg.get('layer') == 'behind':
             QTimer.singleShot(1200, self.go_back)
         QTimer.singleShot(2500, self.refresh_place)
+        QTimer.singleShot(3000, self.refresh_addresses)
 
     # ------------------------------------------------------------ the country, greetings, holidays (1.2.2)
     def online(self):
@@ -937,6 +952,10 @@ class NotchWindow(QWidget):
             self.refresh_holidays()
             if not self.is_open:
                 self.place(); self.update()
+            else:
+                for page in self.pages.values():
+                    if hasattr(page, 'show_place'):
+                        page.show_place()
         run_in_thread(self, work, done)
 
     def country_code(self):
@@ -998,13 +1017,15 @@ class NotchWindow(QWidget):
     def flag_shown(self):
         return bool(self.cfg.get('flag')) and bool((self.place_info or {}).get('cc')) and not self.handle_only()
 
-    def flag_pixmap(self):
+    def flag_pixmap(self, height=None):
         """The small flag of the country (the color emoji font, else its
-        two letters on a badge)."""
-        if self._flag_pix is not None:
-            return self._flag_pix
+        two letters on a badge); 1.2.3: in any height (network page)."""
+        h = int(height or self.s(15))
+        cache = self._flag_pix if isinstance(self._flag_pix, dict) else {}
+        if h in cache:
+            return cache[h]
         cc = str((self.place_info or {}).get('cc') or '').upper()
-        h = self.s(15); w = int(h * 1.45)
+        w = int(h * 1.45)
         dpr = self.devicePixelRatioF() if hasattr(self, 'devicePixelRatioF') else 1.0
         pix = QPixmap(int(w * dpr), int(h * dpr)); pix.setDevicePixelRatio(dpr); pix.fill(Qt.transparent)
         p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.TextAntialiasing)
@@ -1020,7 +1041,7 @@ class NotchWindow(QWidget):
             f = QFont(self.font()); f.setPixelSize(int(h * 0.62)); f.setBold(True); p.setFont(f)
             p.setPen(QColor('#ffffff')); p.drawText(QRectF(0, 0, w, h), Qt.AlignCenter, cc)
         p.end()
-        self._flag_pix = pix
+        cache[h] = pix; self._flag_pix = cache
         return pix
 
     DAY_PERIODS = (('morning', 4, 11, 'Good morning'), ('noon', 11, 15, 'Good day'),
@@ -1307,6 +1328,13 @@ class NotchWindow(QWidget):
         if self._drag_over or self.glow > 0.01:
             g = QColor(accent); g.setAlpha(int(255 * (1.0 if self._drag_over else self.glow)))
             p.setPen(QPen(g, self.s(2.5))); p.setBrush(Qt.NoBrush); p.drawPath(paths[0])
+        elif self.alert and not self.is_open:
+            # 1.2.3: an unread warning: the edge pulses red (danger) or orange.
+            import eduka_weather_fx as wfx
+            base, speed = wfx.alert_colors(self.alert)
+            pulse = 0.5 + 0.5 * math.sin(self.alert_t * speed) if self.alert_timer.isActive() else 0.75
+            c = QColor(base); c.setAlpha(int(90 + 165 * pulse))
+            p.setPen(QPen(c, self.s(1.6 + 1.4 * pulse))); p.setBrush(Qt.NoBrush); p.drawPath(paths[0])
         if self.is_open or self.anim.state() == QVariantAnimation.Running or self.handle_only():
             return
         if self.peeks:
@@ -1325,6 +1353,15 @@ class NotchWindow(QWidget):
             fw = pix.width() / pix.devicePixelRatio(); fh = pix.height() / pix.devicePixelRatio()
             p.drawPixmap(QPointF(x, (ph - fh) / 2), pix)
             x += fw + self.s(8)
+        if self.alert:
+            import eduka_weather_fx as wfx
+            base, _speed = wfx.alert_colors(self.alert)
+            d = self.s(15); badge = QRectF(x, (ph - d) / 2, d, d)
+            p.setPen(Qt.NoPen); p.setBrush(base); p.drawEllipse(badge)
+            f = QFont(self.font()); f.setPixelSize(self.s(11)); f.setBold(True); p.setFont(f)
+            p.setPen(QColor('#ffffff')); p.drawText(badge, Qt.AlignCenter, '!')
+            p.setFont(self.pill_font())
+            x += d + self.s(9)
         if self.music_shown():
             self._paint_wave(p, QRectF(x, ph * 0.28, self.s(18), ph * 0.44), accent)
         right = self.right_text()
@@ -1380,6 +1417,14 @@ class NotchWindow(QWidget):
             row = QRectF(self.s(12), y + self.s(2), r.width() - self.s(24), self.s(44))
             item['rect'] = row
             ir = QRectF(row.left(), row.top() + (row.height() - self.s(30)) / 2, self.s(30), self.s(30))
+            if item.get('alert'):
+                # 1.2.3: waves around the picture of a warning.
+                import eduka_weather_fx as wfx
+                base, _speed = wfx.alert_colors(item['alert'])
+                for i in range(3):
+                    rr = ((self.alert_t * 22 + i * 9) % 26) + self.s(15)
+                    ring = QColor(base); ring.setAlpha(int(200 * max(0.0, 1 - (rr - self.s(15)) / 27)))
+                    p.setPen(QPen(ring, 2)); p.setBrush(Qt.NoBrush); p.drawEllipse(ir.center(), rr, rr)
             icon = item.get('pixmap')
             if icon is not None and not icon.isNull():
                 p.drawPixmap(ir.toRect(), icon)
@@ -1413,6 +1458,79 @@ class NotchWindow(QWidget):
             self.wave_timer.start()
         elif not on and self.wave_timer.isActive():
             self.wave_timer.stop()
+        self._alert_state()
+
+    # ------------------------------------------------------------ 1.2.3: warnings and the address
+    def set_alert(self, alert, text=''):
+        """The newest unread warning for this place (Eduka-Panel,
+        eduka_alerts): the edge of the pill pulses red or orange with a "!"
+        until it is read; the dashboard and the weather page show it like
+        the clock card of the Action Center."""
+        self.alert = alert if isinstance(alert, dict) else None
+        self.alert_text = str(text or '') if self.alert else ''
+        self._alert_state()
+        for page in self.pages.values():
+            if hasattr(page, 'show_sky'):
+                page.show_sky()
+        if not self.is_open:
+            self.place()
+        self.update()
+
+    def alert_read(self):
+        reader = self.helpers.get('alerts_read')
+        if reader:
+            reader()                      # Eduka-Panel gives the next one, or none
+        else:
+            self.set_alert(None)
+
+    def _alert_state(self):
+        warned = bool(self.alert) or any(x.get('alert') for x in self.peeks)
+        on = warned and self.isVisible() and not self.is_open and not self.covered and self.animations() \
+            and (not self.handle_only() or bool(self.peeks))
+        if on and not self.alert_timer.isActive():
+            self.alert_timer.start()
+        elif not on and self.alert_timer.isActive():
+            self.alert_timer.stop()
+
+    def _alert_tick(self):
+        self.alert_t += self.alert_timer.interval() / 1000.0
+        self.update()
+
+    def refresh_addresses(self, force=False):
+        """The addresses of this computer in its own network (every two
+        minutes at most, read by eduka_place without blocking)."""
+        if self._ips_busy or (not force and time.time() - self._ips_time < 120):
+            return
+        self._ips_busy = True; self._ips_time = time.time()
+
+        def work():
+            import eduka_place
+            return eduka_place.local_addresses()
+
+        def done(found):
+            self._ips_busy = False
+            if isinstance(found, list):
+                self.local_ips = found
+                for key in ('network', 'dashboard'):
+                    page = self.pages.get(key)
+                    if page is not None and self.is_open and hasattr(page, 'show_place'):
+                        page.show_place()
+        run_in_thread(self, work, done)
+
+    def public_ip(self):
+        return str((self.place_info or {}).get('ip') or '')
+
+    def address_text(self):
+        """The internet address of the connection, else the one of this
+        computer in its own network; '' when the setting is off."""
+        if not self.cfg.get('ip'):
+            return ''
+        return self.public_ip() or (self.local_ips[0][1] if self.local_ips else '')
+
+    def place_line(self):
+        """'Timor-Leste · 180.189.10.5' for the menu of the pill."""
+        info = self.place_info or {}
+        return '  ·  '.join(x for x in (str(info.get('country') or ''), self.address_text()) if x)
 
     # ------------------------------------------------------------ peeks and HUD
     def _pixmap(self, icon):
@@ -1423,14 +1541,16 @@ class NotchWindow(QWidget):
         ic = icon if isinstance(icon, QIcon) else QIcon(icon) if str(icon).startswith('/') else QIcon.fromTheme(str(icon))
         return None if ic.isNull() else ic.pixmap(QSize(self.s(30), self.s(30)))
 
-    def take_notification(self, title, body, icon='', on_click=None, seconds=None, force=False):
+    def take_notification(self, title, body, icon='', on_click=None, seconds=None, force=False, alert=None):
         """Show a notification in the notch for a moment. False when it can
-        not (off, hidden, open): the bubble in the corner shows it."""
+        not (off, hidden, open): the bubble in the corner shows it. 1.2.3:
+        a warning (`alert`) gets waves around its picture."""
         if not self.cfg.get('enabled') or (not force and (not self.cfg.get('notifications') or self.covered or self.is_open)):
             return False
         secs = float(seconds or self.cfg['notify_seconds'])
         self.peeks.append({'title': str(title), 'body': str(body or ''), 'pixmap': self._pixmap(icon),
-                           'on_click': on_click, 'until': time.monotonic() + secs})
+                           'on_click': on_click, 'until': time.monotonic() + secs,
+                           'alert': alert if isinstance(alert, dict) else None})
         self.peeks = self.peeks[-self.cfg['notify_stack']:]
         self._show_peeks()
         return True
@@ -1453,6 +1573,7 @@ class NotchWindow(QWidget):
         self.peek_timer.start()
         if glow and self.animations():
             self.glow_anim.stop(); self.glow_anim.start()
+        self._alert_state()
 
     def _peeks_tick(self):
         now = time.monotonic()
@@ -1464,7 +1585,7 @@ class NotchWindow(QWidget):
                 if self.covered:
                     self.hide()
                 self.back_delay.start(600)
-            self.place(); self.update()
+            self.place(); self.update(); self._alert_state()
 
     # ------------------------------------------------------------ opening
     def toggle(self):
@@ -1482,9 +1603,10 @@ class NotchWindow(QWidget):
             if focus:
                 self.activateWindow()
             return
-        self.is_open = True; self.wave_timer.stop(); self.body.hide(); self.show(); self.come_forward()
+        self.is_open = True; self.wave_timer.stop(); self.alert_timer.stop(); self.body.hide(); self.show(); self.come_forward()
         self._animate_between(self.geometry(), self.rect_for(self.open_size()))
         self._refresh_tab()
+        self.refresh_addresses()
         # Opened by resting the pointer on it: it closes again when the
         # pointer goes (opened with a click or the keyboard it stays).
         self._by_hover = not focus and tab is None
@@ -1623,6 +1745,17 @@ class NotchWindow(QWidget):
     def _closed_menu(self, pos):
         m = QMenu(self)
         m.addAction(QIcon.fromTheme('go-home'), _('Open Eduka-Notch'), lambda: self.open(focus=True))
+        # 1.2.3: the country and the internet address (the network page has more).
+        line = self.place_line()
+        if line:
+            flag = QIcon(self.flag_pixmap()) if (self.place_info or {}).get('cc') else QIcon.fromTheme('network-workgroup')
+            target = 'network' if self.module_on('network') else ''
+            m.addAction(flag, line, (lambda: self.open(focus=True, tab='network')) if target else (lambda: None))
+            ip = self.address_text()
+            if ip:
+                m.addAction(QIcon.fromTheme('edit-copy'), _('Copy the internet address'),
+                            lambda: QApplication.clipboard().setText(ip))
+            m.addSeparator()
         if self.timer.active():
             m.addAction(_('Pause the timer') if self.timer.running else _('Go on with the timer'), self.timer.toggle)
             m.addAction(_('Stop the timer'), self.timer.reset)
@@ -1682,7 +1815,8 @@ class NotchWindow(QWidget):
         group = QButtonGroup(self.body); group.setExclusive(True)
         for key, title, icon, _g, _on in MODULES:
             b = QToolButton(); b.setObjectName('notchTab'); b.setCheckable(True)
-            b.setIcon(QIcon.fromTheme(icon, QIcon.fromTheme('applications-other')))
+            b.setProperty('eduka_icon', icon)
+            b.setIcon(self.themed_icon(icon))
             b.setIconSize(QSize(self.s(16), self.s(16))); b.setToolButtonStyle(Qt.ToolButtonIconOnly)
             b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
             b.setToolTip(_(title)); b.setAccessibleName(_(title)); b.setCursor(Qt.PointingHandCursor)
@@ -1707,9 +1841,44 @@ class NotchWindow(QWidget):
         self.body.setStyleSheet(self.qss()); self.body.hide()
         self.show_tab(self.cfg['modules'][0] if self.cfg['modules'] else 'dashboard')
 
+    def themed_icon(self, name, fallback='applications-other'):
+        """An icon of the icon theme; 1.2.3: on the dark looks (black, dark
+        glass, dark theme) a dark one-color icon is drawn in the light text
+        color (it was nearly invisible); colored icons stay as they are."""
+        icon = QIcon.fromTheme(name, QIcon.fromTheme(fallback))
+        if self.is_light() or icon.isNull():
+            return icon
+        pix = icon.pixmap(QSize(self.s(16), self.s(16)))
+        img = pix.toImage().convertToFormat(QImage.Format_ARGB32)
+        seen = dark = colored = 0
+        step = max(1, img.width() // 16)
+        for y in range(0, img.height(), step):
+            for x in range(0, img.width(), step):
+                c = img.pixelColor(x, y)
+                if c.alpha() < 90:
+                    continue
+                seen += 1
+                if c.hsvSaturation() > 100 and c.value() > 140:
+                    colored += 1                 # a vivid color (not the dark slate of Papirus)
+                if c.value() < 120:
+                    dark += 1
+        if not seen or colored > seen * 0.2 or dark < seen * 0.55:
+            return icon
+        tinted = QPixmap(pix.size()); tinted.setDevicePixelRatio(pix.devicePixelRatio()); tinted.fill(Qt.transparent)
+        p = QPainter(tinted); p.drawPixmap(0, 0, pix)
+        p.setCompositionMode(QPainter.CompositionMode_SourceIn); p.fillRect(tinted.rect(), self.palette_colors()[1]); p.end()
+        return QIcon(tinted)
+
+    def _tint_icons(self):
+        for b in list(self.tab_buttons.values()) + list(getattr(self, '_head_buttons', [])):
+            name = b.property('eduka_icon')
+            if name:
+                b.setIcon(self.themed_icon(str(name)))
+
     def _icon_button(self, icon, tip, checkable=False):
         b = QToolButton(); b.setObjectName('notchIcon'); b.setCheckable(checkable)
-        b.setIcon(QIcon.fromTheme(icon, QIcon.fromTheme('applications-other'))); b.setIconSize(QSize(self.s(16), self.s(16)))
+        b.setProperty('eduka_icon', icon); self.__dict__.setdefault('_head_buttons', []).append(b)
+        b.setIcon(self.themed_icon(icon)); b.setIconSize(QSize(self.s(16), self.s(16)))
         b.setToolTip(tip); b.setAccessibleName(tip); b.setCursor(Qt.PointingHandCursor); b.setFixedSize(self.s(30), self.s(30))
         return b
 
@@ -1728,6 +1897,8 @@ class NotchWindow(QWidget):
             page = mods.create(key, self)
             self.pages[key] = page; self.stack.addWidget(page)
         self.stack.setCurrentWidget(self.pages[key])
+        if self.is_open and cur and cur != key and self.animations():
+            self._fade_in(self.pages[key])
         if self.is_open:
             self._by_hover = False             # a tab was chosen: it stays open
         for k, b in self.tab_buttons.items():
@@ -1737,6 +1908,20 @@ class NotchWindow(QWidget):
         QTimer.singleShot(0, lambda b=self.tab_buttons[key]: self.tab_scroll.ensureWidgetVisible(b, self.s(36), 0))
         self._refresh_tab()
         self._lyric_sync_state()
+
+    def _fade_in(self, page):
+        """1.2.3: a tab that is chosen fades in (170 ms; off with the
+        animations of Eduka-Notch and in Eduka-Low-Theme)."""
+        from PyQt5.QtCore import QPropertyAnimation
+        from PyQt5.QtWidgets import QGraphicsOpacityEffect
+        old = page.graphicsEffect()
+        if isinstance(old, QGraphicsOpacityEffect):
+            return                             # still fading in
+        effect = QGraphicsOpacityEffect(page); effect.setOpacity(0.0); page.setGraphicsEffect(effect)
+        fade = QPropertyAnimation(effect, b'opacity', page); fade.setDuration(170)
+        fade.setStartValue(0.0); fade.setEndValue(1.0); fade.setEasingCurve(QEasingCurve.OutCubic)
+        fade.finished.connect(lambda: page.setGraphicsEffect(None))
+        fade.start(QPropertyAnimation.DeleteWhenStopped)
 
     def _refresh_tab(self):
         page = self.pages.get(self.current_tab())

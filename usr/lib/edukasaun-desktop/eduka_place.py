@@ -10,14 +10,18 @@ town and position from the internet address, at most every six hours.
 Without internet, or when GeoJS does not answer: the time zone of the
 computer (Asia/Dili → Timor-Leste) from the tables of tzdata
 (zone1970.tab, zone.tab, iso3166.tab). Nothing else is sent anywhere.
+
+1.2.3: the internet address GeoJS saw (shown beside the flag in Eduka-Notch)
+and the addresses of this computer in its own network (iproute2, nothing
+is sent for them).
 """
-import json, os, re, time, urllib.request
+import ipaddress, json, os, re, shutil, socket, subprocess, time, urllib.request
 from pathlib import Path
 
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'place.json'
 ZONEINFO = Path('/usr/share/zoneinfo')
 MAX_AGE = 6 * 3600
-USER_AGENT = 'Eduka-Desktop/1.2.2 (Edukasaun OS)'
+USER_AGENT = 'Eduka-Desktop/1.2.3 (Edukasaun OS)'
 _CC = re.compile(r'^[A-Z]{2}$')
 
 
@@ -103,7 +107,49 @@ def from_internet(timeout=6):
         lat = lon = None
     return {'cc': cc, 'country': str(NAMES.get(cc) or d.get('country') or country_names().get(cc, cc))[:60],
             'city': str(d.get('city') or '')[:60], 'lat': lat, 'lon': lon,
-            'timezone': str(d.get('timezone') or '')[:60], 'source': 'internet', 'time': time.time()}
+            'timezone': str(d.get('timezone') or '')[:60], 'ip': clean_ip(d.get('ip')),
+            'source': 'internet', 'time': time.time()}
+
+
+def clean_ip(value):
+    """An IPv4 or IPv6 address as text, '' for anything else."""
+    try:
+        return str(ipaddress.ip_address(str(value or '').strip()))
+    except ValueError:
+        return ''
+
+
+def local_addresses():
+    """[(interface, address)] of this computer in its own networks (IPv4,
+    not the loopback): `ip -j -4 addr`, else the address the system would
+    use for the internet (a UDP socket, nothing is sent)."""
+    found = []
+    if shutil.which('ip'):
+        try:
+            out = subprocess.run(['ip', '-j', '-4', 'addr', 'show', 'scope', 'global'], capture_output=True, text=True,
+                                 timeout=3).stdout
+            for link in json.loads(out or '[]'):
+                name = str(link.get('ifname') or '')[:24]
+                if not name or 'UP' not in (link.get('flags') or []):
+                    continue
+                for a in link.get('addr_info') or []:
+                    ip = clean_ip(a.get('local'))
+                    if ip and not ip.startswith('127.'):
+                        found.append((name, ip))
+        except (OSError, ValueError, subprocess.SubprocessError, AttributeError):
+            found = []
+    if not found:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as so:
+                so.connect(('192.0.2.1', 9))         # TEST-NET-1: no packet leaves for a UDP connect
+                ip = clean_ip(so.getsockname()[0])
+                if ip and not ip.startswith('127.') and ip != '0.0.0.0':
+                    found.append(('', ip))
+        except OSError:
+            pass
+    # Virtual bridges of containers and virtual machines come last.
+    found.sort(key=lambda f: (f[0].startswith(('docker', 'virbr', 'br-', 'veth', 'lxc', 'vmnet', 'tun', 'tap')), f[0]))
+    return found
 
 
 def cached():
@@ -119,7 +165,9 @@ def lookup(online=True):
     last answer of GeoJS for six hours, a new one when online, else the
     time zone. None only when nothing at all is known."""
     have = cached()
-    if have and have.get('source') == 'internet' and time.time() - float(have.get('time', 0)) < MAX_AGE:
+    # (An answer kept by 1.2.2 has no internet address yet: asked again.)
+    if have and have.get('source') == 'internet' and time.time() - float(have.get('time', 0)) < MAX_AGE \
+            and ('ip' in have or not online):
         return have
     if online:
         try:
@@ -140,4 +188,4 @@ def lookup(online=True):
 
 
 if __name__ == '__main__':
-    print(from_timezone(), flag((from_timezone() or {}).get('cc')))
+    print(from_timezone(), flag((from_timezone() or {}).get('cc')), local_addresses())

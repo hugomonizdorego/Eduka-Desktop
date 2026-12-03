@@ -26,10 +26,12 @@ Run by eduka-desktop-session as the user, every login, before startlxqt
   without taking a key that LXQt, the user or the window manager uses.
 * LXQt Power Management starts without its first-run notification: it is
   set up in Eduka-Settings → Power & Battery (1.1.28).
+* The folders of the account (Documents, Downloads, Music, Pictures,
+  Videos, …) are in the home folder (1.2.3).
 
 Files the user made (without the mark) are never changed.
 """
-import configparser, json, os, sys, tempfile
+import configparser, json, os, re, sys, tempfile
 
 MARK = 'Disabled by Edukasaun Desktop'
 HIDE = {
@@ -222,12 +224,15 @@ def windows_shortcuts(cfg):
 def display_scale(cfg):
     """A sharp screen at the first login of an account: the display scale
     recommended for it (eduka_device, 0.11 RC3), once; Eduka-Settings →
-    Display changes it later."""
-    if not os.environ.get('DISPLAY'):
-        return
+    Display changes it later. 1.2.3: a scale below 100 % (offered before)
+    is set back to 100 % first; Qt 5 cut the panel, the menu and the Action
+    Center with it."""
     if '/usr/lib/edukasaun-desktop' not in sys.path:
         sys.path.insert(0, '/usr/lib/edukasaun-desktop')
     import eduka_device
+    eduka_device.repair_scale(cfg)
+    if not os.environ.get('DISPLAY'):
+        return
     eduka_device.first_login_scale(cfg)
 
 
@@ -412,6 +417,122 @@ def desktop_icons(cfg):
         pass
 
 
+# 1.2.3: the folders of an account (xdg-user-dirs), with the English names of
+# /etc/xdg/user-dirs.defaults in every language: a change of language never
+# makes a second set of folders.
+USER_FOLDERS = (('DESKTOP', 'Desktop'), ('DOWNLOAD', 'Downloads'), ('TEMPLATES', 'Templates'),
+                ('PUBLICSHARE', 'Public'), ('DOCUMENTS', 'Documents'), ('MUSIC', 'Music'),
+                ('PICTURES', 'Pictures'), ('VIDEOS', 'Videos'))
+USER_FOLDERS_MARK = 'user-folders-1.2.3'
+BOOKMARKED_FOLDERS = ('DOCUMENTS', 'DOWNLOAD', 'MUSIC', 'PICTURES', 'VIDEOS')
+USER_DIRS_HEADER = ('# This file is written by xdg-user-dirs-update\n'
+                    "# If you want to change or add directories, just edit the line you're\n"
+                    '# interested in. All local changes will be retained on the next run.\n'
+                    '# Format is XDG_xxx_DIR="$HOME/yyy", where yyy is a shell-escaped\n'
+                    '# homedir-relative path, or XDG_xxx_DIR="/yyy", where /yyy is an\n'
+                    '# absolute path. No other format is supported.\n#\n')
+
+
+def _user_dir_value(raw, home):
+    """The folder of a value of user-dirs.dirs ("$HOME/Music", "/data/x")."""
+    value = re.sub(r'\\(.)', r'\1', raw)
+    if value == '$HOME' or value.startswith('$HOME/'):
+        value = home + value[5:]
+    return os.path.normpath(value) if value.startswith('/') else ''
+
+
+def _user_dir_text(path, home):
+    """The value for user-dirs.dirs: "$HOME/Music" for a folder in the home
+    folder, else the whole path (shell-escaped, as xdg-user-dirs writes it)."""
+    def esc(text):
+        return re.sub(r'(["\\`$])', r'\\\1', text)
+    rel = os.path.relpath(path, home)
+    if rel == '.':
+        return '$HOME/'
+    return '$HOME/' + esc(rel) if not rel.startswith('..') else esc(path)
+
+
+def user_folders(cfg):
+    """1.2.3: Desktop, Documents, Downloads, Music, Pictures, Videos,
+    Templates and Public are in the home folder of every account, written in
+    ~/.config/user-dirs.dirs where the file manager, the browsers and the
+    file dialogs look for them. Before, an LXQt session often had only
+    Desktop and Downloads: xdg-user-dirs (when installed) points a folder it
+    does not find to the home folder for good ("Documents was removed").
+    Runs before LXQt (and xdg-user-dirs-update) at every login: a folder
+    the account moved elsewhere stays there, a removed one is made again
+    (empty). The first time, folders pointed to the home folder are given
+    back their own, and the file manager's side pane gets bookmarks for
+    Documents, Downloads, Music, Pictures and Videos."""
+    home = os.path.normpath(os.path.expanduser('~'))
+    if not home.startswith('/') or home == '/' or not os.path.isdir(home):
+        return
+    path = os.path.join(cfg, 'user-dirs.dirs')
+    mark = os.path.join(cfg, 'eduka-desktop', 'desktop', USER_FOLDERS_MARK)
+    first = not os.path.exists(mark)
+    try:
+        with open(path, encoding='utf-8', errors='ignore') as f:
+            text = f.read()
+    except OSError:
+        text = ''
+    lines = text.splitlines()
+    found = {}
+    for i, line in enumerate(lines):
+        m = re.match(r'^\s*XDG_([A-Z]+)_DIR\s*=\s*"(.*)"\s*$', line)
+        if m:
+            found[m.group(1)] = (i, _user_dir_value(m.group(2), home))
+    changed = False
+    folders = {}
+    for key, name in USER_FOLDERS:
+        index, folder = found.get(key, (None, ''))
+        if folder == home and not first:
+            continue                         # the account chose the home folder
+        if not folder or folder == home:
+            folder = os.path.join(home, name)
+            new = f'XDG_{key}_DIR="{_user_dir_text(folder, home)}"'
+            if index is None:
+                lines.append(new)
+            else:
+                lines[index] = new
+            changed = True
+        folders[key] = folder
+        # Only folders inside the home folder are made (never elsewhere).
+        if not os.path.lexists(folder) and os.path.commonpath([home, folder]) == home:
+            try:
+                os.makedirs(folder, exist_ok=True)
+            except OSError:
+                pass
+    if changed:
+        body = '\n'.join(lines) + '\n'
+        write_atomic(path, body if text.strip() else USER_DIRS_HEADER + body)
+    if first:
+        bookmark_folders(cfg, [folders[k] for k in BOOKMARKED_FOLDERS if k in folders])
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        with open(mark, 'w', encoding='utf-8') as f:
+            f.write('Folders of the account made, side pane bookmarks added (Eduka-Desktop 1.2.3)\n')
+
+
+def bookmark_folders(cfg, folders):
+    """Bookmarks of the file manager's side pane (and of the GTK file
+    dialogs) for the folders of the account; the bookmarks already there
+    stay, and nothing is added twice."""
+    from urllib.parse import quote
+    path = os.path.join(cfg, 'gtk-3.0', 'bookmarks')
+    try:
+        with open(path, encoding='utf-8', errors='ignore') as f:
+            text = f.read()
+    except OSError:
+        text = ''
+    have = {line.split(' ', 1)[0].rstrip('/') for line in text.splitlines() if line.strip()}
+    add = []
+    for folder in folders:
+        uri = 'file://' + quote(folder)
+        if os.path.isdir(folder) and uri.rstrip('/') not in have:
+            add.append(uri); have.add(uri)
+    if add:
+        write_atomic(path, (text.rstrip('\n') + '\n' if text.strip() else '') + '\n'.join(add) + '\n')
+
+
 def screensaver_blank(cfg):
     """1.2.1: xscreensaver (the screen lock LXQt uses, recommended) blanks
     the screen instead of showing animations: its 3D animations would keep
@@ -430,8 +551,15 @@ def screensaver_blank(cfg):
 
 def main():
     cfg = config_home()
+    if sys.argv[1:] == ['--user-folders']:     # 1.2.3: Eduka-Panel, after an update
+        try:
+            user_folders(cfg)
+        except Exception as e:
+            print(f'eduka-session-prepare: user_folders: {e}', file=sys.stderr)
+            return 1
+        return 0
     for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound,
-                 power_management, desktop_icons, screensaver_blank):
+                 power_management, user_folders, desktop_icons, screensaver_blank):
         try:
             step(cfg)
         except Exception as e:                   # never stop the login

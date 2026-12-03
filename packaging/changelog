@@ -1,3 +1,40 @@
+edukasaun-desktop-menu (1.2.3) trixie; urgency=medium
+
+  * Display scale below 100 % no longer offered: Qt 5 makes the windows of
+    such a scale smaller but draws their content at full size, so after a
+    login with 75, 85 or 95 % (also after logging out and choosing a
+    language) Eduka-Desktop lost its bottom row and favorites, Eduka-Panel
+    its clock and tray, the Action Center its right edge with black blocks
+    and the desktop picture a strip. eduka-session-prepare sets such a
+    scale back to 100 % before LXQt starts; a running session repairs
+    itself after the update (Eduka programs at 100 %, the desktop icons
+    started again). Eduka-Settings offers 100 to 200 %; smaller letters
+    with Fonts -> Text scaling factor.
+  * Folders of the account: Desktop, Documents, Downloads, Music, Pictures,
+    Videos, Templates and Public are made at every login before LXQt and
+    xdg-user-dirs (which pointed a missing folder to the home folder for
+    good); folders moved elsewhere stay, user-dirs.dirs is written, and the
+    side pane of the file manager gets bookmarks for them once. Depends on
+    xdg-user-dirs.
+  * Eduka-Notch calendar: Qt drew every day black when the background was
+    not solid (Pastel or Default with see-through, Liquid Glass,
+    Transparan). The days are drawn by Eduka-Notch on its own background:
+    today an accent circle, the chosen day a ring, holidays red, events a
+    dot; the month arrows and the month name are readable on every look.
+  * Eduka-Notch: the moving sky of the Action Center (eduka_weather_fx,
+    shared) behind the clock of the dashboard and on the weather page;
+    warnings pulse there, on the edge of the pill with a "!" and around
+    their notification, and a click marks them read; tabs fade in; dark
+    one-color icons are drawn light on the dark looks.
+  * Eduka-Notch: the flag with the internet address (GeoJS) on the
+    dashboard, a place card on the Wi-Fi & Bluetooth page with the address
+    of this computer (iproute2) and "Copy", and both in the menu of the
+    pill; Eduka-Settings -> Eduka-Notch -> Look switches the address off.
+  * Eduka-Desktop: "Based on Debian Stable" translated. Translations,
+    About and user guides.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Thu, 03 Dec 2026 20:00:00 +0000
+
 edukasaun-desktop-menu (1.2.2) trixie; urgency=medium
 
   * Eduka-Panel: Always show, Always hide and Smart hide (Eduka-Settings ->

@@ -34,7 +34,7 @@ LRCLIB = 'https://lrclib.net/api'
 LYRICA_LOCAL = ('http://127.0.0.1:9999', 'http://127.0.0.1:7860')
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'lyrics'
 NOT_FOUND_HOURS = 12
-USER_AGENT = 'Eduka-Notch/1.2.2 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Notch/1.2.3 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 _PROBE = {}            # Lyrica address → (until, answers)
 
 # Words in brackets that are not part of the song's name.

@@ -1396,9 +1396,9 @@ class WeatherBackdrop(QWidget):
         super().__init__(parent)
         self.weather=None; self.t=0.0; self.alert=None; self.alert_text=''; self.on_alert_click=None
         self.timer=QTimer(self); self.timer.setInterval(40); self.timer.timeout.connect(self.tick)
-        rnd=__import__('random').Random(7)
-        self.drops=[(rnd.random(), rnd.random(), 0.7+rnd.random()*0.6) for _ in range(46)]
-        self.stars=[(rnd.random(), rnd.random()*0.6, rnd.random()*6.28) for _ in range(18)]
+        # 1.2.3: the sky is drawn by eduka_weather_fx, as in Eduka-Notch.
+        import eduka_weather_fx
+        self.sky=eduka_weather_fx.Sky(7)
         u=ui_colors(); self.dark=is_dark_theme(); self.ink=qcolor(u['sub'])
 
     def set_weather(self, w):
@@ -1445,129 +1445,17 @@ class WeatherBackdrop(QWidget):
     def tick(self):
         self.t+=0.04; self.update()
 
-    def paint_alert(self, p):
-        """The warning: a pulsing red tint, rings like a seismograph wave
-        and the words of the warning at the top of the card."""
-        a=self.alert; W=self.width(); H=self.height(); t=self.t
-        danger=a.get('level') == 'danger'
-        base=QColor(229, 72, 77) if danger else QColor(240, 140, 30)
-        pulse=0.5+0.5*math.sin(t*(5.0 if danger else 3.0))
-        tint=QColor(base); tint.setAlpha(int(40+50*pulse)); p.fillRect(self.rect(), tint)
-        cx, cy=17, 14         # the "!" at the start of the label, top left
-        for i in range(3):
-            r=((t*22+i*12) % 36)+6
-            ring=QColor(base); ring.setAlpha(int(170*(1-r/42))); p.setPen(QPen(ring, 2)); p.setBrush(Qt.NoBrush)
-            p.drawEllipse(QPointF(cx, cy), r, r)
-        if a.get('kind') == 'earthquake':
-            # A small seismograph line along the bottom.
-            path=QPainterPath(); path.moveTo(0, H-14)
-            for x in range(0, W+4, 4):
-                amp=(6+10*pulse)*math.exp(-((x-W*0.55)/(W*0.22))**2)
-                path.lineTo(x, H-14+amp*math.sin(x*0.55+t*14))
-            line=QColor(base); line.setAlpha(220); p.setPen(QPen(line, 1.6)); p.drawPath(path)
-        f=QFont(self.font()); f.setPixelSize(11); f.setBold(True); p.setFont(f); fm=QFontMetrics(f)
-        text=fm.elidedText(self.alert_text.split('\n')[0], Qt.ElideRight, int(W*0.55))
-        tw=fm.horizontalAdvance(text)+30; r=QRectF(6, 5, tw, 18)
-        p.setPen(Qt.NoPen); p.setBrush(QColor(base.red(), base.green(), base.blue(), 235)); p.drawRoundedRect(r, 9, 9)
-        p.setBrush(QColor('#ffffff')); p.drawEllipse(QPointF(cx, cy), 7, 7)
-        p.setPen(base); p.drawText(QRectF(cx-7, cy-7, 14, 14), Qt.AlignCenter, '!')
-        p.setPen(QColor('#ffffff')); p.drawText(r.adjusted(22, 0, -6, 0), Qt.AlignVCenter | Qt.AlignLeft, text)
-
     def paintEvent(self, e):
         w=self.weather
         if not w and not self.alert: return
         p=QPainter(self); p.setRenderHint(QPainter.Antialiasing)
-        if not w:
-            clip=QPainterPath(); clip.addRoundedRect(QRectF(1, 1, self.width()-2, self.height()-2), 17, 17); p.setClipPath(clip)
-            self.paint_alert(p); return
-        W=self.width(); H=self.height(); kind=w.get('kind', 'clear'); day=bool(w.get('is_day', True)); t=self.t
-        clip=QPainterPath(); clip.addRoundedRect(QRectF(1, 1, W-2, H-2), 17, 17); p.setClipPath(clip)
-        # Soft sky tint so the clock stays easy to read.
-        g=QLinearGradient(0, 0, 0, H)
-        if not day:
-            g.setColorAt(0, QColor(40, 52, 110, 70 if not self.dark else 120)); g.setColorAt(1, QColor(40, 52, 110, 10))
-        elif kind in ('rain', 'drizzle', 'thunder', 'cloudy', 'fog'):
-            g.setColorAt(0, QColor(120, 140, 160, 60)); g.setColorAt(1, QColor(120, 140, 160, 8))
-        else:
-            g.setColorAt(0, QColor(120, 200, 255, 60)); g.setColorAt(1, QColor(255, 236, 170, 25))
-        p.fillRect(self.rect(), g)
-        sx, sy = W-24, 22   # sun and moon peek in at the top right corner
-        if not day:
-            for x, y, ph in self.stars:
-                a=int(90+80*math.sin(t*2+ph)); p.setPen(Qt.NoPen); p.setBrush(QColor(255, 244, 200, max(0, a))); p.drawEllipse(QPointF(x*W, 6+y*H*0.6), 1.3, 1.3)
-            p.setBrush(QColor(255, 236, 170, 230)); p.drawEllipse(QPointF(sx, sy), 15, 15)
-            p.setBrush(QColor(60, 72, 130, 255) if self.dark else QColor(225, 230, 245, 255)); p.drawEllipse(QPointF(sx+7, sy-5), 13, 13)
-        elif kind in ('clear', 'partly'):
-            p.save(); p.translate(sx, sy); p.rotate(t*12)
-            p.setPen(QPen(QColor(255, 190, 40, 200), 3, Qt.SolidLine, Qt.RoundCap))
-            for i in range(10):
-                p.drawLine(QPointF(0, 21), QPointF(0, 27+2*math.sin(t*3+i))); p.rotate(36)
-            p.restore()
-            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 200, 50, 240)); p.drawEllipse(QPointF(sx, sy), 16, 16)
-            # A little smile on the sun.
-            p.setBrush(QColor(120, 70, 0, 200)); p.drawEllipse(QPointF(sx-5, sy-3), 1.8, 1.8); p.drawEllipse(QPointF(sx+5, sy-3), 1.8, 1.8)
-            p.setPen(QPen(QColor(120, 70, 0, 200), 1.6, Qt.SolidLine, Qt.RoundCap)); p.setBrush(Qt.NoBrush)
-            p.drawArc(QRectF(sx-5, sy-2, 10, 7), 200*16, 140*16)
-        clouds={'partly': 1, 'cloudy': 3, 'fog': 1, 'drizzle': 2, 'rain': 3, 'snow': 2, 'thunder': 3}.get(kind, 0)
-        dark_cloud=kind in ('rain', 'thunder')
-        for i in range(clouds):
-            speed=6+i*3; cw=58-i*8
-            x=((t*speed+i*137) % (W+cw*2))-cw; y=10+i*16
-            self.cloud(p, x, y, cw, dark_cloud, face=(i == 0))
-        if kind in ('rain', 'thunder', 'drizzle'):
-            small=kind == 'drizzle'; n=22 if small else 46
-            p.setPen(QPen(QColor(70, 140, 230, 170 if not small else 140), 1.3 if small else 1.8, Qt.SolidLine, Qt.RoundCap))
-            for x, y, sp in self.drops[:n]:
-                yy=((y+t*sp*(0.45 if small else 0.9)) % 1.0)*(H-24)+24; xx=x*W-(yy-24)*0.18
-                p.drawLine(QPointF(xx, yy), QPointF(xx-1.5, yy+(3 if small else 7)))
-        if kind == 'snow':
-            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 230) if self.dark else QColor(150, 180, 220, 220))
-            for x, y, sp in self.drops[:30]:
-                yy=((y+t*sp*0.18) % 1.0)*(H-20)+20; xx=x*W+6*math.sin(t*1.5+y*9)
-                p.drawEllipse(QPointF(xx, yy), 2.2, 2.2)
-        if kind == 'fog':
-            p.setPen(Qt.NoPen)
-            for i in range(4):
-                y=H*0.35+i*14; off=math.sin(t*0.6+i)*20
-                p.setBrush(QColor(170, 180, 190, 70)); p.drawRoundedRect(QRectF(-20+off+i*15, y, W*0.8, 7), 3.5, 3.5)
-        if kind == 'thunder':
-            phase=(t*0.5) % 4.0
-            if phase < 0.18:
-                p.fillRect(self.rect(), QColor(255, 255, 230, int(120*(1-phase/0.18))))
-                bolt=QPolygonF([QPointF(W*0.62, 30), QPointF(W*0.56, 52), QPointF(W*0.61, 52), QPointF(W*0.55, 76), QPointF(W*0.68, 46), QPointF(W*0.63, 46), QPointF(W*0.68, 30)])
-                p.setPen(Qt.NoPen); p.setBrush(QColor(255, 210, 40, 230)); p.drawPolygon(bolt)
-        # Small chip: temperature and place.
-        text=weather_chip(w)
-        f=QFont(self.font()); f.setPixelSize(11); f.setBold(True); p.setFont(f); fm=QFontMetrics(f)
-        tw=fm.horizontalAdvance(text)+16; r=QRectF(W-tw-8, H-24, tw, 18)
-        p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 170) if not self.dark else QColor(0, 0, 0, 110)); p.drawRoundedRect(r, 9, 9)
-        p.setPen(self.ink); p.drawText(r, Qt.AlignCenter, text)
-        if self.alert:
-            self.paint_alert(p)
+        self.sky.paint(p, QRectF(self.rect()), w, self.t, dark=self.dark, ink=self.ink, radius=17,
+                       chip=weather_chip(w) if w else '', alert=self.alert, alert_text=self.alert_text)
 
-    def cloud(self, p, x, y, w, dark, face=False):
-        c=QColor(150, 160, 175, 210) if dark else QColor(255, 255, 255, 235)
-        edge=QColor(120, 130, 150, 120)
-        path=QPainterPath(); h=w*0.42
-        path.addRoundedRect(QRectF(x, y+h*0.45, w, h*0.55), h*0.27, h*0.27)
-        path.addEllipse(QRectF(x+w*0.12, y+h*0.12, w*0.42, h*0.75)); path.addEllipse(QRectF(x+w*0.40, y, w*0.45, h*0.85))
-        path=path.simplified()
-        p.setPen(QPen(edge, 1)); p.setBrush(c); p.drawPath(path)
-        if face:
-            p.setPen(Qt.NoPen); p.setBrush(QColor(70, 80, 100, 200))
-            p.drawEllipse(QPointF(x+w*0.42, y+h*0.62), 1.6, 1.6); p.drawEllipse(QPointF(x+w*0.62, y+h*0.62), 1.6, 1.6)
-            p.setPen(QPen(QColor(70, 80, 100, 200), 1.3, Qt.SolidLine, Qt.RoundCap)); p.setBrush(Qt.NoBrush)
-            p.drawArc(QRectF(x+w*0.46, y+h*0.62, w*0.12, h*0.22), 200*16, 140*16)
-            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 140, 160, 120))
-            p.drawEllipse(QPointF(x+w*0.34, y+h*0.75), 2.4, 1.6); p.drawEllipse(QPointF(x+w*0.70, y+h*0.75), 2.4, 1.6)
-
-
-WEATHER_ICON = {'clear': '☀', 'partly': '⛅', 'cloudy': '☁', 'fog': '🌫', 'drizzle': '🌦', 'rain': '🌧', 'snow': '❄', 'thunder': '⛈'}
 
 def weather_chip(w):
-    icon=WEATHER_ICON.get(w.get('kind'), '☁')
-    if not w.get('is_day', True) and w.get('kind') in ('clear', 'partly'): icon='☾'
-    return f"{icon} {round(w.get('temp', 0))}°  {w.get('city', '')}".strip()
+    import eduka_weather_fx
+    return eduka_weather_fx.chip_text(w)
 
 def weather_summary(w):
     if not w: return ''
@@ -4299,6 +4187,12 @@ class EdukaPanel(QWidget):
         QTimer.singleShot(3000, self.check_parental)
         # Accessibility (RC2): mono sound is made again at every login.
         QTimer.singleShot(7000, self.restore_accessibility)
+        # 1.2.3: a session that started with a scale below 100 %.
+        QTimer.singleShot(6000, self.repair_low_scale)
+        # 1.2.3: Documents, Music, Pictures, Videos… in the home folder (made
+        # at login by eduka-session-prepare; here once, right after an update).
+        if not (DESKTOP_CONFIG_DIR/'user-folders-1.2.3').exists():
+            QTimer.singleShot(8000, lambda: safe_popen(['/usr/lib/edukasaun-desktop/eduka-session-prepare', '--user-folders']))
         # Removable drives (checked every 3 seconds; lsblk takes a few ms).
         self.drives=[]; self._drive_keys=None
         self.drive_timer=QTimer(self); self.drive_timer.timeout.connect(self.update_drives); self.drive_timer.start(3000)
@@ -4492,6 +4386,27 @@ class EdukaPanel(QWidget):
         self.clip_history.fill_menu(m, _)
         m.exec_(QCursor.pos())
 
+    def repair_low_scale(self):
+        """1.2.3: this session started with a display scale below 100 % (an
+        older Eduka-Settings offered 75, 85 and 95 %). Qt 5 makes windows
+        smaller with it but draws their content at full size: the panel lost
+        its clock and tray, Eduka-Desktop its bottom row and the Action
+        Center its right edge. Eduka programs already use 100 % (eduka_device
+        .use_saved_scale); the setting is repaired and the desktop icons,
+        started by LXQt with the old scale, start again."""
+        try:
+            import eduka_device as edev
+        except Exception:
+            return
+        if not getattr(edev, 'LOW_SCALE_FOUND', False):
+            return
+        edev.LOW_SCALE_FOUND=False
+        try:
+            edev.repair_scale()
+        except Exception:
+            pass
+        safe_popen([sys.executable, str(Path(edev.__file__).resolve()), '--restart-desktop'])
+
     def setup_screen_tracking(self):
         """Re-layout when the resolution changes or a projector is connected."""
         self._screen_timer=QTimer(self); self._screen_timer.setSingleShot(True); self._screen_timer.timeout.connect(self.screen_changed)
@@ -4522,6 +4437,8 @@ class EdukaPanel(QWidget):
             self._notch=notch
         notch.apply_config(cfg, ui_colors(), self._composited)
         notch.set_status(self.last_status or {})
+        if self.alerts_active:
+            QTimer.singleShot(0, self.show_alert_on_clock)
         if self._fullscreen_hidden:
             notch.set_covered(True)
         if not notch.clock.isActive():
@@ -4550,7 +4467,9 @@ class EdukaPanel(QWidget):
                 'weather': lambda: self.weather if getattr(self, '_weather_on', True) else None,
                 'dnd': dnd_enabled, 'set_dnd': set_dnd, 'favorites': favorites, 'notifications': self.notifications,
                 'output_devices': output_devices, 'choose_output': choose_output_device,
-                'read_brightness': read_brightness, 'set_brightness': set_bright}
+                'read_brightness': read_brightness, 'set_brightness': set_bright,
+                # 1.2.3: a click on a warning in Eduka-Notch marks it read.
+                'alerts_read': self.alerts_read}
 
     def active_program(self):
         """(WM_CLASS, name) of the window in front, for Eduka-Notch (screen
@@ -5782,7 +5701,9 @@ class EdukaPanel(QWidget):
             danger=a.get('level') == 'danger'
             shown=False
             if notch_on:
-                shown=notch.take_notification(title, body, icon, self.toggle_action_center, 25 if danger else 14, force=True)
+                # 1.2.3: the warning shows on the dashboard of Eduka-Notch too.
+                where=(lambda n=notch: n.open(focus=True, tab='dashboard')) if notch.module_on('dashboard') else self.toggle_action_center
+                shown=notch.take_notification(title, body, icon, where, 25 if danger else 14, force=True, alert=a)
             if not shown:
                 # Eduka-Notch is off: a notification that stays, and the clock
                 # of the panel blinks until the Action Center is opened.
@@ -5798,15 +5719,24 @@ class EdukaPanel(QWidget):
         self.show_alert_on_clock()
 
     def show_alert_on_clock(self, ac=None):
+        """The newest warning on the clock card of the Action Center and
+        (1.2.3) in Eduka-Notch, until it is read."""
+        top=self.alerts_active[0] if self.alerts_active else None
+        text=''
+        if top is not None:
+            title, body=self.alert_texts(top)
+            more=len(self.alerts_active)-1
+            text=title+'\n'+body+(('\n'+_('{n} more').replace('{n}', str(more))) if more > 0 else '')
+        notch=getattr(self, '_notch', None)
+        if notch is not None:
+            try:
+                notch.set_alert(top, text)
+            except Exception:
+                pass
         ac=ac or self.action_center
         if ac is None:
             return
-        top=self.alerts_active[0] if self.alerts_active else None
-        if top is None:
-            ac.weather_bg.set_alert(None); return
-        title, body=self.alert_texts(top)
-        more=len(self.alerts_active)-1
-        ac.weather_bg.set_alert(top, title+'\n'+body+(('\n'+_('{n} more').replace('{n}', str(more))) if more > 0 else ''))
+        ac.weather_bg.set_alert(top, text)
 
     def alerts_read(self):
         """A click on the warning of the clock card: read."""

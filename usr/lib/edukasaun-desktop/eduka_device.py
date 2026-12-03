@@ -14,7 +14,7 @@ computer, a tablet or a virtual machine:
   off on laptops (many laptops type numbers instead of letters with it), on
   again when a USB or Bluetooth keyboard is plugged in;
 * the screens: size and sharpness (xrandr), for the display scale
-  Eduka-Settings → Display recommends (75 to 200 %).
+  Eduka-Settings → Display recommends (100 to 200 %).
 
 Only files of /sys and /proc are read and xrandr is asked; nothing here
 needs administrator rights.
@@ -44,14 +44,19 @@ NOT_KEYBOARD = re.compile(r'power button|sleep button|lid switch|video bus|consu
                           r'hp wmi|ideapad|thinkpad extra', re.I)
 VM_NAMES = re.compile(r'qemu|kvm|virtualbox|vmware|bochs|hyper-v|virtual machine|xen|parallels|bhyve', re.I)
 
-# Ready-made sizes of Eduka-Settings → Display → Scale (85 and 95 % since
-# 1.2.1); any size from 75 to 200 % in steps of 5 % can be set by hand.
-SCALES = (0.75, 0.85, 0.95, 1.0, 1.25, 1.5, 1.75, 2.0)
-SCALE_MIN, SCALE_MAX, SCALE_STEP = 0.75, 2.0, 0.05
+# Ready-made sizes of Eduka-Settings → Display → Scale; any size from 100 to
+# 200 % in steps of 5 % can be set by hand. 1.2.3: never below 100 % again
+# (75, 85 and 95 % were offered before): Qt 5 makes the windows of a smaller
+# scale smaller but still draws their content at full size, so Eduka-Desktop
+# lost its bottom row and favorites, the panel its clock and tray, the
+# Action Center its right edge (with black blocks) and the desktop picture
+# a strip at the right. Smaller text: Eduka-Settings → Appearance → Fonts.
+SCALES = (1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
+SCALE_MIN, SCALE_MAX, SCALE_STEP = 1.0, 2.0, 0.05
 
 
 def valid_scale(value):
-    """The scale rounded to steps of 5 %, or None outside 75-200 %."""
+    """The scale rounded to steps of 5 %, or None outside 100-200 %."""
     try:
         value = round(round(float(value) / SCALE_STEP) * SCALE_STEP, 2)
     except (TypeError, ValueError, OverflowError):
@@ -371,7 +376,7 @@ def apply_scale(scale, auto=False, cfg=None):
     gives to every program of the session."""
     value = valid_scale(scale)
     if value is None or abs(value - float(scale)) > 0.001:
-        raise ValueError('the scale must be 75 to 200 % in steps of 5 %')
+        raise ValueError('the scale must be 100 to 200 % in steps of 5 %')
     scale = value
     cfg = Path(cfg or config_home())
     env = scale_environment(scale) if scale != 1.0 else {k: None for k in scale_environment(1.5)}
@@ -385,15 +390,44 @@ def apply_scale(scale, auto=False, cfg=None):
 SCALE_KEYS = ('QT_SCALE_FACTOR', 'GDK_SCALE', 'GDK_DPI_SCALE')
 
 
+def too_small(value):
+    """True for a scale below 100 % (1.2.3: Qt 5 cannot draw it)."""
+    try:
+        return float(value) < 1 - 1e-6
+    except (TypeError, ValueError):
+        return False
+
+
 def use_saved_scale(env=None, cfg=None):
     """1.2.2: the scale saved in Eduka-Settings → Display for every program
     that starts now, without logging out first. lxqt-session keeps the scale
     of the login in its environment; Eduka-Panel, Eduka-Desktop,
     Eduka-Settings, the shortcut keys and the programs they start read the
     saved one instead (before Qt starts). A scale set later with LXQt's own
-    session settings wins. Changes `env` (os.environ by default); True when
-    the saved scale is used."""
+    session settings wins. 1.2.3: a scale below 100 % is never used (see
+    SCALES): the session that still has one starts its programs at 100 %.
+    Changes `env` (os.environ by default); True when the saved scale is
+    used."""
+    global LOW_SCALE_FOUND
+    own = env is None
     env = os.environ if env is None else env
+    low = too_small(env.get('QT_SCALE_FACTOR'))     # the scale this program got
+    used = _saved_scale(env, cfg)
+    if too_small(env.get('QT_SCALE_FACTOR')):
+        low = True
+        for key in SCALE_KEYS:
+            env.pop(key, None)
+    if own and low:
+        LOW_SCALE_FOUND = True
+    return used
+
+
+# True when this program was started with a scale below 100 % (1.2.3):
+# Eduka-Panel then repairs the setting and starts the desktop icons again.
+LOW_SCALE_FOUND = False
+
+
+def _saved_scale(env, cfg=None):
     cfg = Path(cfg or config_home())
     path = display_file(cfg)
     try:
@@ -418,6 +452,28 @@ def use_saved_scale(env=None, cfg=None):
     else:
         env.update(scale_environment(scale))
     return True
+
+
+def repair_scale(cfg=None):
+    """1.2.3, at every login before LXQt starts: a scale below 100 % saved
+    by an older Eduka-Settings (or written into LXQt's session settings) is
+    set back to 100 %, so the session starts whole. True when repaired."""
+    cfg = Path(cfg or config_home())
+    low = False
+    try:
+        data = json.loads(display_file(cfg).read_text(encoding='utf-8'))
+        low = isinstance(data, dict) and too_small(data.get('scale', 1.0))
+    except (OSError, ValueError):
+        pass
+    try:
+        m = re.search(r'^\s*QT_SCALE_FACTOR\s*=\s*([0-9.]+)\s*$',
+                      (cfg/'lxqt'/'session.conf').read_text(encoding='utf-8', errors='ignore'), re.M)
+        low = low or bool(m and too_small(m.group(1)))
+    except OSError:
+        pass
+    if low:
+        apply_scale(1.0, cfg=cfg)
+    return low
 
 
 def _desktop_processes():

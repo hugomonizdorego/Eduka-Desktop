@@ -61,6 +61,11 @@ class AboutDialog(QDialog):
         details.setOpenExternalLinks(True)
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('A display scale below 100 % (offered before) is set back to 100 % at login: with it Qt 5 cut off Eduka-Desktop, the panel and the Action Center and drew black blocks, also after logging out and choosing a language. 100 to 200 % stay; smaller letters: Eduka-Settings → Fonts.'),
+            _('The folders Documents, Downloads, Music, Pictures, Videos, Templates and Public are in every home folder again, and the file manager shows them in its side pane.'),
+            _('The calendar of Eduka-Notch is no longer black (see-through, glass and dark looks): today and the chosen day are round, holidays red, days with events have a dot.'),
+            _('Eduka-Notch: the weather moves behind the clock and on the weather page like in the Action Center, warnings pulse on the notch and in their notification, tabs fade in, and dark icons stay readable on dark looks.'),
+            _('Eduka-Notch shows the flag with the internet address on the dashboard, on the Wi-Fi & Bluetooth page (with the address of this computer) and in its menu; Eduka-Settings → Eduka-Notch → Look switches the address off.'),
             _('Eduka-Panel: Always show, Always hide or Smart hide (Eduka-Settings → Eduka-Panel → Display mode), so programs can use the whole screen; the panel comes back at its screen edge.'),
             _('The display scale is used at once, without logging out: Eduka-Panel, Eduka-Desktop, the desktop icons and Eduka-Settings start again in the new size.'),
             _('Screen brightness works on LXQt again, with the slider and the brightness keys (through systemd-logind, no password), and shows its value.'),
@@ -109,6 +114,7 @@ class AboutDialog(QDialog):
             ('BMKG', 'Badan Meteorologi, Klimatologi, dan Geofisika', 'https://data.bmkg.go.id', _('Free service'), _('Earthquakes and tsunami potential in Indonesia and Timor-Leste')),
             ('GDACS', _('United Nations and European Commission'), 'https://www.gdacs.org', _('Free service'), _('Cyclones, floods, volcanoes and other disasters')),
             ('Nager.Date', 'Nager', 'https://date.nager.at', 'MIT', _('National holidays')),
+            ('xdg-user-dirs', _('freedesktop.org developers'), 'https://www.freedesktop.org/wiki/Software/xdg-user-dirs/', 'GPL-2.0+', _('The folders of the account')),
             ('Radio Browser', 'radio-browser.info', 'https://www.radio-browser.info', _('Free service'), _('Internet radio stations')),
             ('Frankfurter', 'frankfurter.dev', 'https://frankfurter.dev', _('Free service'), _('Exchange rates of the European Central Bank')),
             ('Claude, Anthropic Python SDK', 'Anthropic', 'https://github.com/anthropics/anthropic-sdk-python', 'MIT', _('AI chat and translation (with a key of the school; installed separately)')),

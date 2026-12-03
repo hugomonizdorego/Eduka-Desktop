@@ -19,14 +19,15 @@ import subprocess
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import QDate, QFileInfo, QLocale, QMimeData, QRectF, QSize, Qt, QTime, QTimer, QUrl, pyqtSignal
-from PyQt5.QtGui import QColor, QFont, QIcon, QImageReader, QPainter, QPixmap, QTextCharFormat
+from PyQt5.QtCore import QDate, QFileInfo, QLocale, QMimeData, QPointF, QRectF, QSize, Qt, QTime, QTimer, QUrl, pyqtSignal
+from PyQt5.QtGui import QColor, QFont, QFontMetrics, QIcon, QImageReader, QPainter, QPen, QPixmap, QPolygonF, QTextCharFormat
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QFileIconProvider, QFrame,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
-                             QPlainTextEdit, QProgressBar, QPushButton, QSlider, QSpinBox, QStackedWidget, QTextBrowser,
-                             QTimeEdit, QToolButton, QVBoxLayout, QWidget)
+                             QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
+                             QTextBrowser, QTimeEdit, QToolButton, QVBoxLayout, QWidget)
 
 import eduka_notch_data as nd
+import eduka_weather_fx as wfx
 from eduka_notch import TOGGLES, clock_text, open_path, run_detached, run_in_thread
 
 try:
@@ -163,6 +164,65 @@ NIGHT = {'on': False}
 AWAKE = {'proc': None}
 
 
+class SkyFrame(QFrame):
+    """1.2.3: a card of Eduka-Notch with the animated weather and warnings
+    of the Action Center behind its words (eduka_weather_fx): sun, moon and
+    stars, clouds, rain, snow, fog or lightning, and a warning for this place
+    as a pulsing tint with rings (a click marks it read). It moves only
+    while it is shown and the animations of Eduka-Notch are on."""
+
+    def __init__(self, notch, chip=True, label_at='top', seed=7):
+        super().__init__()
+        self.setObjectName('notchCard')
+        self.notch = notch; self.chip = chip; self.label_at = label_at
+        self.sky = wfx.Sky(seed); self.t = 0.0
+        self.weather = None; self.alert = None; self.alert_text = ''; self.left_text = ''; self.left_pix = None
+        self.timer = QTimer(self); self.timer.setInterval(wfx.FRAME_MS); self.timer.timeout.connect(self._tick)
+
+    def set_state(self, weather, alert=None, alert_text='', left_text='', left_pix=None):
+        self.weather = weather or None; self.alert = alert or None; self.alert_text = alert_text if alert else ''
+        self.left_text = left_text or ''; self.left_pix = left_pix
+        self.setCursor(Qt.PointingHandCursor if self.alert else Qt.ArrowCursor)
+        self.setToolTip((self.alert_text + '\n' + _('Click to mark it as read.')) if self.alert else '')
+        self._sync(); self.update()
+
+    def _sync(self):
+        live = bool(self.weather or self.alert) and self.isVisible() and self.notch.is_open and self.notch.animations()
+        if live and not self.timer.isActive():
+            self.timer.start()
+        elif not live and self.timer.isActive():
+            self.timer.stop()
+
+    def showEvent(self, e):
+        super().showEvent(e); self._sync()
+
+    def hideEvent(self, e):
+        self.timer.stop(); super().hideEvent(e)
+
+    def _tick(self):
+        if not self.notch.is_open:
+            self.timer.stop(); return
+        self.t += self.timer.interval() / 1000.0
+        self.update()
+
+    def mousePressEvent(self, e):
+        if self.alert and e.button() == Qt.LeftButton:
+            self.notch.alert_read(); e.accept(); return
+        super().mousePressEvent(e)
+
+    def paintEvent(self, e):
+        super().paintEvent(e)                       # the card of the style sheet
+        if not (self.weather or self.alert or self.left_text or self.left_pix is not None):
+            return
+        _b, _text, sub, _accent, _l = self.notch.palette_colors()
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        self.sky.paint(p, QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), self.weather, self.t,
+                       dark=not self.notch.is_light(), ink=sub, radius=self.notch.s(16),
+                       chip=wfx.chip_text(self.weather) if self.chip and self.weather else '',
+                       alert=self.alert, alert_text=self.alert_text, label_at=self.label_at,
+                       chip_left=self.left_text, chip_left_pixmap=self.left_pix)
+
+
 def active_outputs():
     out = quiet_run(['xrandr', '--current'])
     return [m.group(1) for m in re.finditer(r'^(\S+) connected(?: primary)? \d+x\d+\+', out, re.M)]
@@ -227,13 +287,21 @@ def set_dark_theme(on):
 class DashboardPage(Page):
     def build(self):
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
-        today, tl = self.card()
+        # 1.2.3: the weather and the warnings move behind the clock, as in
+        # the Action Center; the flag and the internet address at the bottom.
+        today = SkyFrame(self.notch, chip=True, label_at='bottom')
+        tl = QVBoxLayout(today); tl.setContentsMargins(self.s(12), self.s(9), self.s(12), self.s(9)); tl.setSpacing(self.s(4))
+        self.today, self.today_layout = today, tl
         self.big = QLabel(); self.big.setObjectName('notchBig')
         self.date = QLabel(); self.date.setObjectName('notchTitle'); self.date.setWordWrap(True)
         self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
-        self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setWordWrap(True); self.next_event.setObjectName('notchSub')
-        self.next_task = QLabel(); self.next_task.setWordWrap(True)
-        self.world = self.sub()
+        self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setObjectName('notchSub')
+        self.next_task = QLabel()
+        self.world = self.sub(); self.world.setWordWrap(False)
+        for lab in (self.next_event, self.next_task, self.world):
+            lab.setMinimumWidth(1); lab.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        for lab in (self.next_event, self.next_task):
+            lab.setWordWrap(True)
         for w in (self.big, self.date, self.daybar, self.weather, self.next_event, self.next_task, self.world):
             tl.addWidget(w)
         tl.addStretch(1)
@@ -264,7 +332,8 @@ class DashboardPage(Page):
         for i, key in enumerate(self.cfg['dash_toggles']):
             b = QToolButton(); b.setObjectName('notchToggle'); b.setCheckable(key != 'lock')
             fallbacks = {'dnd': 'preferences-system-notifications', 'awake': 'video-display', 'night': 'weather-clear-night'}
-            b.setIcon(icon(icons[key], fallbacks.get(key, 'preferences-system'))); b.setIconSize(QSize(self.s(18), self.s(18)))
+            name = icons[key] if QIcon.hasThemeIcon(icons[key]) else fallbacks.get(key, 'preferences-system')
+            b.setIcon(self.notch.themed_icon(name)); b.setIconSize(QSize(self.s(18), self.s(18)))
             b.setText(_(short[key])); b.setToolTip(_(names[key])); b.setAccessibleName(_(names[key]))
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             b.setFixedSize(self.s(66), self.s(56)); b.setCursor(Qt.PointingHandCursor)
@@ -327,7 +396,10 @@ class DashboardPage(Page):
         if 'bluetooth' in self.toggles:
             self.toggles['bluetooth'].setEnabled(bool(st.get('bt_hw', True)))
         w = self.notch.helpers.get('weather', lambda: None)()
-        self.weather.setText(f"{round(w['temp'])}°C · {w.get('city', '')}" if w else _('Weather: switch it on in Eduka-Settings → Clock & Weather.'))
+        # The weather is the chip at the bottom of the card; without it, how to switch it on.
+        self.weather.setText('' if w else _('Weather: switch it on in Eduka-Settings → Clock & Weather.'))
+        self.weather.setVisible(not w)
+        self.show_sky()
         nxt = self.notch.next_event(2)
         text = ('📅 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else ''
         hol = self.notch.next_holiday()
@@ -336,11 +408,35 @@ class DashboardPage(Page):
             days, name = hol
             when = _('today') if days == 0 else (_('tomorrow') if days == 1 else _('in {n} days').replace('{n}', str(days)))
             text = f'🎉 {name} · {when}'
-        self.next_event.setText(text)
+        self.set_line(self.next_event, text)
         t = nd.next_todo(self.notch.todos)
-        self.next_task.setText(('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
-        places = self.cfg['places'][:3]
-        self.world.setText('  ·  '.join(f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places))
+        self.set_line(self.next_task, ('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
+        # Two world clocks fit on one line (the World clock page has all).
+        places = self.cfg['places'][:2]
+        self.set_line(self.world, '  ·  '.join(f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places))
+
+    def set_line(self, label, text):
+        """At most one line (two for the next event and to-do), shortened
+        with … when the card is too narrow (1.2.3: long words of other
+        languages no longer push the card out)."""
+        width = label.width() if label.width() > self.s(60) else self.today.width() - self.s(24)
+        lines = 2 if label.wordWrap() else 1
+        label.setToolTip(text if text else '')
+        label.setText(QFontMetrics(label.font()).elidedText(text, Qt.ElideRight, max(self.s(60), width * lines - self.s(24) * (lines - 1))))
+        label.setVisible(bool(text))
+
+    def show_sky(self):
+        """The weather, the warning and the flag with the address."""
+        w = self.notch.helpers.get('weather', lambda: None)()
+        n = self.notch
+        flag = n.flag_pixmap(self.s(12)) if n.flag_shown() else None
+        self.today.set_state(w, n.alert, n.alert_text, n.address_text(), flag)
+        chips = bool(w) or bool(n.address_text()) or flag is not None
+        bottom = self.s(9) + (self.s(24) if chips else 0) + (self.s(50) if n.alert else 0)
+        self.today_layout.setContentsMargins(self.s(12), self.s(9), self.s(12), bottom)
+
+    def show_place(self):
+        self.show_sky()
 
     def tick(self):
         loc = QLocale()
@@ -652,10 +748,88 @@ class RadioPage(Page):
 
 
 # ---------------------------------------------------------------- Calendar
+HOLIDAY_RED = '#e5484d'
+
+
+class NotchCalendar(QCalendarWidget):
+    """1.2.3: the days are drawn by Eduka-Notch itself, on its own
+    background. Qt drew every day of its calendar black as soon as that
+    background was not completely solid (glass themes, "See-through" below
+    100 %), with dark numbers on it. As in the Action Center today is an
+    accent circle and the chosen day a ring; national holidays are red, days
+    of remembrance underlined and days with events get a small dot."""
+
+    def __init__(self, notch):
+        super().__init__()
+        self.notch = notch
+        self.event_days = set()          # QDate
+        self.holiday_days = {}           # QDate → 'holiday' or 'remembrance'
+
+    def color_arrows(self):
+        """The month arrows in the text color of the look (the icons of the
+        icon theme were dark on the black and dark looks)."""
+        text = self.notch.palette_colors()[1]
+        for name, left in (('qt_calendar_prevmonth', True), ('qt_calendar_nextmonth', False)):
+            b = self.findChild(QToolButton, name)
+            if b is None:
+                continue
+            size = self.notch.s(16)
+            pix = QPixmap(size * 2, size * 2); pix.fill(Qt.transparent); pix.setDevicePixelRatio(2)
+            p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(QPen(text, 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            m, c = size * 0.36, size / 2
+            if left:
+                p.drawPolyline(QPolygonF([QPointF(c + m * 0.5, c - m), QPointF(c - m * 0.5, c), QPointF(c + m * 0.5, c + m)]))
+            else:
+                p.drawPolyline(QPolygonF([QPointF(c - m * 0.5, c - m), QPointF(c + m * 0.5, c), QPointF(c - m * 0.5, c + m)]))
+            p.end()
+            b.setIcon(QIcon(pix)); b.setIconSize(QSize(size, size))
+
+    def paintCell(self, p, rect, date):
+        _brush, text, sub, accent, _line = self.notch.palette_colors()
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(rect).adjusted(1.5, 1.5, -1.5, -1.5)
+        side = min(r.width(), r.height())
+        circle = QRectF(r.center().x() - side / 2, r.center().y() - side / 2, side, side)
+        other = date.month() != self.monthShown() or date.year() != self.yearShown()
+        kind = self.holiday_days.get(date)
+        weekend = date.dayOfWeek() in (6, 7)
+        color = QColor(HOLIDAY_RED) if kind == 'holiday' or weekend else QColor(text)
+        font = QFont(self.font())
+        if kind == 'holiday':
+            font.setBold(True)
+        if kind == 'remembrance':
+            font.setUnderline(True)
+        today = date == QDate.currentDate()
+        if other:
+            color = QColor(sub); color.setAlpha(150)
+        if today:                        # as in the Action Center
+            p.setPen(Qt.NoPen); p.setBrush(accent); p.drawEllipse(circle)
+            color = QColor('#ffffff'); font.setBold(True)
+        elif date == self.selectedDate():
+            p.setPen(QPen(accent, 2)); p.setBrush(Qt.NoBrush)
+            p.drawEllipse(circle.adjusted(1, 1, -1, -1))
+            font.setBold(True)
+        p.setFont(font); p.setPen(color)
+        p.drawText(rect, Qt.AlignCenter, str(date.day()))
+        if date in self.event_days and not other:
+            dot = QColor('#ffffff') if today else QColor(accent)
+            p.setPen(Qt.NoPen); p.setBrush(dot)
+            d = max(3.0, side * 0.1)
+            p.drawEllipse(QRectF(circle.center().x() - d / 2, circle.bottom() - d * 1.9, d, d))
+        p.restore()
+
+
 class CalendarPage(Page):
     def build(self):
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
-        self.cal = QCalendarWidget(); self.cal.setGridVisible(False); self.cal.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+        self.cal = NotchCalendar(self.notch); self.cal.setGridVisible(False)
+        self.cal.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+        weekend = QTextCharFormat(); weekend.setForeground(QColor(HOLIDAY_RED))
+        for day in (Qt.Saturday, Qt.Sunday):
+            self.cal.setWeekdayTextFormat(day, weekend)
+        self.cal.color_arrows()
         self.cal.setFirstDayOfWeek(Qt.Monday); self.cal.selectionChanged.connect(self.show_day)
         self.cal.currentPageChanged.connect(lambda *_a: self.mark_days())
         row.addWidget(self.cal, 5)
@@ -675,29 +849,32 @@ class CalendarPage(Page):
     def refresh(self):
         self.mark_days(); self.show_day()
 
+    def apply_config(self):
+        self.cal.color_arrows(); self.cal.update()
+
     def mark_days(self):
-        """Days with events in the accent color; national holidays in red
-        and remembrance days underlined (1.2.2), with their name as tip."""
-        accent = self.notch.palette_colors()[3]
-        fmt = QTextCharFormat(); fmt.setFontWeight(QFont.Bold); fmt.setForeground(accent)
+        """Days with events get a dot; national holidays are red and
+        remembrance days underlined (1.2.2), with their name as tip. 1.2.3:
+        drawn by NotchCalendar; the formats only carry the tips."""
         self.cal.setDateTextFormat(QDate(), QTextCharFormat())
         y, m = self.cal.yearShown(), self.cal.monthShown()
         first = dt.date(y, m, 1); last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+        events, holidays = set(), {}
         for start, _e, _x in nd.occurrences(self.notch.all_events(), first, last):
             d = start.date() if isinstance(start, dt.datetime) else start
-            self.cal.setDateTextFormat(QDate(d.year, d.month, d.day), fmt)
+            events.add(QDate(d.year, d.month, d.day))
         day = first
         while day <= last:
             found = self.notch.holidays_on(day)
             if found:
-                hf = QTextCharFormat(self.cal.dateTextFormat(QDate(day.year, day.month, day.day)))
-                if any(h.get('kind') == 'holiday' and not h.get('regional') for h in found):
-                    hf.setForeground(QColor('#e5484d')); hf.setFontWeight(QFont.Bold)
-                else:
-                    hf.setFontUnderline(True)
-                hf.setToolTip('\n'.join(self.notch.holiday_name(h) for h in found))
-                self.cal.setDateTextFormat(QDate(day.year, day.month, day.day), hf)
+                q = QDate(day.year, day.month, day.day)
+                national = any(h.get('kind') == 'holiday' and not h.get('regional') for h in found)
+                holidays[q] = 'holiday' if national else 'remembrance'
+                hf = QTextCharFormat(); hf.setToolTip('\n'.join(self.notch.holiday_name(h) for h in found))
+                self.cal.setDateTextFormat(q, hf)
             day += dt.timedelta(days=1)
+        self.cal.event_days, self.cal.holiday_days = events, holidays
+        self.cal.update()
 
     def show_day(self):
         q = self.cal.selectedDate(); day = dt.date(q.year(), q.month(), q.day())
@@ -707,7 +884,7 @@ class CalendarPage(Page):
             kind = _('National holiday') if h.get('kind') == 'holiday' and not h.get('regional') else _('Remembrance day')
             it = QListWidgetItem(icon('flag', 'emblem-important'), f"{self.notch.holiday_name(h)}\n{kind}")
             if h.get('kind') == 'holiday':
-                it.setForeground(QColor('#e5484d'))
+                it.setForeground(QColor(HOLIDAY_RED))
             self.events.addItem(it)
         nxt = self.notch.next_holiday()
         if nxt is not None:
@@ -1978,7 +2155,27 @@ def bt_list():
 
 class NetworkPage(Page):
     def build(self):
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        page = QVBoxLayout(self); page.setContentsMargins(0, 0, 0, 0); page.setSpacing(self.s(8))
+        # 1.2.3: the country with its flag and the internet addresses.
+        place = QFrame(); place.setObjectName('notchCard')
+        pl = QHBoxLayout(place); pl.setContentsMargins(self.s(12), self.s(6), self.s(8), self.s(6)); pl.setSpacing(self.s(10))
+        self.place_flag = QLabel(); self.place_flag.setFixedSize(self.s(34), self.s(24)); self.place_flag.setAlignment(Qt.AlignCenter)
+        words = QVBoxLayout(); words.setSpacing(0)
+        self.place_name = QLabel(); self.place_name.setObjectName('notchTitle')
+        self.place_ips = self.sub(); self.place_ips.setWordWrap(False); self.place_ips.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        words.addWidget(self.place_name); words.addWidget(self.place_ips)
+        self.copy_ip = QToolButton(); self.copy_ip.setObjectName('notchIcon'); self.copy_ip.setIcon(icon('edit-copy'))
+        self.copy_ip.setIconSize(QSize(self.s(16), self.s(16))); self.copy_ip.setFixedSize(self.s(30), self.s(30))
+        self.copy_ip.setToolTip(_('Copy the internet address')); self.copy_ip.setAccessibleName(_('Copy the internet address'))
+        self.copy_ip.setCursor(Qt.PointingHandCursor); self.copy_ip.clicked.connect(self.copy_address)
+        again = QToolButton(); again.setObjectName('notchIcon'); again.setIcon(icon('view-refresh'))
+        again.setIconSize(QSize(self.s(16), self.s(16))); again.setFixedSize(self.s(30), self.s(30))
+        again.setToolTip(_('Ask again')); again.setAccessibleName(_('Ask again')); again.setCursor(Qt.PointingHandCursor)
+        again.clicked.connect(lambda: (self.notch.refresh_place(force=True), self.notch.refresh_addresses(force=True)))
+        pl.addWidget(self.place_flag); pl.addLayout(words, 1); pl.addWidget(self.copy_ip); pl.addWidget(again)
+        page.addWidget(place)
+        row = QHBoxLayout(); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        page.addLayout(row, 1)
         wifi, wl = self.card(_('Wi-Fi'))
         self.wifi_on = QPushButton(_('Wi-Fi on')); self.wifi_on.setCheckable(True)
         self.wifi_on.clicked.connect(lambda on: (run_detached(['nmcli', 'radio', 'wifi', 'on' if on else 'off']), QTimer.singleShot(1500, self.refresh)))
@@ -1998,7 +2195,39 @@ class NetworkPage(Page):
         row.addWidget(bt, 4)
         self.status_line = self.sub(); bl.addWidget(self.status_line)
 
+    def show_place(self):
+        """Timor-Leste · Dili / Internet: 180.189.10.5 · This computer:
+        192.168.1.23 (wlan0). The addresses are hidden when Eduka-Settings
+        → Eduka-Notch → Look says so."""
+        n = self.notch; info = n.place_info or {}
+        cc = str(info.get('cc') or '')
+        self.place_flag.setPixmap(n.flag_pixmap(self.s(20)) if cc else icon('network-workgroup').pixmap(QSize(self.s(22), self.s(22))))
+        name = '  ·  '.join(x for x in (str(info.get('country') or ''), str(info.get('city') or '')) if x)
+        self.place_name.setText(name or _('The country is not known yet'))
+        how = {'internet': _('from the internet address'), 'timezone': _('from the time zone of this computer')}
+        self.place_name.setToolTip(how.get(info.get('source'), ''))
+        parts = []
+        if n.cfg.get('ip'):
+            if n.public_ip():
+                parts.append(_('Internet: {ip}').replace('{ip}', n.public_ip()))
+            for name_, ip in n.local_ips[:2]:
+                parts.append(_('This computer: {ip}').replace('{ip}', ip) + (f' ({name_})' if name_ else ''))
+            if not parts:
+                parts.append(_('No network connection') if not n.online() else _('Looking for the addresses…'))
+        text = '  ·  '.join(parts)
+        width = max(self.s(120), self.place_ips.width() or self.s(420))
+        self.place_ips.setText(QFontMetrics(self.place_ips.font()).elidedText(text, Qt.ElideRight, width))
+        self.place_ips.setToolTip('\n'.join(parts)); self.place_ips.setVisible(bool(parts))
+        self.copy_ip.setVisible(bool(n.address_text()))
+
+    def copy_address(self):
+        ip = self.notch.address_text()
+        if ip:
+            QApplication.clipboard().setText(ip)
+            self.status_line.setText(_('Copied: {ip}').replace('{ip}', ip))
+
     def refresh(self):
+        self.show_place()
         st = self.notch.status or {}
         self.wifi_on.setChecked(bool(st.get('wifi_on'))); self.bt_on.setChecked(bool(st.get('bt_on')))
         self.bt_on.setEnabled(bool(st.get('bt_hw'))); self.status_line.setText(_('Searching…'))
@@ -2170,11 +2399,15 @@ def fetch_forecast(lat, lon, days):
 class WeatherPage(Page):
     def build(self):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(8))
-        now, nl = self.card()
-        self.now_icon = QLabel(); self.now_temp = QLabel(); self.now_temp.setObjectName('notchBig')
+        # 1.2.3: the weather of now moves (eduka_weather_fx), with a warning
+        # for this place on it as in the Action Center.
+        now = SkyFrame(self.notch, chip=False, label_at='bottom', seed=11); self.now = now
+        now.setMinimumHeight(self.s(96))
+        nl = QVBoxLayout(now); nl.setContentsMargins(self.s(14), self.s(8), self.s(14), self.s(8)); self.now_layout = nl
+        self.now_temp = QLabel(); self.now_temp.setObjectName('notchBig')
         self.now_text = QLabel(); self.now_text.setObjectName('notchTitle'); self.now_text.setWordWrap(True)
         words = QVBoxLayout(); words.addWidget(self.now_text); self.now_sub = self.sub(); words.addWidget(self.now_sub)
-        nl.addLayout(self.row(self.now_icon, self.now_temp, words, None))
+        nl.addLayout(self.row(self.now_temp, words, None))
         v.addWidget(now)
         self.days = QHBoxLayout(); self.days.setSpacing(self.s(6)); v.addLayout(self.days, 1)
         self.status_line = self.sub(); v.addWidget(self.status_line)
@@ -2186,11 +2419,11 @@ class WeatherPage(Page):
             on = read_panel_config().get('weather', True) is not False
         except Exception:
             WEATHER_KINDS, WEATHER_TEXT, on = {}, {}, True
+        self.show_sky()
         if not w:
             self.now_text.setText(_('No weather yet')); self.now_temp.setText('')
             self.now_sub.setText(_('The weather of Eduka-Panel (Open-Meteo) is used: Eduka-Settings → Clock & Weather.'))
             return
-        self.now_icon.setPixmap(icon(WEATHER_ICONS.get(w.get('kind'), 'weather-overcast')).pixmap(QSize(self.s(56), self.s(56))))
         self.now_temp.setText(f"{round(w['temp'])}°")
         self.now_text.setText(_(WEATHER_TEXT.get(w.get('kind'), 'Cloudy')) + ' · ' + str(w.get('city', '')))
         rng = f"{round(w['tmin'])}° – {round(w['tmax'])}°" if w.get('tmin') is not None and w.get('tmax') is not None else ''
@@ -2202,6 +2435,13 @@ class WeatherPage(Page):
             self.status_line.setText(_('Fetching the forecast…'))
             run_in_thread(self, lambda: fetch_forecast(w['lat'], w['lon'], self.cfg['weather_days']),
                           lambda res: self.show_days(res if isinstance(res, list) else cache.get('days', []), WEATHER_KINDS))
+
+    def show_sky(self):
+        w = self.notch.helpers.get('weather', lambda: None)()
+        self.now.set_state(w, self.notch.alert, self.notch.alert_text)
+        alert = bool(self.notch.alert)
+        self.now.setMinimumHeight(self.s(124) if alert else self.s(96))
+        self.now_layout.setContentsMargins(self.s(14), self.s(8), self.s(60), self.s(8) + (self.s(34) if alert else 0))
 
     def show_days(self, days, kinds):
         while self.days.count():
