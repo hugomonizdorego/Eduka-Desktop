@@ -3207,12 +3207,28 @@ def _theme_exists(name):
     return False
 
 
+def lxqt_system_conf_files():
+    """The lxqt.conf files LXQt itself reads after the account's own:
+    $XDG_CONFIG_DIRS (/etc/xdg), then /usr/share (startlxqt adds it)."""
+    dirs=[d for d in os.environ.get('XDG_CONFIG_DIRS', '').split(':') if d.startswith('/')] + ['/etc/xdg', '/usr/share']
+    out=[]
+    for d in dirs:
+        p=Path(d)/'lxqt'/'lxqt.conf'
+        if p not in out:
+            out.append(p)
+    return out
+
+
 def _theme_candidates():
     names=[]
-    # 1) LXQt Appearance Configuration has priority.
-    for pth in lxqt_appearance_files():
+    # 1) LXQt Appearance Configuration has priority: the account's lxqt.conf,
+    # then (1.2.3) the system's, as LXQt reads them. Before, the GTK files
+    # came first, so Eduka-Panel could use another icon theme than the LXQt
+    # programs (an icon theme made for dark panels: white status icons).
+    home_lxqt=Path.home()/'.config/lxqt/lxqt.conf'
+    for pth in [home_lxqt] + lxqt_system_conf_files() + [p for p in lxqt_appearance_files() if p != home_lxqt]:
         for n in _read_theme_names_from_file(pth):
-            if n and n not in names:
+            if n and n not in names and (_theme_exists(n) or n == 'hicolor'):
                 names.append(n)
     # 2) Environment and current Qt theme.
     for env in ['QT_ICON_THEME','GTK_ICON_THEME','XDG_CURRENT_DESKTOP']:
@@ -3400,6 +3416,52 @@ def get_icon(name, fallback='application-x-executable'):
     ic=QIcon(GENERIC_ICON) if os.path.exists(GENERIC_ICON) else QIcon()
     _ICON_OBJECT_CACHE[cache_key]=ic
     return ic
+
+_INK_ICON_CACHE = {}
+
+def ink_icon(icon, color, size=22):
+    """1.2.3: a one-color (symbolic) icon drawn in `color`, so the status
+    icons of Eduka-Panel stay readable with any icon theme. An icon theme
+    made for dark panels draws them white, which was invisible on the light
+    panel (after logging in again only the battery percentage and the red
+    badge were left). Colored icons are returned as they are."""
+    if icon is None or icon.isNull():
+        return icon
+    from PyQt5.QtGui import QPixmap, QPainter, QImage, QColor
+    color=QColor(color)
+    try:
+        from PyQt5.QtWidgets import QApplication
+        dpr=max(1.0, float(QApplication.instance().devicePixelRatio())) if QApplication.instance() else 1.0
+    except Exception:
+        dpr=1.0
+    key=(icon.cacheKey(), color.rgba(), int(size), dpr)
+    if key in _INK_ICON_CACHE:
+        return _INK_ICON_CACHE[key]
+    px=max(8, int(round(size*dpr)))
+    pix=icon.pixmap(QSize(px, px))
+    img=pix.toImage().convertToFormat(QImage.Format_ARGB32)
+    seen=colored=0
+    step=max(1, img.width()//24)
+    for y in range(0, img.height(), step):
+        for x in range(0, img.width(), step):
+            c=img.pixelColor(x, y)
+            if c.alpha() < 80:
+                continue
+            seen+=1
+            if c.hsvSaturation() > 70 and c.value() > 60:
+                colored+=1
+    if not seen or colored > seen*0.15:
+        out=icon                                 # a colored icon (or empty)
+    else:
+        tinted=QPixmap(pix.size()); tinted.fill(Qt.transparent)
+        p=QPainter(tinted); p.drawPixmap(0, 0, pix)
+        p.setCompositionMode(QPainter.CompositionMode_SourceIn); p.fillRect(tinted.rect(), color); p.end()
+        tinted.setDevicePixelRatio(dpr)
+        out=QIcon(tinted)
+    if len(_INK_ICON_CACHE) > 300:
+        _INK_ICON_CACHE.clear()
+    _INK_ICON_CACHE[key]=out
+    return out
 
 def menu_button_icon_size(icon, height, keep_aspect=True):
     """Size for the Eduka-Menu button image.

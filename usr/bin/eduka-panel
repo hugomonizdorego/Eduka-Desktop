@@ -1884,6 +1884,16 @@ class GripBar(QWidget):
             e.accept()
 
 
+def panel_ink():
+    """The color of the one-color icons of the panel."""
+    return '#e0e0e0' if is_dark_theme() else '#183c35'
+
+def tray_icon(name, fallback='application-x-executable', size=22):
+    """1.2.3: a status icon of the panel in the panel's own ink when the
+    icon theme draws it in one color (eduka_common.ink_icon): with an icon
+    theme for dark panels they were white on the light panel."""
+    return ink_icon(get_icon(name, fallback), panel_ink(), size)
+
 def network_pixmap(kind, led_on=True, size=24, color='#2d4a43', signal=None):
     """Network picture: Wi-Fi bars, or a LAN port with a small light that
     is green (blinking) when the cable works and red when offline."""
@@ -1891,7 +1901,7 @@ def network_pixmap(kind, led_on=True, size=24, color='#2d4a43', signal=None):
         level='excellent' if (signal or 100) >= 75 else 'good' if signal >= 50 else 'ok' if signal >= 25 else 'weak'
         icon=get_icon(f'network-wireless-signal-{level}', 'network-wireless')
         if not icon.isNull():
-            return icon.pixmap(size, size)
+            return ink_icon(icon, color, size).pixmap(size, size)
     pix=QPixmap(size*2, size*2); pix.fill(Qt.transparent); pix.setDevicePixelRatio(2.0)
     p=QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
     ink=qcolor(color); s=size/24.0
@@ -2087,7 +2097,8 @@ class ActionCenter(PopupFrame):
         for col in range(6): grid.setColumnStretch(col, 1)
         for i,(key,label,icon) in enumerate(self.TILES):
             t=QToolButton(); t.setObjectName('acTile'); t.setText(tr('dnd') if key == 'dnd' else label)
-            t.setIcon(get_icon(icon,'video-display' if key == 'display' else 'preferences-system-notifications' if key == 'dnd' else 'preferences-system'))
+            t.setProperty('eduka_icon', (icon, 'video-display' if key == 'display' else 'preferences-system-notifications' if key == 'dnd' else 'preferences-system'))
+            t.setIcon(ink_icon(get_icon(*t.property('eduka_icon')), panel_ink(), 22))
             t.setIconSize(QSize(24,24)); t.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             # Tiles share the width, so a scroll bar never cuts the last column.
             t.setMinimumWidth(92); t.setFixedHeight(54); t.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -2470,6 +2481,10 @@ class ActionCenter(PopupFrame):
         t=self.tiles[key]
         if bool(t.property('on')) != bool(on):
             t.setProperty('on', bool(on)); t.style().unpolish(t); t.style().polish(t)
+            # 1.2.3: one-color icons in the color of the tile's words.
+            names=t.property('eduka_icon')
+            if names and key != 'network':
+                t.setIcon(ink_icon(get_icon(*names), '#ffffff' if on else panel_ink(), 22))
         t.setEnabled(enabled)
         t.setToolTip(tip or t.text())
         if key in ('network','bluetooth','airplane','dnd'):
@@ -4252,12 +4267,12 @@ class EdukaPanel(QWidget):
         self.battery=QPushButton(); self.battery.setObjectName('batteryButton'); self.battery.clicked.connect(self.battery_popup); self.battery.setContextMenuPolicy(Qt.CustomContextMenu); self.battery.customContextMenuRequested.connect(self.battery_context)
         self.vol=QPushButton(); self.vol.setObjectName('trayButton'); self.vol.clicked.connect(self.volume_popup); self.vol.setContextMenuPolicy(Qt.CustomContextMenu); self.vol.customContextMenuRequested.connect(self.volume_context)
         self.eus=QPushButton(); self.eus.setObjectName('updateButton'); self.eus.setVisible(False); self.eus.clicked.connect(self.open_eus); self.eus.setContextMenuPolicy(Qt.CustomContextMenu); self.eus.customContextMenuRequested.connect(self.eus_context)
-        self.notif=QPushButton(); self.notif.setObjectName('trayButton'); self.notif.setIcon(get_icon('preferences-system-notifications')); self.notif.clicked.connect(self.notification_popup); self.notif.setContextMenuPolicy(Qt.CustomContextMenu); self.notif.customContextMenuRequested.connect(self.notification_context)
+        self.notif=QPushButton(); self.notif.setObjectName('trayButton'); self.notif.setIcon(tray_icon('preferences-system-notifications')); self.notif.clicked.connect(self.notification_popup); self.notif.setContextMenuPolicy(Qt.CustomContextMenu); self.notif.customContextMenuRequested.connect(self.notification_context)
         self.lang=QLabel('EN'); self.lang.setObjectName('langLabel'); self.lang.setContextMenuPolicy(Qt.CustomContextMenu); self.lang.customContextMenuRequested.connect(self.language_context)
         # Removable drives and the touchpad stay on Eduka-Panel while the
         # Action Center is open (they are not in tray_status_widgets()).
         self.drives_button=QPushButton(); self.drives_button.setObjectName('trayButton'); self.drives_button.setVisible(False)
-        self.drives_button.setIcon(get_icon('drive-removable-media', 'drive-harddisk')); self.drives_button.clicked.connect(self.drives_popup)
+        self.drives_button.setIcon(tray_icon('drive-removable-media', 'drive-harddisk')); self.drives_button.clicked.connect(self.drives_popup)
         self.drives_button.setAccessibleName('Removable drives')
         self.touchpad_button=QPushButton(); self.touchpad_button.setObjectName('trayButton'); self.touchpad_button.setVisible(False)
         self.touchpad_button.setAccessibleName('Touchpad'); self.touchpad_button.setToolTip('Touchpad\nClick for tap to click, scrolling and on/off')
@@ -5419,7 +5434,7 @@ class EdukaPanel(QWidget):
         self.drives_button.setVisible(bool(drives))
         if drives:
             tip=_('Removable drives')+'\n'+'\n'.join(f"{d['label']} — {_(DRIVE_KINDS.get(d['kind'], 'USB flash drive'))}" for d in drives)
-            self.drives_button.setToolTip(tip); self.drives_button.setIcon(get_icon(drives[-1]['icon'], 'drive-removable-media'))
+            self.drives_button.setToolTip(tip); self.drives_button.setIcon(tray_icon(drives[-1]['icon'], 'drive-removable-media'))
         for d in drives:
             if not first and d['path'] not in old:
                 try:
@@ -6325,13 +6340,13 @@ class EdukaPanel(QWidget):
         net=st.get('net','offline')
         kind={'wifi':'wifi','ethernet':'ethernet'}.get(net, 'wifi-off' if st.get('wifi_hw') and st.get('wifi_on') else 'offline')
         tip={'wifi':tr('net_wifi')+(f": {st.get('connection')}" if st.get('connection') else ''),'ethernet':tr('net_lan')}.get(net, tr('net_off'))
-        ink='#e0e0e0' if is_dark_theme() else '#183c35'
+        ink=panel_ink()
         size=self.net.iconSize().width() if self.net.iconSize().width() > 0 else 22
         self.net.setIcon(QIcon(network_pixmap(kind, True, size, ink, st.get('signal')))); self.net.setToolTip(tip); self.net.setAccessibleName(tip)
         self.net.setText((' '+(st.get('connection') if net == 'wifi' else 'LAN' if net == 'ethernet' else tr('offline'))) if self.hearing_accessibility else '')
         info=st.get('battery'); self.battery.setVisible(info is not None)
         if info:
-            status=str(info['status']).lower(); self.battery.setIcon(get_icon('battery-good-charging' if 'charg' in status else 'battery-good', 'battery'))
+            status=str(info['status']).lower(); self.battery.setIcon(tray_icon('battery-good-charging' if 'charg' in status else 'battery-good', 'battery', size))
             # Percentage, time left (or until full) or both (right-click → Show).
             mode=self.current_cfg.get('battery_display', 'percent'); left=battery_time_text(info)
             if mode == 'time' and left: text=f' {left}'
@@ -6341,14 +6356,14 @@ class EdukaPanel(QWidget):
             extra=''
             if left: extra=' • '+(_('{t} until full') if 'charg' in status and 'dis' not in status else _('{t} left')).replace('{t}', left)
             self.battery.setToolTip(f"Battery {info['capacity']}% ({info['status']})"+extra)
-        self.bt.setVisible(bool(st.get('bt_hw'))); self.bt.setIcon(get_icon('bluetooth','preferences-system-bluetooth'))
+        self.bt.setVisible(bool(st.get('bt_hw'))); self.bt.setIcon(tray_icon('bluetooth','preferences-system-bluetooth', size))
         self.bt.setToolTip('Bluetooth on' if st.get('bt_on') else 'Bluetooth off')
-        self.printer.setVisible(bool(st.get('printers'))); self.printer.setIcon(get_icon('printer','printer'))
+        self.printer.setVisible(bool(st.get('printers'))); self.printer.setIcon(tray_icon('printer','printer', size))
         muted=bool(st.get('muted')); vol=st.get('volume')
         volume_status=('Muted' if muted else 'Volume')+(f': {vol}%' if vol is not None else '')
         # Same level icon as the Action Center: muted, low, medium or high.
         level='audio-volume-muted' if muted or vol == 0 else ('audio-volume-high' if vol is None else 'audio-volume-low' if vol < 34 else 'audio-volume-medium' if vol < 67 else 'audio-volume-high')
-        self.vol.setIcon(get_icon(level,'audio-volume-medium')); self.vol.setToolTip(volume_status); self.vol.setAccessibleName(volume_status); self.vol.setText(' '+volume_status if self.hearing_accessibility else '')
+        self.vol.setIcon(tray_icon(level,'audio-volume-medium', size)); self.vol.setToolTip(volume_status); self.vol.setAccessibleName(volume_status); self.vol.setText(' '+volume_status if self.hearing_accessibility else '')
         self.notif.setText(((f' {self.notifications.unread} new' if self.notifications.unread else ' Alerts')) if self.hearing_accessibility else '')
         if self.action_center is not None and self.action_center.isVisible():
             self.action_center.refresh(st)
@@ -6417,7 +6432,7 @@ class EdukaPanel(QWidget):
         count=self.notifications.unread
         size=self.notif.iconSize() if self.notif.iconSize().width() > 0 else QSize(22,22)
         dnd=dnd_enabled()
-        base=get_icon('notifications-disabled' if dnd else 'preferences-system-notifications','preferences-system-notifications').pixmap(size)
+        base=tray_icon('notifications-disabled' if dnd else 'preferences-system-notifications','preferences-system-notifications', size.width()).pixmap(size)
         if base.isNull():
             base=QPixmap(size); base.fill(Qt.transparent)
         if dnd:
