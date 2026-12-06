@@ -176,12 +176,23 @@ def battery():
     return None
 
 
+# The stamp an image build tool may add to the name of the system, in
+# parentheses or brackets with a date: "Edukasaun OS (Tool 2026-12-03 11:45)".
+_BUILD_STAMP = re.compile(r'\s*[(\[][^)\]]*\b\d{4}-\d{2}-\d{2}\b[^)\]]*[)\]]')
+
+
+def clean_system_name(name):
+    """1.2.3: the name without the stamp of the tool that built the image
+    (it made the system look like a build of that tool)."""
+    return re.sub(r'\s{2,}', ' ', _BUILD_STAMP.sub('', str(name or ''))).strip()
+
+
 def system_name():
     text = _read('/etc/os-release')
     for key in ('PRETTY_NAME', 'NAME'):
         m = re.search(rf'^{key}="?([^"\n]+)"?$', text, re.M)
-        if m:
-            return m.group(1)
+        if m and clean_system_name(m.group(1)):
+            return clean_system_name(m.group(1))
     return 'Linux'
 
 
