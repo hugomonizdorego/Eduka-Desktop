@@ -16,7 +16,7 @@ import shutil
 from pathlib import Path
 
 from PyQt5.QtCore import QProcess, QRectF, QSize, Qt, QTime, QTimer
-from PyQt5.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PyQt5.QtGui import QColor, QFont, QFontMetrics, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt5.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel,
                              QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QSpinBox, QTimeEdit,
                              QSlider, QVBoxLayout, QWidget)
@@ -110,6 +110,11 @@ TEXT = {
     'bedtime': 'Bedtime',
     'openai_model': 'ChatGPT model', 'gemini_model': 'Gemini model', 'compatible_url': 'Server address',
     'compatible_model': 'Model',
+    'faith_remind': 'Remind me of the prayer and worship times',
+    'faith_sound': 'With a sound (the chime, or the call to prayer chosen below)',
+    'faith_online': 'The verse of the day in the language of the desktop, from open services when online',
+    'prayer_method': 'Way of reckoning', 'asr_school': 'Asr', 'hijri_adjust': 'Hijri calendar correction',
+    'faith_remind_minutes': 'Remind before', 'faith_service': 'Sunday Mass or service',
 }
 
 SLOT_SAMPLES = {'clock': '09:41', 'date': 'Mon 30', 'battery': '87%', 'weather': '29°', 'event': '08:00',
@@ -1005,6 +1010,117 @@ class NotchPages:
                                      'compositor, the style "Liquid glass" is see-through.'))
         self._nt_follow(self._nt_cfg)
         return p.finish()
+
+    # ------------------------------------------------------------ 1.2.7: religion
+    def page_notch_faith(self):
+        """Eduka-Settings → Eduka-Norra → Religion: one or several religions
+        (none by default); only the chosen ones show in Eduka-Norra."""
+        self._nt_setup()
+        import eduka_religion as rel
+        p = UI.Page('Religion', 'Choose one religion or several. Only the chosen ones show in Eduka-Norra, in their '
+                                'own tab, with their calendar, times of prayer, verse of the day and prayers. '
+                                'Nothing is chosen at first.')
+        c = p.v
+        c.addWidget(self._nt_switch())
+        t = QLabel(_('Religions')); t.setObjectName('cardTitle'); c.addWidget(t)
+        grid = QGridLayout(); grid.setHorizontalSpacing(18); grid.setVerticalSpacing(6)
+        boxes = {}
+        for i, rid in enumerate(rel.IDS):
+            box = QCheckBox(_(rel.name(rid))); box.setProperty('eduka_no_live', True)
+            pix = QPixmap(14, 14); pix.fill(Qt.transparent)
+            painter = QPainter(pix); painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen); painter.setBrush(QColor(rel.color(rid))); painter.drawEllipse(1, 1, 12, 12); painter.end()
+            box.setIcon(QIcon(pix))
+            grid.addWidget(box, i // 3, i % 3); boxes[rid] = box
+        c.addLayout(grid)
+
+        def get():
+            return [rid for rid in rel.IDS if boxes[rid].isChecked()]
+
+        def put(value):
+            for rid, box in boxes.items():
+                box.setChecked(rid in (value or []))
+        self._nt_register('religions', get, put, _Many(boxes.values(), 'toggled'))
+        c.addWidget(UI.hint_label('The holy days that follow the moon (Islam, Hindu, Buddhist, Jain and others) are '
+                                  'computed on this computer and can differ by a day from the date that is announced. '
+                                  'Several religions together: the tab shows a button for each.'))
+
+        pr = p.new_card('Prayer times (Islam)')
+        f = UI.form()
+        f.addRow('Way of reckoning:', self._nt_combo('prayer_method', rel.PRAYER_METHODS))
+        f.addRow('Asr:', self._nt_combo('asr_school'))
+        f.addRow('Hijri calendar correction:', _left(self._nt_spin('hijri_adjust', 'days')))
+        audio = QWidget(); al = QHBoxLayout(audio); al.setContentsMargins(0, 0, 0, 0)
+        line = self._nt_line('faith_audio', _('A sound file of your own (none: the chime)'))
+        pick = QPushButton(get_icon('document-open', 'folder-open'), ' ' + _('Choose…'))
+
+        def choose():
+            path, _f = QFileDialog.getOpenFileName(self, _('Call to prayer'), str(Path.home()/'Music'),
+                                                   _('Sound files') + ' (*.ogg *.oga *.mp3 *.wav *.flac *.opus)')
+            if path:
+                line.setText(path); self._nt_changed()
+        pick.clicked.connect(choose)
+        al.addWidget(line, 1); al.addWidget(pick)
+        f.addRow('Call to prayer:', audio)
+        pr.addLayout(f)
+        preview = QLabel(''); preview.setWordWrap(True); preview.setObjectName('fieldHint'); pr.addWidget(preview)
+        self._nt_refs['faith_preview'] = preview
+        pr.addWidget(UI.hint_label('The times are reckoned for the place of the weather (Eduka-Settings → Clock & '
+                                   'Weather), else the capital of the time zone. Kemenag adds two minutes of caution '
+                                   'and shows Imsak ten minutes before Fajr.'))
+
+        rm = p.new_card('Reminders')
+        rm.addWidget(self._nt_check('faith_remind'))
+        f = UI.form()
+        f.addRow('Remind before:', _left(self._nt_spin('faith_remind_minutes', 'min', off=True)))
+        f.addRow('Sunday Mass or service:', self._nt_time('faith_service'))
+        rm.addLayout(f)
+        rm.addWidget(self._nt_check('faith_sound'))
+        rm.addWidget(self._nt_check('holiday_remind'))
+
+        own = p.new_card('Days of your own and sources')
+        own.addWidget(UI.hint_label('One day a line: "08-15 Name" every year, or "2027-05-20 Name" once. For local '
+                                    'customs (Adat), the feast of the patron saint, family days …'))
+        days = QPlainTextEdit(); days.setProperty('eduka_no_live', True); days.setFixedHeight(84)
+        days.setPlaceholderText('12-07 ' + _('Remembrance at the sacred house'))
+        self._nt_register('faith_custom', lambda: days.toPlainText().strip(), days.setPlainText, days.textChanged)
+        own.addWidget(days)
+        f = UI.form()
+        f.addRow('Calendar of your community:', self._nt_line('faith_ical', _('An iCalendar link or file (.ics)')))
+        own.addLayout(f)
+        own.addWidget(self._nt_check('faith_online'))
+        own.addWidget(UI.hint_label('Built in: public-domain translations (King James Version, Pickthall, JPS 1917, '
+                                    'Max Müller, James Legge) and the original languages. Online: bible-api.com '
+                                    '(Portuguese), alquran.cloud (Indonesian, Portuguese), vedicscriptures.github.io '
+                                    'and BaniDB.'))
+        self._nt_faith_preview()
+        for key in ('prayer_method', 'asr_school', 'hijri_adjust'):
+            w = self._nt_refs.get(key)
+            if w is not None:
+                (w.currentIndexChanged if isinstance(w, QComboBox) else w.valueChanged).connect(
+                    lambda *_a: QTimer.singleShot(400, self._nt_faith_preview))
+        self._nt_follow(self._nt_cfg)
+        return p.finish()
+
+    def _nt_faith_preview(self):
+        label = self._nt_refs.get('faith_preview')
+        if label is None:
+            return
+        try:
+            import datetime as dt
+            import eduka_religion as rel
+            from eduka_common import cached_weather
+            cfg = self._en.notch_config(self._nt_values(), light=hardware_tier() == 'light')
+            loc = rel.location(cached_weather())
+            times = rel.prayer_times(dt.date.today(), loc, cfg['prayer_method'], cfg['asr_school'])
+            y, m, d = rel.astro.hijri_from_date(dt.date.today(), cfg['hijri_adjust'])
+            label.setText(_('Today in {place}:').replace('{place}', loc['city'] or '—') + '  '
+                          + '  ·  '.join(f"{_(name)} {t:%H:%M}" for _k, name, t in times)
+                          + f"\n{d} {_(rel.astro.HIJRI_MONTHS[m - 1])} {y} H  ·  "
+                          + _('Qibla: {deg}° ({way})').replace('{deg}', f"{rel.qibla(loc['lat'], loc['lon']):.0f}")
+                          .replace('{way}', _(rel.compass_word(rel.qibla(loc['lat'], loc['lon'])))))
+        except Exception as e:                      # never stops the page
+            label.setText(str(e)[:200])
 
     def _nt_dock(self):
         save_panel_config({'panel_style': 'dock'})

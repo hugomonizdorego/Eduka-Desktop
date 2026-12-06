@@ -37,6 +37,7 @@ calendar is the agenda of the Action Center, its toggles are the ones of
 the Action Center, its settings live in Eduka-Settings.
 """
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -215,6 +216,11 @@ OPTIONS = {
     'hijri_adjust': (0, 'int', (-2, 2)),
     'faith_remind': (True, 'bool', None), 'faith_remind_minutes': (10, 'int', (0, 60)),
     'faith_sound': (True, 'bool', None),
+    'faith_service': ('', 'time', None),           # Sunday Mass or service
+    'faith_custom': ('', 'lines', None),           # days of one's own: "MM-DD Name" or "YYYY-MM-DD Name"
+    'faith_ical': ('', 'text', None),              # an iCalendar file or link of one's community
+    'faith_online': (True, 'bool', None),          # verses in the language of the desktop from open services
+    'faith_audio': ('', 'text', None),             # a sound file for the call to prayer (one's own)
 }
 
 
@@ -881,6 +887,9 @@ class NotchWindow(QWidget):
                 f'QPushButton:disabled{{color:{sb};}}'
                 f'QPushButton:checked,QPushButton#notchPrimary{{background:{a};color:#ffffff;border:1px solid {a};}}'
                 f'QPushButton#notchPrimary:disabled{{background:{card};color:{sb};border:1px solid {line};}}'
+                # 1.2.7: chips (levels, weather, religions) are smaller buttons.
+                f'QPushButton#notchChip{{padding:{self.s(3)}px {self.s(10)}px;font-size:{self.s(12)}px;'
+                f'border-radius:{self.s(10)}px;}}'
                 f'QLineEdit,QSpinBox,QDoubleSpinBox,QPlainTextEdit,QTextEdit,QComboBox,QTimeEdit,QDateEdit{{color:{t};'
                 f'background:{card};border:1px solid {line};border-radius:10px;padding:5px 8px;'
                 f'selection-background-color:{a};}}'
@@ -2868,9 +2877,61 @@ class NotchWindow(QWidget):
         on_click = (lambda t=tab: self.open(focus=True, tab=t)) if tab and self.module_on(tab) else None
         return self.take_notification(title, text, icon, on_click, seconds, force=True, color=color)
 
+    def _faith_services(self, now):
+        """1.2.7: the prayer and worship times of the chosen religions: a
+        reminder some minutes before (Eduka-Settings) and at the time, with
+        a sound (one's own sound file for the call to prayer, or the chime)."""
+        st = self._service_state
+        if not self.cfg.get('religions') or not self.cfg.get('faith_remind'):
+            return
+        import eduka_religion as rel
+        day = now.date()
+        if st.get('faith_day') != day:
+            loc = rel.location(self.helpers.get('weather', lambda: None)(), self.place_info)
+            items = []
+            for rid in self.cfg['religions']:
+                items += [(rid, x) for x in rel.schedule(rid, self.cfg, day, loc) if x['remind']]
+            st['faith_day'], st['faith_items'], st['faith_done'] = day, items, set()
+        ahead = dt.timedelta(minutes=int(self.cfg.get('faith_remind_minutes', 10) or 0))
+        for rid, x in st['faith_items']:
+            for when, kind in ((x['time'] - ahead, 'soon'), (x['time'], 'now')):
+                if kind == 'soon' and not ahead:
+                    continue
+                key = (rid, x['key'], kind)
+                if key in st['faith_done'] or not when <= now < when + dt.timedelta(minutes=2):
+                    continue
+                st['faith_done'].add(key)
+                name = _(x['name'])
+                if kind == 'soon':
+                    title = _('{name} in {n} minutes').replace('{name}', name).replace('{n}', str(ahead.seconds // 60))
+                else:
+                    title = f"{name} — {x['time']:%H:%M}"
+                    if self.cfg.get('faith_sound'):
+                        self._faith_sound(rid)
+                self.remind(title, _(rel.name(rid)), rel.icon(rid), 'faith', 15 if kind == 'now' else 10,
+                            color=rel.color(rid))
+
+    def _faith_sound(self, rid):
+        path = str(self.cfg.get('faith_audio') or '')
+        if rid == 'islam' and path and os.path.isfile(path) and not os.path.islink(path):
+            for cmd in (['pw-play', path], ['paplay', path], ['mpv', '--no-video', '--really-quiet', path]):
+                if shutil.which(cmd[0]):
+                    run_detached(cmd)
+                    return
+        chime = self.helpers.get('chime')
+        if chime is not None:
+            try:
+                chime(times=2)
+            except Exception:
+                pass
+
     def _norra_services(self, now, idle):
         st = self._service_state
         today = now.strftime('%Y-%m-%d')
+        try:
+            self._faith_services(now)
+        except Exception:
+            pass
         # Bedtime: half an hour before, once a day.
         bed = self.cfg.get('bedtime') or ''
         if bed:

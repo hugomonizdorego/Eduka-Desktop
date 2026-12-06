@@ -760,6 +760,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
                                 [('notch','Eduka-Norra','eduka-norra',self.page_notch),
                                  ('notchmodules','Modules','view-app-grid',self.page_notch_modules),
                                  ('notchfeatures','Features','preferences-other',self.page_notch_features),
+                                 ('notchfaith','Religion','emblem-favorite',self.page_notch_faith),
                                  ('notchbuddy','Buddy & more','face-smile',self.page_notch_buddy)]),
                                ('windows','Windows & Workspaces','preferences-system-windows',
                                 [('windows','Windows','preferences-system-windows',self.page_windows),
@@ -860,7 +861,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         QTimer.singleShot(0, self.enable_live_apply)
 
     LIVE_SKIP = ('login', 'parental', 'maintenance', 'wallpaper', 'desktopicons', 'display', 'notch', 'notchmodules',
-                 'notchfeatures', 'notchbuddy', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
+                 'notchfeatures', 'notchfaith', 'notchbuddy', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
                  'sound', 'soundfx', 'soundfix', 'windows', 'workspaces', 'capture',
                  'touchscreen', 'fingerprint', 'users', 'fonts', 'datetime', 'quick', 'overview', 'privacy',
                  'network', 'connection', 'bluetooth', 'power', 'printers', 'apps')
@@ -2675,7 +2676,8 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
                     'theme': 'appearance', 'touch': 'touchscreen', 'touch-screen': 'touchscreen', 'fprint': 'fingerprint',
                     'behavior': 'desktop', 'menu': 'desktop', 'language': 'general', 'sddm': 'login',
                     'all': 'overview', 'fonts-selection': 'fonts', 'time': 'datetime', 'date': 'datetime',
-                    'accounts': 'users', 'vision': 'accessibility', 'orca': 'screenreader', 'pie': 'quick'}
+                    'accounts': 'users', 'vision': 'accessibility', 'orca': 'screenreader', 'pie': 'quick',
+                    'religion': 'notchfaith', 'faith': 'notchfaith'}
 
     def open_page(self, key):
         """Opens a page or tab by its name (eduka-settings --page NAME)."""
