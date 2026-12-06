@@ -37,6 +37,12 @@ SECTIONS = [
         '**Eduka-Notch nia kalendáriu la metan tan**: ohin iha marka kabuar, feriadu mean no loron ho eventu iha pontu ida.',
         '**Tempu no avizu ne\'ebé book iha Eduka-Notch**, hanesan iha Sentru Asaun; tab sira mosu neineik.',
         '**Bandeira no enderesu internet** iha Eduka-Notch: iha dashboard, iha pájina Wi-Fi no Bluetooth no iha nia menu.',
+        '**Kantiga la\'o iha Eduka-Notch nia laran**: kantiga, ka nia liña liriku nian, la\'o iha notch taka nia laran, no '
+        'bainhira buat ida la toka, notísia loron nian la\'o iha ne\'ebá.',
+        '**Son makas liu**: to\'o 150 % (200 % se hili) iha fatin hotu ne\'ebé hadi\'a volume, no programa ida-idak ne\'ebé '
+        'toka son iha nia volume rasik.',
+        '**Liriku ho tempu loos**: liriku nia liña ida-idak mai bainhira kanta, mós hafoin pauza, no hetan kantiga barak liu.',
+        '**Ikone panel bele lee** ho tema ikone hotu, no logo Edukasaun OS iha fastfetch no neofetch.',
     ]),
     ('h3', 'Buat foun iha 1.2.2'),
     ('ul', [
@@ -193,13 +199,13 @@ SECTIONS = [
         ['Disku ne\'ebé hasai', 'Hatudu USB no kartaun; hasai sira ho seguru.', 'Loke disku iha jestór arkivu.'],
         ['Rede', 'Rede Wi-Fi no ligasaun ho kabu.', 'Eduka-Settings → Wi-Fi no rede.'],
         ['Bluetooth', 'Liga ka hamate, liga ekipamentu ida (de\'it bainhira komputadór iha Bluetooth).', 'Eduka-Settings → Bluetooth; Haruka arkivu (ho Blueman).'],
-        ['Son', 'Volume ho − no +, ekipamentu saída no interruptór Son moos; hatete tanba saida bainhira la iha son.', 'Rola atu muda volume.'],
+        ['Son', 'Volume ho − no + (kór laranja liu 100 %), ekipamentu saída, volume programa ida-idak ne\'ebé toka son no interruptór Son moos; hatete tanba saida bainhira la iha son.', 'Rola atu muda volume.'],
         ['Bateria', 'Karga, tempu ne\'ebé hela no modu enerjia (laptop).', 'Eduka-Settings → Enerjia no bateria.'],
         ['Notifikasaun', 'Mensajen ikus sira; Keta disturba.', 'Konfigurasaun notifikasaun.'],
         ['Tekladu (US, PT …)', 'Muda tekladu nia lay-out.', 'Konfigurasaun tekladu.'],
         ['Relójiu', 'Loke Sentru Asaun.', 'Estilu no konfigurasaun relójiu.'],
     ]),
-    ('img', 'sound-popup', 'Janela son: volume, saída, Son moos no konfigurasaun son.', 'half'),
+    ('img', 'sound-popup', 'Janela son: volume (laranja liu 100 %), saída, programa sira ne\'ebé toka son, Son moos no konfigurasaun son.', 'half'),
     ('tip', 'Bainhira ita grava ekran, butaun mean ki\'ik **REC** mosu iha panel; klik nia atu hapara.'),
     ('h3', 'Panel nia fatin no aparénsia'),
     ('p', 'Klik liman-loos iha parte mamuk panel nian atu muda nia ba ekran nia sorin seluk, atu muda nia rohan (ovál, kabuar ka '
@@ -250,9 +256,12 @@ SECTIONS = [
 ]),
 ('notch', 'Eduka-Notch', [
     ('p', '**Eduka-Notch** mak pílula ki\'ik iha ekran nia leten, iha klaran. Bainhira taka, nia hatudu oras iha karuk no bateria '
-          '(ka data) iha loos, onda ki\'ik bainhira múzika toka, kanta nia naran iha liña ida iha okos no konta tun kronómetru '
-          'ne\'ebé la\'o hela. Notifikasaun foun no tekla volume no mikrofone sai iha nia laran ba momentu ida.'),
-    ('img', 'notch-closed', 'Eduka-Notch taka: oras, nasaun nia bandeira, onda múzika no liriku nia liña.'),
+          '(ka data) iha loos, onda ki\'ik bainhira múzika toka, kantiga (ka nia liña liriku nian) ne\'ebé la\'o iha klaran no '
+          'konta tun kronómetru ne\'ebé la\'o hela. Bainhira buat ida la toka, notísia loron nian la\'o iha ne\'ebá ida-idak: '
+          'avizu, notifikasaun foun, eventu, servisu no feriadu tuir mai, tempu no kumprimentu. Notifikasaun foun no tekla '
+          'volume no mikrofone sai iha nia laran ba momentu ida.'),
+    ('img', 'notch-closed', 'Eduka-Notch taka: kantiga la\'o iha pílula nia laran (leten) no, bainhira buat ida la toka, '
+                            'tempu husi notísia loron nian (okos).'),
     ('p', 'Eduka-Notch hela **iha programa sira nia kotuk**: programa ida ne\'ebé loke, ka janela boot ida, taka nia. Tau kursór '
           'iha ninin leten, nia leten, no nia mai oin; notifikasaun ida mós lori nia ba oin ba momentu ida. Eduka-Settings → '
           'Eduka-Notch → **Programa** (Programs) bele husik nia iha oin nafatin. Nia tuir Eduka-Desktop nia tema no bele **haree '
@@ -275,7 +284,8 @@ SECTIONS = [
           'ho YouTube …); ho leitór rua, lista ida hili ida ne\'ebé butaun sira kontrola, no se la iha leitór, bele hahú leitór '
           'sira ne\'ebé instaladu husi iha ne\'e. Bainhira **Liriku sinkronizadu** moris (Eduka-Settings → Eduka-Notch → Features), '
           'liña sira tuir kantiga; **−0.5 s** no **+0.5 s** muda sira bainhira vídeo hahú ho introdusaun. Liriku mai husi servidór '
-          'Lyrica eskola nian (nia enderesu iha Features) ka husi LRCLIB.'),
+          'Lyrica eskola nian (nia enderesu iha Features) ka husi LRCLIB. Liña ida-idak mai bainhira kanta, mós hafoin pauza ka '
+          'salta iha kantiga; se la iha internet, buka fali liriku uitoan tan.'),
     ('img', 'notch-music', 'Múzika no liriku: leitór, kantiga no liña ne\'ebé kanta hela.'),
     ('p', 'Iha dadeer, loraik, lokraik no kalan Eduka-Notch **kumprimenta** ho data no tempu, iha Eduka-Desktop nia lian. Nia '
           '**kalendáriu** marka nasaun nia feriadu nasionál ho kór mean (Timor-Leste tama ona, nasaun seluk mai husi internet) '
@@ -516,12 +526,16 @@ SECTIONS = [
     ('ul', [
         '**Altifalante no auskultadór**: hili saída (altifalante integradu, auskultadór, HDMI ba projetór ka televizaun, Bluetooth, '
         'USB) no nia konektór; hadi\'a volume; **Teste karuk**, **Teste rua** no **Teste loos** toka son badak ida iha sorin ida-idak.',
-        '"Permite boot liu 100%" ajuda altifalante laptop ne\'ebé kmaan (son bele aat).',
+        '**Volume aas liu**: Normál (100 %), to\'o 125 %, to\'o 150 % (padraun, hanesan iha pavucontrol) ka to\'o 200 %. Liu '
+        '100 % komputadór rasik mak halo son makas liu: marka iha slider mak 100 % no parte iha nia leten kór laranja. Panel, '
+        'Sentru Asaun, Eduka-Notch no butaun volume mós sa\'e to\'o ne\'ebá.',
+        '**Programa sira**: programa ida-idak ne\'ebé toka son agora, ho nia volume rasik (vídeo kmaan bele makas liu sira '
+        'seluk), nonok no altifalante ne\'ebé nia toka ba.',
         '**Mikrofone**: ekipamentu entrada, nia konektór no nia nivel.',
         '**Kartaun son**: perfíl kartaun ida-idak nian. Perfíl ho HDMI haruka son ba projetór; ba auskultadór Bluetooth '
         '"High Fidelity Playback (A2DP)" mak di\'ak liu, "Headset" ba telefone ho mikrofone.',
     ]),
-    ('img', 'settings-sound', 'Son: ekipamentu, volume no teste.'),
+    ('img', 'settings-sound', 'Son: altifalante, volume aas liu no volume programa ida-idak nian.'),
     ('h3', 'Son moos'),
     ('p', '**EasyEffects** hadi\'a son programa hotu nian. Nia programa ketak: hanehan **Instala EasyEffects…** dala ida, depois hili son '
           'ida. Ba altifalante no auskultadór: Mate, **Lian moos** (lisaun, vídeo no telefone), Múzika, Volume hanesan, Altifalante '
@@ -676,6 +690,7 @@ SECTIONS = [
         ['Menu ka panel la hanesan loos', 'Manutensaun → Karrega fali Eduka-Desktop / Hahú fali Eduka-Panel.'],
         ['Buat hotu ki\'ik liu ka boot liu', 'Ekran → Eskala (uza kedas); letra ki\'ik liu: Fonte sira → Fatór eskala testu.'],
         ['Menu, panel ka Sentru Asaun koa hafoin tama', 'Atualiza Edukasaun Desktop Suite ba 1.2.3: eskala ki\'ik liu 100 % fila fali ba 100 % (sai no tama dala ida).'],
+        ['Son kmaan liu', 'Eduka-Settings → Son → Volume aas liu: to\'o 150 % ka 200 %, depois sa\'e volume liu marka; ba programa ida ne\'ebé kmaan, nia volume rasik iha Programa sira.'],
         ['Documents, Music ka Pictures la iha', 'Sai no tama: ita-nia konta nia pasta sira halo fali bainhira tama.'],
         ['Komputadór neineik', 'Dezempeñu: Kmaan, Eduka-Low-Theme, zram no earlyoom (kapítulu "Komputadór tuan").'],
         ['Haluha liafuan-xave', 'Administradór muda nia iha Utilizadór sira; ho tama impresaun dijitál ita bele tau liafuan-xave foun hafoin tama ho liman-fuan.'],

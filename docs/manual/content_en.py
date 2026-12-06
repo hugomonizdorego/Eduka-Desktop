@@ -38,6 +38,12 @@ SECTIONS = [
         '**The calendar of Eduka-Notch is no longer black**: today is a round mark, holidays are red and days with events have a dot.',
         '**Moving weather and warnings in Eduka-Notch**, like in the Action Center; tabs fade in.',
         '**Flag and internet address** in Eduka-Notch: on the dashboard, on the Wi-Fi & Bluetooth page and in its menu.',
+        '**The song runs inside Eduka-Notch**: the song, or the line of its lyrics, moves through the closed notch, and with '
+        'nothing playing the news of the day run there.',
+        '**Louder sound**: up to 150 % (200 % when chosen) everywhere the volume is set, and every program that plays sound has '
+        'its own volume.',
+        '**Lyrics on time**: each line of the lyrics comes when it is sung, also after a pause, and more songs are found.',
+        '**Readable panel icons** with every icon theme, and the Edukasaun OS logo in fastfetch and neofetch.',
     ]),
     ('h3', 'What is new in 1.2.2'),
     ('ul', [
@@ -193,13 +199,13 @@ SECTIONS = [
         ['Removable drives', 'Lists USB sticks and cards; eject them safely.', 'Open the drive in the file manager.'],
         ['Network', 'Wi-Fi networks and cable connection.', 'Eduka-Settings → Wi-Fi & Network.'],
         ['Bluetooth', 'Switch on or off, pair a device (only when the computer has Bluetooth).', 'Eduka-Settings → Bluetooth; Send Files (with Blueman).'],
-        ['Sound', 'Volume with − and +, output device and the Clear sound switch; says why when there is no sound.', 'Scroll to change the volume.'],
+        ['Sound', 'Volume with − and + (orange above 100 %), output device, the volume of each program that plays sound and the Clear sound switch; says why when there is no sound.', 'Scroll to change the volume.'],
         ['Battery', 'Charge, time left and power mode (laptops).', 'Eduka-Settings → Power & Battery.'],
         ['Notifications', 'The latest messages; Do Not Disturb.', 'Notification settings.'],
         ['Keyboard (US, PT …)', 'Switches the keyboard layout.', 'Keyboard settings.'],
         ['Clock', 'Opens the Action Center.', 'Clock style and settings.'],
     ]),
-    ('img', 'sound-popup', 'The sound popup: volume, output device, Clear sound and Sound Settings.', 'half'),
+    ('img', 'sound-popup', 'The sound popup: the volume (orange above 100 %), output device, the programs that play sound, Clear sound and Sound Settings.', 'half'),
     ('tip', 'A small red **REC** button appears on the panel while the screen is being recorded; click it to stop.'),
     ('h3', 'Panel position and look'),
     ('p', 'Right-click an empty part of the panel to move it to another edge, to change its ends (oval, rounded or square) and to '
@@ -250,9 +256,12 @@ SECTIONS = [
 ]),
 ('notch', 'Eduka-Notch', [
     ('p', '**Eduka-Notch** is the small pill in the middle of the top edge of the screen. Closed, it shows the time on the left '
-          'and the battery (or the date) on the right, a small wave while music plays, the song in a line under it and the '
-          'countdown of a running timer. New notifications and the volume and microphone keys show in it for a moment.'),
-    ('img', 'notch-closed', 'Eduka-Notch closed: the time, the flag of the country, the music wave and the line of the lyrics.'),
+          'and the battery (or the date) on the right, a small wave while music plays, the song (or the line of its lyrics) '
+          'running through the middle and the countdown of a running timer. With nothing playing, the news of the day run there '
+          'in turn: a warning, new notifications, the next event, to-do and holiday, the weather and a greeting. New '
+          'notifications and the volume and microphone keys show in it for a moment.'),
+    ('img', 'notch-closed', 'Eduka-Notch closed: the song running inside the pill (top) and, with nothing playing, the weather '
+                            'among the news of the day (bottom).'),
     ('p', 'Eduka-Notch stays **behind the programs**: a program that is opened, or a big window, covers it. Rest the pointer at '
           'the top edge above it and it comes forward; a notification also brings it to the front for a moment. '
           'Eduka-Settings → Eduka-Notch → **Programs** keeps it always in front instead. It follows the theme of Eduka-Desktop and '
@@ -277,7 +286,8 @@ SECTIONS = [
           'YouTube …); with two players a list chooses the one the buttons control, and without a player the installed ones can be '
           'started from here. With **Synced lyrics** on (Eduka-Settings → Eduka-Notch → Features), the lines follow the song; '
           '**−0.5 s** and **+0.5 s** move them when a video starts with an intro. The lyrics come from a Lyrica server of the '
-          'school (its address in Features) or from LRCLIB.'),
+          'school (its address in Features) or from LRCLIB. Each line comes when it is sung, also after a pause or a jump in the '
+          'song; without internet the lyrics are asked for again a little later.'),
     ('img', 'notch-music', 'Music & lyrics: the player, the song and the line that is sung.'),
     ('p', 'In the morning, at noon, in the afternoon and in the evening Eduka-Notch **greets** with the date and the weather, in '
           'the language of Eduka-Desktop. Its **calendar** marks the national holidays of the country in red (Timor-Leste is '
@@ -521,12 +531,16 @@ SECTIONS = [
     ('ul', [
         '**Speakers and headphones**: choose the output (built-in speakers, headphones, HDMI for a projector or TV, Bluetooth, USB) '
         'and its connector; set the volume; **Test left**, **Test both** and **Test right** play a short sound on each side.',
-        '"Allow louder than 100%" helps quiet laptop speakers (the sound may distort).',
+        '**Highest volume**: Normal (100 %), up to 125 %, up to 150 % (the default, as in pavucontrol) or up to 200 %. Above '
+        '100 % the computer makes the sound louder itself: the mark on the slider is 100 % and the part above it is orange. The '
+        'panel, the Action Center, Eduka-Notch and the volume keys go as high.',
+        '**Programs**: every program that plays sound now, with its own volume (a quiet video can be louder than the rest), '
+        'mute and the speakers it plays on.',
         '**Microphone**: the input device, its connector and its level.',
         '**Sound card**: the profile of each card. A profile with HDMI sends the sound to a projector; for Bluetooth headphones '
         '"High Fidelity Playback (A2DP)" sounds best, "Headset" is for calls with the microphone.',
     ]),
-    ('img', 'settings-sound', 'Sound: devices, volume and tests.'),
+    ('img', 'settings-sound', 'Sound: the speakers, the highest volume and the volume of each program.'),
     ('h3', 'Clear Sound'),
     ('p', '**EasyEffects** improves the sound of every program. It is a separate program: press **Install EasyEffects…** once, '
           'then choose a sound. For speakers and headphones: Off, **Clear voice** (lessons, videos and calls), Music, Even volume, '
@@ -682,6 +696,7 @@ SECTIONS = [
         ['The menu or the panel looks wrong', 'Maintenance → Reload Eduka-Desktop / Restart Eduka-Panel.'],
         ['Everything is too small or too big', 'Display → Scale (used at once); smaller letters: Fonts → Text scaling factor.'],
         ['The menu, the panel or the Action Center is cut off after logging in', 'Update Edukasaun Desktop Suite to 1.2.3: a scale below 100 % is set back to 100 % (log out and in once).'],
+        ['The sound is too quiet', 'Eduka-Settings → Sound → Highest volume: up to 150 % or 200 %, then raise the volume past the mark; for one quiet program, its own volume under Programs.'],
         ['Documents, Music or Pictures is missing', 'Log out and in: the folders of your account are made again at every login.'],
         ['The computer is slow', 'Performance: Light, Eduka-Low-Theme, zram and earlyoom (chapter "Old computers").'],
         ['Forgot the password', 'An administrator changes it in Users; with fingerprint login a new password can be set after logging in with the finger.'],

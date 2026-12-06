@@ -39,6 +39,12 @@ SECTIONS = [
         '**O calendário do Eduka-Notch já não fica preto**: hoje tem uma marca redonda, os feriados são vermelhos e os dias com '
         'eventos têm um ponto.',
         '**Meteorologia e avisos em movimento no Eduka-Notch**, como no Centro de ações; os separadores aparecem suavemente.',
+        '**A música passa dentro do Eduka-Notch**: a música, ou a linha da sua letra, passa dentro do notch fechado, e sem nada '
+        'a tocar passam lá as novidades do dia.',
+        '**Som mais alto**: até 150 % (200 % se escolhido) em todo o lado onde se ajusta o volume, e cada programa que toca som '
+        'tem o seu próprio volume.',
+        '**Letras a tempo**: cada linha da letra chega quando é cantada, também depois de uma pausa, e são encontradas mais músicas.',
+        '**Ícones do painel legíveis** com qualquer tema de ícones, e o logótipo do Edukasaun OS no fastfetch e no neofetch.',
         '**Bandeira e endereço de internet** no Eduka-Notch: no painel geral, na página Wi-Fi e Bluetooth e no seu menu.',
     ]),
     ('h3', 'Novidades da versão 1.2.2'),
@@ -200,13 +206,13 @@ SECTIONS = [
         ['Unidades amovíveis', 'Lista as pens USB e cartões; ejete-os em segurança.', 'Abrir a unidade no gestor de ficheiros.'],
         ['Rede', 'Redes Wi-Fi e ligação por cabo.', 'Eduka-Settings → Wi-Fi e rede.'],
         ['Bluetooth', 'Ligar ou desligar, emparelhar um dispositivo (só quando o computador tem Bluetooth).', 'Eduka-Settings → Bluetooth; Enviar ficheiros (com o Blueman).'],
-        ['Som', 'Volume com − e +, dispositivo de saída e o interruptor Som nítido; diz porquê quando não há som.', 'Deslize para mudar o volume.'],
+        ['Som', 'Volume com − e + (a laranja acima de 100 %), dispositivo de saída, o volume de cada programa que toca som e o interruptor Som nítido; diz porquê quando não há som.', 'Deslize para mudar o volume.'],
         ['Bateria', 'Carga, tempo restante e modo de energia (portáteis).', 'Eduka-Settings → Energia e bateria.'],
         ['Notificações', 'As últimas mensagens; Não incomodar.', 'Definições de notificações.'],
         ['Teclado (US, PT …)', 'Muda a disposição do teclado.', 'Definições do teclado.'],
         ['Relógio', 'Abre o Centro de ações.', 'Estilo e definições do relógio.'],
     ]),
-    ('img', 'sound-popup', 'A janela do som: volume, saída, Som nítido e definições de som.', 'half'),
+    ('img', 'sound-popup', 'A janela do som: o volume (laranja acima de 100 %), saída, os programas que tocam som, Som nítido e definições de som.', 'half'),
     ('tip', 'Enquanto o ecrã é gravado aparece no painel um pequeno botão vermelho **REC**; clique nele para parar.'),
     ('h3', 'Posição e aspeto do painel'),
     ('p', 'Clique com o botão direito numa parte vazia do painel para o mudar para outro lado do ecrã, para mudar as pontas (ovais, '
@@ -257,9 +263,12 @@ SECTIONS = [
 ]),
 ('notch', 'Eduka-Notch', [
     ('p', 'O **Eduka-Notch** é a pequena pílula no meio da margem de cima do ecrã. Fechado, mostra a hora à esquerda e a bateria '
-          '(ou a data) à direita, uma pequena onda enquanto a música toca, a canção numa linha por baixo e a contagem decrescente '
-          'de um temporizador ativo. As novas notificações e as teclas de volume e de microfone aparecem nele por um momento.'),
-    ('img', 'notch-closed', 'O Eduka-Notch fechado: a hora, a bandeira do país, a onda da música e a linha da letra.'),
+          '(ou a data) à direita, uma pequena onda enquanto a música toca, a canção (ou a linha da sua letra) a passar pelo meio '
+          'e a contagem decrescente de um temporizador ativo. Sem nada a tocar, passam lá, uma a uma, as novidades do dia: um '
+          'aviso, notificações novas, o próximo evento, tarefa e feriado, o tempo e uma saudação. As novas notificações e as '
+          'teclas de volume e de microfone aparecem nele por um momento.'),
+    ('img', 'notch-closed', 'O Eduka-Notch fechado: a música a passar dentro da pílula (em cima) e, sem nada a tocar, o tempo '
+                            'entre as novidades do dia (em baixo).'),
     ('p', 'O Eduka-Notch fica **atrás dos programas**: um programa que se abre, ou uma janela grande, tapa-o. Pouse o ponteiro na '
           'margem de cima, por cima dele, e ele vem para a frente; uma notificação também o traz para a frente por um momento. '
           'Eduka-Settings → Eduka-Notch → **Programas** (Programs) mantém-no sempre à frente. Segue o tema do Eduka-Desktop e pode '
@@ -284,7 +293,8 @@ SECTIONS = [
           'YouTube …); com dois leitores, uma lista escolhe aquele que os botões controlam, e sem leitor os que estão instalados '
           'podem ser abertos daqui. Com **Letras sincronizadas** ligadas (Eduka-Settings → Eduka-Notch → Features), as linhas '
           'acompanham a música; **−0.5 s** e **+0.5 s** deslocam-nas quando um vídeo começa com uma introdução. As letras vêm de um '
-          'servidor Lyrica da escola (o endereço em Features) ou do LRCLIB.'),
+          'servidor Lyrica da escola (o endereço em Features) ou do LRCLIB. Cada linha chega quando é cantada, também depois de '
+          'uma pausa ou de um salto na música; sem internet, a letra é pedida de novo pouco depois.'),
     ('img', 'notch-music', 'Música e letras: o leitor, a música e a linha que está a ser cantada.'),
     ('p', 'De manhã, ao meio-dia, à tarde e à noite, o Eduka-Notch **cumprimenta** com a data e a meteorologia, na língua do '
           'Eduka-Desktop. O seu **calendário** marca a vermelho os feriados nacionais do país (Timor-Leste está incluído, os outros '
@@ -536,12 +546,16 @@ SECTIONS = [
     ('ul', [
         '**Altifalantes e auscultadores**: escolha a saída (altifalantes integrados, auscultadores, HDMI para projetor ou televisor, '
         'Bluetooth, USB) e a ligação; ajuste o volume; **Testar esquerda**, **Testar ambos** e **Testar direita** tocam um som curto em cada lado.',
-        '"Permitir mais alto do que 100%" ajuda os altifalantes fracos dos portáteis (o som pode distorcer).',
+        '**Volume máximo**: Normal (100 %), até 125 %, até 150 % (o padrão, como no pavucontrol) ou até 200 %. Acima de 100 % é '
+        'o próprio computador que aumenta o som: a marca na barra é 100 % e a parte acima fica laranja. O painel, o Centro de '
+        'ações, o Eduka-Notch e as teclas de volume sobem até lá.',
+        '**Programas**: cada programa que toca som agora, com o seu próprio volume (um vídeo baixo pode ficar mais alto do que o '
+        'resto), silenciar e os altifalantes onde toca.',
         '**Microfone**: o dispositivo de entrada, a ligação e o nível.',
         '**Placa de som**: o perfil de cada placa. Um perfil com HDMI envia o som para um projetor; para auscultadores Bluetooth '
         '"High Fidelity Playback (A2DP)" soa melhor, "Headset" é para chamadas com o microfone.',
     ]),
-    ('img', 'settings-sound', 'Som: dispositivos, volume e testes.'),
+    ('img', 'settings-sound', 'Som: os altifalantes, o volume máximo e o volume de cada programa.'),
     ('h3', 'Som nítido'),
     ('p', 'O **EasyEffects** melhora o som de todos os programas. É um programa à parte: prima uma vez **Instalar o EasyEffects…** e '
           'depois escolha um som. Para altifalantes e auscultadores: Desligado, **Voz nítida** (aulas, vídeos e chamadas), Música, '
@@ -700,6 +714,7 @@ SECTIONS = [
         ['O menu ou o painel parecem errados', 'Manutenção → Recarregar o Eduka-Desktop / Reiniciar o Eduka-Panel.'],
         ['Está tudo pequeno ou grande demais', 'Ecrã → Escala (usada de imediato); letras mais pequenas: Tipos de letra → Fator de escala do texto.'],
         ['O menu, o painel ou o Centro de ações aparecem cortados depois de entrar', 'Atualize o Edukasaun Desktop Suite para 1.2.3: uma escala abaixo de 100 % volta a 100 % (saia e entre uma vez).'],
+        ['O som está muito baixo', 'Eduka-Settings → Som → Volume máximo: até 150 % ou 200 %, depois suba o volume para lá da marca; para um programa baixo, o seu próprio volume em Programas.'],
         ['Faltam Documents, Music ou Pictures', 'Saia e entre: as pastas da sua conta são criadas de novo em cada entrada.'],
         ['O computador está lento', 'Desempenho: Leve, Eduka-Low-Theme, zram e earlyoom (capítulo "Computadores antigos").'],
         ['Esqueceu a palavra-passe', 'Um administrador muda-a em Utilizadores; com a entrada por impressão digital pode definir uma nova depois de entrar com o dedo.'],

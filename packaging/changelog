@@ -30,10 +30,42 @@ edukasaun-desktop-menu (1.2.3) trixie; urgency=medium
     dashboard, a place card on the Wi-Fi & Bluetooth page with the address
     of this computer (iproute2) and "Copy", and both in the menu of the
     pill; Eduka-Settings -> Eduka-Notch -> Look switches the address off.
+  * Eduka-Panel: the status icons are readable with every icon theme, also the
+    own Eduka-Icons themes of Edukasaun OS: one-color icons are drawn in the
+    color of the panel (the white icons of a dark theme were invisible on a
+    light panel after logging out and in), and the icon theme is read in the
+    order of LXQt (the account, /etc/xdg, /usr/share).
+  * This computer (Eduka-Desktop, Eduka-Settings): the name of the system
+    without the date stamp an image builder adds to it.
+  * fastfetch and neofetch show the Edukasaun OS logo:
+    /etc/xdg/fastfetch/config.jsonc (a true-color logo, used while an account
+    has no config of its own) and, with neofetch installed, a config.conf made
+    at login for accounts without one.
+  * Eduka-Notch: the song, or its line of the lyrics, runs inside the pill as
+    a marquee (no second line under the notch any more); with nothing playing
+    a ticker runs the news of the day: an unread warning, new notifications,
+    the next event, to-do and holiday, the weather and a greeting
+    (Eduka-Settings -> Eduka-Notch -> Closed notch). The pill grows smoothly;
+    the text moves only while it can be seen.
+  * Louder sound, as pavucontrol and pwvucontrol do it: the highest volume is
+    100, 125, 150 (the default; a 100 % saved before becomes 150 % once) or
+    200 % for the sliders of Eduka-Settings, Eduka-Panel, the Action Center
+    and Eduka-Notch and for the volume keys (the microphone up to 150 %); a
+    mark at 100 %, orange above it. The volume of each program that plays
+    sound, with mute and the output it plays on: Eduka-Settings -> Sound and
+    the sound popup of Eduka-Panel.
+  * Eduka-Notch lyrics on time: the position is taken with the moment the
+    player read it, read again after a song starts or plays on and every two
+    seconds, a stray 0 is ignored, and a timer shows each line when it starts
+    (the music page was up to a second late). More songs are found: LRCLIB
+    without the album first, answers scored by title, artist and length (music
+    videos up to 120 s), file names and lyrics channels cleaned, asked again
+    when there was no internet. Ideas of LyricsMPRIS-Rust (BEST8OY, MIT
+    License).
   * Eduka-Desktop: "Based on Debian Stable" translated. Translations,
     About and user guides.
 
- -- Edukasaun OS <dev@edukasaun.org>  Thu, 03 Dec 2026 20:00:00 +0000
+ -- Edukasaun OS <dev@edukasaun.org>  Sun, 06 Dec 2026 12:00:00 +0000
 
 edukasaun-desktop-menu (1.2.2) trixie; urgency=medium
 

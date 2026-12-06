@@ -1,13 +1,15 @@
 # New texts of Edukasaun Desktop Suite 1.2.3 (a display scale below 100 % is
 # set back to 100 %, the folders of the account, the calendar of Eduka-Notch
 # no longer black, the moving weather and warnings in Eduka-Notch, the flag
-# with the internet address): English -> (Portuguese, Indonesian, Tetun).
+# with the internet address; then the running text of Eduka-Notch, louder
+# sound with the volume of each program, lyrics on time, the logo for
+# fastfetch and neofetch): English -> (Portuguese, Indonesian, Tetun).
 # Texts that an older catalog has already are left out by build-catalogs.py.
 ROWS_123 = [
 # ---------------------------------------------------------------- About
 ('A display scale below 100 % (offered before) is set back to 100 % at login: with it Qt 5 cut off Eduka-Desktop, the panel and the Action Center and drew black blocks, also after logging out and choosing a language. 100 to 200 % stay; smaller letters: Eduka-Settings → Fonts.',
  'Uma escala do ecrã abaixo de 100 % (oferecida antes) volta a 100 % ao iniciar a sessão: com ela o Qt 5 cortava o Eduka-Desktop, o painel e o Centro de ações e desenhava blocos pretos, também depois de terminar a sessão e escolher um idioma. 100 a 200 % continuam; letras mais pequenas: Eduka-Settings → Tipos de letra.',
- 'Skala layar di bawah 100 % (yang dulu ditawarkan) dikembalikan ke 100 % saat login: dengan skala itu Qt 5 memotong Eduka-Desktop, panel dan Pusat Tindakan serta menggambar kotak hitam, juga setelah keluar dan memilih bahasa. 100 sampai 200 % tetap ada; huruf lebih kecil: Eduka-Settings → Fon.',
+ 'Skala layar di bawah 100 % (yang dulu ditawarkan) dikembalikan ke 100 % saat login: dengan skala itu Qt 5 memotong Eduka-Desktop, panel dan Pusat Aksi serta menggambar kotak hitam, juga setelah keluar dan memilih bahasa. 100 sampai 200 % tetap ada; huruf lebih kecil: Eduka-Settings → Fon.',
  "Eskala ekran ki'ik liu 100 % (ne'ebé oferese uluk) fila fali ba 100 % bainhira tama: ho eskala ne'e Qt 5 koa Eduka-Desktop, panel no Sentru Asaun no dezeña bloku metan, mós hafoin sai no hili lian. 100 to'o 200 % hela nafatin; letra ki'ik liu: Eduka-Settings → Fonte sira."),
 ('The folders Documents, Downloads, Music, Pictures, Videos, Templates and Public are in every home folder again, and the file manager shows them in its side pane.',
  'As pastas Documents, Downloads, Music, Pictures, Videos, Templates e Public voltam a estar em todas as pastas pessoais, e o gestor de ficheiros mostra-as no painel lateral.',
@@ -19,7 +21,7 @@ ROWS_123 = [
  "Kalendáriu Eduka-Notch nian la metan tan (haree liu, vidru no aparénsia nakukun): ohin no loron ne'ebé hili kabuar, feriadu mean, loron ho eventu iha pontu ida."),
 ('Eduka-Notch: the weather moves behind the clock and on the weather page like in the Action Center, warnings pulse on the notch and in their notification, tabs fade in, and dark icons stay readable on dark looks.',
  'Eduka-Notch: o tempo move-se atrás do relógio e na página do tempo como no Centro de ações, os avisos pulsam no notch e na sua notificação, os separadores aparecem suavemente e os ícones escuros continuam legíveis nos aspetos escuros.',
- 'Eduka-Notch: cuaca bergerak di belakang jam dan di halaman cuaca seperti di Pusat Tindakan, peringatan berdenyut di notch dan di notifikasinya, tab muncul perlahan, dan ikon gelap tetap terbaca pada tampilan gelap.',
+ 'Eduka-Notch: cuaca bergerak di belakang jam dan di halaman cuaca seperti di Pusat Aksi, peringatan berdenyut di notch dan di notifikasinya, tab muncul perlahan, dan ikon gelap tetap terbaca pada tampilan gelap.',
  "Eduka-Notch: tempu book iha relójiu nia kotuk no iha pájina tempu nian hanesan iha Sentru Asaun, avizu sira pulsa iha notch no iha sira-nia notifikasaun, tab sira mosu neineik, no ikone nakukun sira bele lee nafatin iha aparénsia nakukun."),
 ('Eduka-Notch shows the flag with the internet address on the dashboard, on the Wi-Fi & Bluetooth page (with the address of this computer) and in its menu; Eduka-Settings → Eduka-Notch → Look switches the address off.',
  'O Eduka-Notch mostra a bandeira com o endereço de internet no painel inicial, na página Wi-Fi e Bluetooth (com o endereço deste computador) e no seu menu; Eduka-Settings → Eduka-Notch → Aspeto desliga o endereço.',
@@ -61,4 +63,67 @@ ROWS_123 = [
 ('Eduka-Desktop (LXQt Session)', 'Eduka-Desktop (sessão LXQt)', 'Eduka-Desktop (sesi LXQt)', 'Eduka-Desktop (sesaun LXQt)'),
 # ---------------------------------------------------------------- About: thanks
 ('The folders of the account', 'As pastas da conta', 'Folder akun', 'Pasta sira konta nian'),
+# ---------------------------------------------------------------- 1.2.3, second part: About
+('Eduka-Notch: the song, or its line of the lyrics, runs inside the notch (no line under it any more); with nothing playing, the news of the day run there: a warning, new notifications, the next event, to-do and holiday, the weather.',
+ 'Eduka-Notch: a música, ou a sua linha da letra, passa dentro do notch (já sem linha por baixo); sem nada a tocar, passam lá as novidades do dia: um aviso, notificações novas, o próximo evento, tarefa e feriado, o tempo.',
+ 'Eduka-Notch: lagu, atau baris liriknya, berjalan di dalam notch (tidak ada lagi baris di bawahnya); saat tidak ada yang diputar, kabar hari ini berjalan di sana: peringatan, notifikasi baru, acara, tugas dan hari libur berikutnya, cuaca.',
+ "Eduka-Notch: kantiga, ka nia liña liriku nian, la'o iha notch nia laran (la iha liña iha okos tan); bainhira buat ida la toka, notísia loron nian la'o iha ne'ebá: avizu, notifikasaun foun, eventu, servisu no feriadu tuir mai, tempu."),
+('Louder sound: up to 150 % (as in pavucontrol), or 200 % when chosen, in Eduka-Settings → Sound, the panel, the Action Center, Eduka-Notch and with the volume keys; every program that plays sound has its own volume.',
+ 'Som mais alto: até 150 % (como no pavucontrol), ou 200 % se escolhido, no Eduka-Settings → Som, no painel, no Centro de ações, no Eduka-Notch e com as teclas de volume; cada programa que toca som tem o seu próprio volume.',
+ 'Suara lebih keras: sampai 150 % (seperti di pavucontrol), atau 200 % bila dipilih, di Eduka-Settings → Suara, panel, Pusat Aksi, Eduka-Notch dan dengan tombol volume; setiap program yang memutar suara punya volumenya sendiri.',
+ "Son makas liu: to'o 150 % (hanesan iha pavucontrol), ka 200 % se hili, iha Eduka-Settings → Son, panel, Sentru Asaun, Eduka-Notch no ho butaun volume; programa ida-idak ne'ebé toka son iha nia volume rasik."),
+('The lyrics in Eduka-Notch come on time and keep going, and more songs are found (ideas of LyricsMPRIS-Rust).',
+ 'A letra no Eduka-Notch chega a tempo e continua, e são encontradas mais músicas (ideias do LyricsMPRIS-Rust).',
+ 'Lirik di Eduka-Notch datang tepat waktu dan terus berjalan, dan lebih banyak lagu ditemukan (ide dari LyricsMPRIS-Rust).',
+ "Liriku iha Eduka-Notch mai ho tempu loos no la'o nafatin, no hetan kantiga barak liu (ideia husi LyricsMPRIS-Rust)."),
+('The status icons of Eduka-Panel stay readable with every icon theme, also after logging out and in; fastfetch and neofetch show the Edukasaun OS logo.',
+ 'Os ícones de estado do Eduka-Panel ficam legíveis com qualquer tema de ícones, também depois de terminar e voltar a iniciar a sessão; o fastfetch e o neofetch mostram o logótipo do Edukasaun OS.',
+ 'Ikon status Eduka-Panel tetap terbaca dengan tema ikon apa pun, juga setelah keluar dan masuk lagi; fastfetch dan neofetch menampilkan logo Edukasaun OS.',
+ "Ikone estadu Eduka-Panel nian bele lee nafatin ho tema ikone hotu, mós hafoin sai no tama fali; fastfetch no neofetch hatudu logo Edukasaun OS."),
+# ---------------------------------------------------------------- About: thanks
+('PulseAudio developers', 'Programadores do PulseAudio', 'Pengembang PulseAudio', 'Dezenvolvedór PulseAudio'),
+('Sound louder than 100 % and the volume of each program', 'Som acima de 100 % e o volume de cada programa',
+ 'Suara di atas 100 % dan volume setiap program', "Son makas liu 100 % no volume ba programa ida-idak"),
+('The volume of each program', 'O volume de cada programa', 'Volume setiap program', 'Volume ba programa ida-idak'),
+('Lyrics on time, and finding more songs', 'Letras a tempo, e encontrar mais músicas', 'Lirik tepat waktu, dan menemukan lebih banyak lagu',
+ "Liriku ho tempu loos, no hetan kantiga barak liu"),
+('fastfetch developers', 'Programadores do fastfetch', 'Pengembang fastfetch', 'Dezenvolvedór fastfetch'),
+('System information in the terminal, with the Edukasaun OS logo (installed separately)',
+ 'Informação do sistema no terminal, com o logótipo do Edukasaun OS (instalado à parte)',
+ 'Informasi sistem di terminal, dengan logo Edukasaun OS (dipasang terpisah)',
+ "Informasaun sistema iha terminál, ho logo Edukasaun OS (instala ketak)"),
+# ---------------------------------------------------------------- Eduka-Settings → Sound
+('Highest volume', 'Volume máximo', 'Volume tertinggi', 'Volume aas liu'),
+('Normal: 100 %', 'Normal: 100 %', 'Normal: 100 %', 'Normál: 100 %'),
+('Louder: up to 125 %', 'Mais alto: até 125 %', 'Lebih keras: sampai 125 %', "Makas liu: to'o 125 %"),
+('Much louder: up to 150 % (as in pavucontrol)', 'Muito mais alto: até 150 % (como no pavucontrol)',
+ 'Jauh lebih keras: sampai 150 % (seperti di pavucontrol)', "Makas liu tebes: to'o 150 % (hanesan iha pavucontrol)"),
+('Loudest: up to 200 % (the sound may distort)', 'O mais alto: até 200 % (o som pode distorcer)',
+ 'Paling keras: sampai 200 % (suara bisa pecah)', "Makas liu hotu: to'o 200 % (son bele aat)"),
+('Above 100 % the computer makes the sound louder itself, as pavucontrol does: for quiet laptop speakers and quiet videos. The mark on the slider is 100 %. If very loud parts crackle, turn it down a little. The volume keys and Eduka-Panel go as high.',
+ 'Acima de 100 % é o próprio computador que aumenta o som, como faz o pavucontrol: para altifalantes de portátil fracos e vídeos baixos. A marca na barra é 100 %. Se as partes muito altas estalarem, baixe um pouco. As teclas de volume e o Eduka-Panel sobem até lá.',
+ 'Di atas 100 % komputer sendiri yang memperkeras suara, seperti pavucontrol: untuk speaker laptop yang pelan dan video yang pelan. Tanda pada penggeser adalah 100 %. Jika bagian yang sangat keras berderak, turunkan sedikit. Tombol volume dan Eduka-Panel bisa naik sampai batas itu.',
+ "Liu 100 % komputadór rasik mak halo son makas liu, hanesan pavucontrol halo: ba altifalante laptop ne'ebé kmaan no vídeo ne'ebé kmaan. Marka iha slider mak 100 %. Se parte ne'ebé makas tebes halo barullu, hatuun uitoan. Butaun volume no Eduka-Panel bele sa'e to'o ne'ebá."),
+('The volume of each program that plays sound now (as in pavucontrol): a quiet video can be louder than the rest, and a program can play on other speakers.',
+ 'O volume de cada programa que toca som agora (como no pavucontrol): um vídeo baixo pode ficar mais alto do que o resto, e um programa pode tocar noutros altifalantes.',
+ 'Volume setiap program yang sedang memutar suara (seperti di pavucontrol): video yang pelan bisa lebih keras dari yang lain, dan sebuah program bisa diputar di speaker lain.',
+ "Volume ba programa ida-idak ne'ebé toka son agora (hanesan iha pavucontrol): vídeo ida ne'ebé kmaan bele makas liu sira seluk, no programa ida bele toka iha altifalante seluk."),
+('No program plays sound now.', 'Nenhum programa toca som agora.', 'Tidak ada program yang memutar suara sekarang.',
+ "La iha programa ida ne'ebé toka son agora."),
+('Plays on', 'Toca em', 'Diputar di', 'Toka iha'),
+('Volume of {name}', 'Volume de {name}', 'Volume {name}', 'Volume {name} nian'),
+('Mute {name}', 'Silenciar {name}', 'Bisukan {name}', 'Nonok {name}'),
+('Volume', 'Volume', 'Volume', 'Volume'),
+# ---------------------------------------------------------------- Eduka-Settings → Eduka-Notch → Closed notch
+('The song playing runs inside the notch', 'A música que toca passa dentro do notch', 'Lagu yang diputar berjalan di dalam notch',
+ "Kantiga ne'ebé toka la'o iha notch nia laran"),
+('When nothing plays: warnings, new notifications, the next event, to-do and holiday, the weather and a greeting run inside the notch',
+ 'Quando nada toca: avisos, notificações novas, o próximo evento, tarefa e feriado, o tempo e uma saudação passam dentro do notch',
+ 'Saat tidak ada yang diputar: peringatan, notifikasi baru, acara, tugas dan hari libur berikutnya, cuaca dan sapaan berjalan di dalam notch',
+ "Bainhira buat ida la toka: avizu, notifikasaun foun, eventu, servisu no feriadu tuir mai, tempu no kumprimentu la'o iha notch nia laran"),
+# ---------------------------------------------------------------- Eduka-Notch: the news of the day
+('in {n} min', 'daqui a {n} min', '{n} menit lagi', 'minutu {n} tan'),
+('Tomorrow', 'Amanhã', 'Besok', 'Aban'),
+('Tomorrow: {name}', 'Amanhã: {name}', 'Besok: {name}', 'Aban: {name}'),
+('In {n} days: {name}', 'Daqui a {n} dias: {name}', '{n} hari lagi: {name}', 'Loron {n} tan: {name}'),
 ]

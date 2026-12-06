@@ -224,7 +224,7 @@ package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
 
-## 1.2.3: whole desktop after login, user folders, notch calendar, moving weather, flag and address
+## 1.2.3: whole desktop after login, user folders, notch calendar, moving weather, flag and address, marquee, louder sound, lyrics on time
 
 - Display scale: `eduka_device.SCALES` and the slider of Eduka-Settings go from
   100 to 200 %. Qt 5 scales the geometry of a window with a `QT_SCALE_FACTOR`
@@ -253,6 +253,36 @@ the whole program is GPL-3.0-or-later. The About window
 - `eduka_place`: the `ip` of the GeoJS answer (a cached answer without it is
   asked again when online) and `local_addresses()` (`ip -j -4 addr`, else a
   UDP socket without sending). Eduka-Notch option `ip` (on).
+- Panel status icons: `eduka_common.ink_icon()` draws one-color icons in the
+  ink of the panel (`panel_ink()`), colored ones stay; the icon theme is read
+  in the order of LXQt (`~/.config/lxqt/lxqt.conf`, `$XDG_CONFIG_DIRS`, then
+  `/usr/share/lxqt`), so the own Eduka-Icons themes of the image are found.
+- `eduka_sysinfo.clean_system_name()` drops a bracketed date stamp of an image
+  builder from `PRETTY_NAME`.
+- fastfetch and neofetch: `tools/gen-fetch-logos.py` renders
+  `usr/share/edukasaun-desktop/branding/{fastfetch,neofetch}-logo.txt` from the
+  symbol (true-color half blocks; `${c1}`/`${c2}` blocks for neofetch);
+  `/etc/xdg/fastfetch/config.jsonc` (conffile) is read by fastfetch after
+  `~/.config`; `eduka-session-prepare` writes `~/.config/neofetch/config.conf`
+  when neofetch is installed and the account has none.
+- Eduka-Notch marquee: the option `song_under` (old name kept) runs the song or
+  its line of the lyrics inside the pill (`_paint_marquee`, a cached text
+  pixmap moved 25 times a second, only the marquee rectangle repainted);
+  `ticker` (on) runs `ticker_items()` (warning, unread notifications of the
+  last 30 minutes, next event, to-do, holiday, weather, greeting) once per
+  round; `place()` animates the width.
+- Louder sound: `eduka_audio.VOLUME_CHOICES` (100/125/150/200), `max_volume()`
+  (150 by default; `volume_version` 2 lifts a saved 100 once),
+  `streams()`/`set_stream_volume()`/`set_stream_mute()`/`move_stream()` (pactl
+  sink inputs); `eduka_common.volume_slider()` marks 100 % and draws the part
+  above it orange; the OSD bars of the panel and the notch take a `top`.
+- Lyrics: `eduka_mpris.read()` and `position_sample()` stamp the middle of the
+  D-Bus call; `MediaWatch` probes after a start (50 ms to 2 s), ignores a stray
+  0, counts the time for players without `Position`; `NotchWindow.lyric_line`
+  fires at the start of the next line; `eduka_lyrics` asks LRCLIB without the
+  album first, scores answers (`_score`), cleans file names and lyrics
+  channels, returns `{'retry': True}` offline, and retries "not found" of
+  older versions (`CACHE_VERSION`).
 
 ## 1.2.2: panel hide modes, brightness, live scale, smoother, notch, warnings
 

@@ -28,6 +28,19 @@ the most important ones:
 - Eduka-Notch: the flag with the internet address on the dashboard, on the
   Wi-Fi & Bluetooth page (with the address of this computer) and in the
   menu of the notch.
+- Eduka-Notch: the song (or its line of the lyrics) runs inside the notch
+  as a marquee, no second line under it; with nothing playing, the news of
+  the day run there (warning, notifications, event, to-do, holiday,
+  weather, greeting).
+- Louder sound: up to 150 % by default (200 % can be chosen), as in
+  pavucontrol, everywhere the volume is set; every program that plays
+  sound has its own volume (Eduka-Settings -> Sound and the panel).
+- Eduka-Notch lyrics on time (a line shows when it is sung), going on
+  through buffering and pauses, and more songs found.
+- Eduka-Panel status icons readable with every icon theme (also the
+  Eduka-Icons themes of Edukasaun OS) after logging out and in.
+- fastfetch and neofetch show the Edukasaun OS logo; "This computer" shows
+  the system name without the date stamp of the image builder.
 
 Recommended settings and configuration (in addition to 1.2.2)
 -------------------------------------------------------------
@@ -59,3 +72,34 @@ Recommended settings and configuration (in addition to 1.2.2)
 5. Warnings: as in 1.2.2 (Eduka-Settings -> Clock & Weather). A click on a
    warning in Eduka-Notch or on the clock of the Action Center marks it
    read.
+6. Sound: Eduka-Settings -> Sound -> Highest volume: 100 %, up to 125 %,
+   up to 150 % (the default; a 100 % saved before becomes 150 % once) or
+   up to 200 %. It counts for Eduka-Settings, the Sound popup of
+   Eduka-Panel, the Action Center, Eduka-Notch and the volume keys; the
+   microphone goes up to 150 %. The mark on each slider is 100 %, orange
+   means the computer amplifies the sound itself. "Programs"
+   (Eduka-Settings -> Sound and the Sound popup) gives each program that
+   plays sound its own volume; in Eduka-Settings also mute and the
+   speakers it plays on. For a school that wants the old limit: choose
+   "Normal: 100 %" once per account (it is kept).
+7. Eduka-Notch, Closed notch (Eduka-Settings -> Eduka-Notch):
+   - "The song playing runs inside the notch" (on): the song, or with "The
+     line of the lyrics instead of the name of the song" its line of the
+     lyrics, runs between the left and the right side.
+   - "When nothing plays: ..." (on): the news of the day run there in
+     turn. New notifications show at most twice and not with Do Not
+     Disturb; an unread warning comes first.
+   - With "Animations" off (or in Eduka-Low-Theme) the text does not move:
+     a long text ends with "...".
+8. Lyrics: nothing has to be set. Lyrics are asked from Lyrica (when a
+   server of the school is set, or one runs on this computer) and LRCLIB;
+   without internet they are asked for again after 20, 40 and 80 seconds.
+   A music video with an intro can still be moved with - and + on the
+   music page of Eduka-Notch (remembered per song).
+9. fastfetch and neofetch (Debian packages, installed separately when
+   wanted): /etc/xdg/fastfetch/config.jsonc of this package shows the logo
+   while an account has no ~/.config/fastfetch/config.jsonc of its own;
+   neofetch gets ~/.config/neofetch/config.conf with the logo at the next
+   login (only when the account has none).
+10. Installing the same version again (1.2.3 over an earlier 1.2.3):
+     apt install --reinstall ./edukasaun-desktop-menu_1.2.3_all.deb
