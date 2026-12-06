@@ -196,7 +196,7 @@ OPTIONS = {
     'compatible_url': ('', 'text', None), 'compatible_model': ('', 'text', None),
     'ollama_url': ('http://localhost:11434', 'text', None),
     'ollama_model': ('', 'text', None), 'translate_to': ('tet', 'text', None),
-    'phone_folder': ('', 'text', None), 'weather_days': (5, 'int', (3, 7)),
+    'phone_folder': ('', 'text', None), 'weather_days': (7, 'int', (3, 7)),
     'dash_toggles': ([k for k, _t in TOGGLES], 'list', TOGGLES), 'system_summary': (0, 'int', (0, 240)),
     'snap': (False, 'bool', None),
     'buddy': (False, 'bool', None), 'buddy_kind': ('cat', 'choice', BUDDIES), 'buddy_color': ('orange', 'choice', BUDDY_COLORS),
@@ -2229,6 +2229,10 @@ class NotchWindow(QWidget):
             page = self.pages.get(self.current_tab())
             if page is not None and hasattr(page, 'focus'):
                 page.focus()
+            # 1.2.7: the chosen tab is in view (the row is laid out only now).
+            b = self.tab_buttons.get(self.current_tab())
+            if b is not None:
+                QTimer.singleShot(0, lambda b=b: (self.tab_scroll.ensureWidgetVisible(b, self.s(36), 0), self._tab_arrows()))
         self.update()
 
     def _maybe_close(self):
@@ -2404,7 +2408,16 @@ class NotchWindow(QWidget):
         scroll = _TabStrip(); scroll.setWidget(tabs); scroll.setWidgetResizable(True); scroll.setFrameShape(0)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setFixedHeight(self.s(34)); self.tab_scroll = scroll
-        head.addWidget(scroll, 1)
+        # 1.2.7: with many modules the row is longer than the notch: arrows
+        # at both ends move it (the wheel too).
+        self.tab_left = self._icon_button('go-previous', _('More tabs'))
+        self.tab_right = self._icon_button('go-next', _('More tabs'))
+        for b, way in ((self.tab_left, -1), (self.tab_right, 1)):
+            b.setFixedWidth(self.s(22)); b.clicked.connect(lambda _c=False, w=way: self._scroll_tabs(w))
+        bar = scroll.horizontalScrollBar()
+        bar.rangeChanged.connect(lambda *_a: self._tab_arrows()); bar.valueChanged.connect(lambda *_a: self._tab_arrows())
+        head.addWidget(self.tab_left); head.addWidget(scroll, 1); head.addWidget(self.tab_right)
+        self._tab_arrows()
         self.pin = self._icon_button('window-pin', _('Keep Eduka-Norra open'), checkable=True)
         self.pin.toggled.connect(lambda on: setattr(self, 'pinned', on))
         gear = self._icon_button('preferences-system', _('Eduka-Norra settings'))
@@ -2468,6 +2481,24 @@ class NotchWindow(QWidget):
             name = b.property('eduka_icon')
             if name:
                 b.setIcon(self.themed_icon(str(name)))
+
+    def _scroll_tabs(self, way):
+        bar = self.tab_scroll.horizontalScrollBar()
+        step = max(self.s(120), self.tab_scroll.viewport().width() * 2 // 3)
+        target = max(bar.minimum(), min(bar.maximum(), bar.value() + way * step))
+        if self.animations():
+            from PyQt5.QtCore import QPropertyAnimation
+            anim = QPropertyAnimation(bar, b'value', self); anim.setDuration(220)
+            anim.setStartValue(bar.value()); anim.setEndValue(target); anim.setEasingCurve(QEasingCurve.OutCubic)
+            anim.start(QPropertyAnimation.DeleteWhenStopped)
+        else:
+            bar.setValue(target)
+
+    def _tab_arrows(self):
+        bar = self.tab_scroll.horizontalScrollBar()
+        more = bar.maximum() > 0
+        self.tab_left.setVisible(more); self.tab_right.setVisible(more)
+        self.tab_left.setEnabled(bar.value() > bar.minimum()); self.tab_right.setEnabled(bar.value() < bar.maximum())
 
     def _icon_button(self, icon, tip, checkable=False):
         b = QToolButton(); b.setObjectName('notchIcon'); b.setCheckable(checkable)

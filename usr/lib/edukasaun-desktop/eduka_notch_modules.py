@@ -713,7 +713,12 @@ class RadioPage(Page):
         self.own.returnPressed.connect(self.add_own); fl.addWidget(self.own)
         body.addWidget(self.results, 3); body.addWidget(favs, 2); v.addLayout(body, 1)
         self.now = self.sub()
-        v.addLayout(self.row(self.now, None, self.button(_('Stop'), 'media-playback-stop', self.stop), stretch_at=0))
+        # 1.2.7: the last station plays again with one click.
+        self.again = self.button(_('Play again'), 'media-playback-start', self.play_last)
+        self.heart = self.button('', 'starred', lambda: RADIO['station'] and self.add_fav(RADIO['station']))
+        self.heart.setToolTip(_('Add to favorites')); self.heart.setAccessibleName(_('Add to favorites'))
+        v.addLayout(self.row(self.now, None, self.again, self.heart,
+                             self.button(_('Stop'), 'media-playback-stop', self.stop), stretch_at=0))
         self.status_line = self.now
 
     def refresh(self):
@@ -723,8 +728,15 @@ class RadioPage(Page):
                 it = QListWidgetItem(icon('radio', 'audio-x-generic'), st.get('name') or st['url']); it.setData(Qt.UserRole, st)
                 self.favs.addItem(it)
         playing = RADIO['station']
-        self.now.setText((_('Playing: ') + playing['name']) if playing and RADIO['proc'] and RADIO['proc'].poll() is None
+        on = bool(playing and RADIO['proc'] and RADIO['proc'].poll() is None)
+        self.now.setText((_('Playing: ') + playing['name']) if on
                          else (_('No player: install mpv or VLC.') if nd.radio_player() is None else _('Double-click a station to play it.')))
+        last = nd.load('radio_last', {})
+        self.again.setVisible(not on and isinstance(last, dict) and bool(last.get('url')))
+        if self.again.isVisible():
+            self.again.setToolTip(str(last.get('name') or last['url']))
+        favs = {x.get('url') for x in nd.load('radio', []) if isinstance(x, dict)}
+        self.heart.setVisible(on and playing.get('url') not in favs)
 
     def search(self):
         words = self.query.text().strip(); country = self.country.text().strip().upper()
@@ -748,9 +760,15 @@ class RadioPage(Page):
         try:
             RADIO['proc'] = subprocess.Popen(cmd + [station['url']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             RADIO['station'] = station
+            nd.save('radio_last', {k: str(station.get(k) or '') for k in ('name', 'url', 'country', 'tags')})
         except OSError:
             RADIO['proc'] = None
         self.refresh()
+
+    def play_last(self):
+        last = nd.load('radio_last', {})
+        if isinstance(last, dict) and str(last.get('url', '')).startswith(('http://', 'https://')):
+            self.play(last)
 
     def stop(self):
         radio_stop(); self.refresh()
@@ -1195,7 +1213,11 @@ class WorldPage(Page):
             t = nd.zone_now(zone, here)
             day = (t.date() - here.date()).days
             dd = {1: ' ' + _('tomorrow'), -1: ' ' + _('yesterday')}.get(day, '')
-            it = QListWidgetItem(icon('preferences-system-time'), f"{name}   {t.strftime('%H:%M')}{dd}   ({nd.zone_difference(zone, here)} h)")
+            # 1.2.7: day or night there (from 6:00 to 18:00 the sun is up).
+            sun = 6 <= t.hour < 18
+            it = QListWidgetItem(icon('weather-clear' if sun else 'weather-clear-night', 'preferences-system-time'),
+                                 f"{name}   {t.strftime('%H:%M')}{dd}   ({nd.zone_difference(zone, here)} h)")
+            it.setToolTip(_('Day') if sun else _('Night'))
             f = it.font(); f.setPixelSize(self.s(15)); f.setBold(True); it.setFont(f)
             self.list.addItem(it)
 
@@ -1329,6 +1351,41 @@ def _lang():
 
 
 # ---------------------------------------------------------------- Day progress
+class DayLine(QWidget):
+    """The day from midnight to midnight: the hours gone, 6, 12 and 18
+    o'clock, now, and the bedtime (1.2.7)."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.page = page; self.setMinimumHeight(page.s(28)); self.setMaximumHeight(page.s(28))
+
+    def paintEvent(self, _e):
+        s = self.page.s
+        _bg, text, sub, accent, _line = self.page.notch.palette_colors()
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        w = self.width() - s(8); x0 = s(4); y = s(6); hgt = s(8)
+        now = dt.datetime.now(); part = (now.hour * 3600 + now.minute * 60 + now.second) / 86400
+        track = QColor(sub); track.setAlpha(60)
+        p.setPen(Qt.NoPen); p.setBrush(track); p.drawRoundedRect(QRectF(x0, y, w, hgt), hgt / 2, hgt / 2)
+        p.setBrush(accent); p.drawRoundedRect(QRectF(x0, y, max(hgt, w * part), hgt), hgt / 2, hgt / 2)
+        f = QFont(self.font()); f.setPixelSize(s(10)); p.setFont(f)
+        for hour in (6, 12, 18):
+            x = x0 + w * hour / 24
+            p.setPen(QPen(sub, 1)); p.drawLine(QPointF(x, y + hgt + s(1)), QPointF(x, y + hgt + s(4)))
+            p.drawText(QRectF(x - s(20), y + hgt + s(4), s(40), s(12)), Qt.AlignCenter, f'{hour}:00')
+        bed = self.page.cfg.get('bedtime') or ''
+        if re.fullmatch(r'\d{1,2}:\d{2}', bed):
+            hh, mm = (int(v) for v in bed.split(':'))
+            x = x0 + w * (hh * 60 + mm) / 1440
+            p.setPen(Qt.NoPen); p.setBrush(QColor('#6d5bd0'))
+            p.drawEllipse(QPointF(x, y + hgt / 2), s(6), s(6))
+            p.setPen(QColor('#ffffff')); f.setPixelSize(s(9)); p.setFont(f)
+            p.drawText(QRectF(x - s(6), y + hgt / 2 - s(6), s(12), s(12)), Qt.AlignCenter, '☾')
+        p.setPen(Qt.NoPen); p.setBrush(text)
+        p.drawEllipse(QPointF(x0 + w * part, y + hgt / 2), s(3), s(3))
+        p.end()
+
+
 class ProgressPage(Page):
     def build(self):
         grid = QGridLayout(self); grid.setContentsMargins(0, 0, 0, 0); grid.setSpacing(self.s(10))
@@ -1340,7 +1397,11 @@ class ProgressPage(Page):
             pct = QLabel(); pct.setObjectName('notchBig'); pct.setStyleSheet(f'font-size:{self.s(30)}px;')
             bar = QProgressBar(); bar.setRange(0, 1000); bar.setTextVisible(False)
             left = self.sub()
-            cl.addWidget(name); cl.addWidget(pct); cl.addWidget(bar); cl.addWidget(left); cl.addStretch(1)
+            cl.addWidget(name); cl.addWidget(pct); cl.addWidget(bar); cl.addWidget(left)
+            if key == 'day':
+                # 1.2.7: the timeline of today, with the bedtime.
+                self.line = DayLine(self); cl.addWidget(self.line); bar.hide()
+            cl.addStretch(1)
             grid.addWidget(c, i // 2, i % 2); self.rows[key] = (pct, bar, left)
 
     def refresh(self):
@@ -1357,6 +1418,20 @@ class ProgressPage(Page):
             rest = ends[key] - now
             left.setText(_('{t} left').replace('{t}', nd.duration_text(rest.total_seconds(), _) if rest.days < 1 else
                                                _('{n} days').replace('{n}', str(rest.days))))
+        self.line.update()
+        bed = self.cfg.get('bedtime') or ''
+        day_left = self.rows['day'][2]
+        if re.fullmatch(r'\d{1,2}:\d{2}', bed):
+            hh, mm = (int(v) for v in bed.split(':'))
+            at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if at < now - dt.timedelta(hours=6):
+                at += dt.timedelta(days=1)
+            if at > now:
+                day_left.setText(_('Bedtime {time}: in {t}').replace('{time}', bed)
+                                 .replace('{t}', nd.duration_text((at - now).total_seconds(), _)))
+            else:
+                day_left.setText(_('Bedtime {time}: it is time to sleep').replace('{time}', bed))
+        day_left.setToolTip(_('A bedtime: Eduka-Settings → Eduka-Norra → Features.'))
 
 
 # ---------------------------------------------------------------- Pomodoro & timer
@@ -1701,13 +1776,18 @@ class TranslatePage(Page):
     def build(self):
         import eduka_notch_claude as cl
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
-        self.src = QPlainTextEdit(); self.src.setPlaceholderText(_('Text to translate'))
+        self.src = QPlainTextEdit(); self.src.setPlaceholderText(_('Text to translate (Ctrl+Enter translates)'))
+        from PyQt5.QtGui import QKeySequence
+        from PyQt5.QtWidgets import QShortcut
+        for keys in ('Ctrl+Return', 'Ctrl+Enter'):        # 1.2.7
+            sc = QShortcut(QKeySequence(keys), self.src); sc.setContext(Qt.WidgetShortcut); sc.activated.connect(self.translate)
         right = QVBoxLayout()
         self.target = QComboBox()
         for code, name in cl.LANGUAGES:
             self.target.addItem(_(name), code)
         self.target.setCurrentIndex(max(0, self.target.findData(self.cfg['translate_to'])))
         self.go = self.button(_('Translate'), 'preferences-desktop-locale', self.translate, primary=True)
+        self.go.setToolTip(_('Translate') + '  (Ctrl+Enter)')
         right.addLayout(self.row(self.target, self.go, stretch_at=0))
         self.out = QPlainTextEdit(); self.out.setReadOnly(True); right.addWidget(self.out, 1)
         self.status_line = self.sub()
@@ -1721,7 +1801,7 @@ class TranslatePage(Page):
 
     def translate(self):
         text = self.src.toPlainText().strip()
-        if not text:
+        if not text or not self.go.isEnabled():
             return
         self.out.clear(); self.go.setEnabled(False); self.status_line.setText(_('Translating…'))
         target = self.target.currentData()
@@ -2489,22 +2569,81 @@ WEATHER_ICONS = {'clear': 'weather-clear', 'partly': 'weather-few-clouds', 'clou
                  'storm': 'weather-storm', 'showers': 'weather-showers'}
 
 
+def _at(values, i):
+    return values[i] if isinstance(values, list) and i < len(values) else None
+
+
 def fetch_forecast(lat, lon, days):
+    """The days and (1.2.7) the next 24 hours of Open-Meteo; kept in the
+    cache: {'time', 'days', 'hours'}."""
     import json
     import urllib.request
     url = ('https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&daily=weather_code,temperature_2m_max,'
-           'temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=%d' % (lat, lon, days))
+           'temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,'
+           'precipitation_probability,is_day&timezone=auto&forecast_days=%d' % (lat, lon, max(2, days)))
     req = urllib.request.Request(url, headers={'User-Agent': nd.USER_AGENT})
     with urllib.request.urlopen(req, timeout=10) as r:
-        d = json.loads(r.read(1_000_000).decode('utf-8'))
+        d = json.loads(r.read(2_000_000).decode('utf-8'))
     daily = d.get('daily') or {}
     out = []
     for i, day in enumerate(daily.get('time') or []):
-        out.append({'day': day, 'code': int((daily.get('weather_code') or [0])[i] or 0),
-                    'max': (daily.get('temperature_2m_max') or [None])[i], 'min': (daily.get('temperature_2m_min') or [None])[i],
-                    'rain': (daily.get('precipitation_probability_max') or [None])[i]})
-    nd.write_json(nd.CACHE_DIR/'forecast.json', {'time': time.time(), 'days': out})
-    return out
+        out.append({'day': day, 'code': int(_at(daily.get('weather_code'), i) or 0),
+                    'max': _at(daily.get('temperature_2m_max'), i), 'min': _at(daily.get('temperature_2m_min'), i),
+                    'rain': _at(daily.get('precipitation_probability_max'), i)})
+    hourly = d.get('hourly') or {}
+    times = hourly.get('time') or []
+    # The hours are the local time of the place: start at its hour now.
+    now_there = dt.datetime.fromtimestamp(time.time() + int(d.get('utc_offset_seconds') or 0),
+                                          dt.timezone.utc).strftime('%Y-%m-%dT%H:00')
+    start = next((i for i, t in enumerate(times) if str(t) >= now_there), len(times))
+    hours = [{'time': str(times[i])[11:16], 'code': int(_at(hourly.get('weather_code'), i) or 0),
+              'temp': _at(hourly.get('temperature_2m'), i), 'rain': _at(hourly.get('precipitation_probability'), i),
+              'day': _at(hourly.get('is_day'), i) != 0}
+             for i in range(start, min(len(times), start + 24))]
+    nd.write_json(nd.CACHE_DIR/'forecast.json', {'time': time.time(), 'days': out[:days], 'hours': hours})
+    return {'days': out[:days], 'hours': hours}
+
+
+def weather_icon(kind, day=True):
+    """The icon of a kind of weather; at night the moon for a clear sky."""
+    name = WEATHER_ICONS.get(kind, 'weather-overcast')
+    if not day and name in ('weather-clear', 'weather-few-clouds'):
+        name += '-night'
+    return icon(name, 'weather-overcast')
+
+
+class HourStrip(QWidget):
+    """The next hours side by side: time, weather, temperature, rain (1.2.7)."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.page = page; self.hours = []; self.kinds = {}
+        self.setMinimumHeight(page.s(92))
+
+    def set_hours(self, hours, kinds):
+        self.hours = list(hours or [])[:12]; self.kinds = kinds or {}
+        self.update()
+
+    def paintEvent(self, _e):
+        if not self.hours:
+            return
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        s = self.page.s
+        text, sub = self.page.notch.palette_colors()[1], self.page.notch.palette_colors()[2]
+        w = self.width() / len(self.hours)
+        f = QFont(self.font())
+        for i, h_ in enumerate(self.hours):
+            x = i * w
+            f.setPixelSize(s(11)); f.setBold(False); p.setFont(f); p.setPen(sub)
+            p.drawText(QRectF(x, 0, w, s(16)), Qt.AlignCenter, _('Now') if i == 0 else h_['time'])
+            pm = weather_icon(self.kinds.get(h_['code'], 'cloudy'), h_.get('day', True)).pixmap(QSize(s(26), s(26)))
+            p.drawPixmap(int(x + (w - s(26)) / 2), s(18), pm)
+            f.setPixelSize(s(13)); f.setBold(True); p.setFont(f); p.setPen(text)
+            p.drawText(QRectF(x, s(46), w, s(18)), Qt.AlignCenter, f"{round(h_['temp'])}°" if h_.get('temp') is not None else '—')
+            if h_.get('rain'):
+                f.setPixelSize(s(10)); f.setBold(False); p.setFont(f); p.setPen(QColor('#3b82f6'))
+                p.drawText(QRectF(x, s(66), w, s(16)), Qt.AlignCenter, f"{h_['rain']}%")
+        p.end()
 
 
 class WeatherPage(Page):
@@ -2520,8 +2659,24 @@ class WeatherPage(Page):
         words = QVBoxLayout(); words.addWidget(self.now_text); self.now_sub = self.sub(); words.addWidget(self.now_sub)
         nl.addLayout(self.row(self.now_temp, words, None))
         v.addWidget(now)
-        self.days = QHBoxLayout(); self.days.setSpacing(self.s(6)); v.addLayout(self.days, 1)
-        self.status_line = self.sub(); v.addWidget(self.status_line)
+        # 1.2.7: the next hours or the days (up to 7).
+        self.mode = 'hours'; self.data = {}; self.kinds = {}
+        self.hours = HourStrip(self); v.addWidget(self.hours, 1)
+        self.days_box = QWidget(); self.days = QHBoxLayout(self.days_box); self.days.setContentsMargins(0, 0, 0, 0)
+        self.days.setSpacing(self.s(6)); v.addWidget(self.days_box, 1)
+        self.status_line = self.sub()
+        self.mode_buttons = {}
+        for key, text in (('hours', _('Next hours')), ('days', _('Days'))):
+            b = QPushButton(text); b.setObjectName('notchChip'); b.setCheckable(True); b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, k=key: self.set_mode(k)); self.mode_buttons[key] = b
+        v.addLayout(self.row(self.status_line, None, self.mode_buttons['hours'], self.mode_buttons['days'], stretch_at=0))
+        self.set_mode('hours')
+
+    def set_mode(self, mode):
+        self.mode = mode
+        for k, b in self.mode_buttons.items():
+            b.setChecked(k == mode)
+        self.hours.setVisible(mode == 'hours'); self.days_box.setVisible(mode == 'days')
 
     def refresh(self):
         w = self.notch.helpers.get('weather', lambda: None)()
@@ -2540,12 +2695,12 @@ class WeatherPage(Page):
         rng = f"{round(w['tmin'])}° – {round(w['tmax'])}°" if w.get('tmin') is not None and w.get('tmax') is not None else ''
         self.now_sub.setText(rng + (f"  ·  {_('wind')} {round(w.get('wind', 0))} km/h" if w.get('wind') else ''))
         cache = nd.read_json(nd.CACHE_DIR/'forecast.json', {})
-        if cache.get('days') and time.time() - float(cache.get('time', 0)) < 3600:
-            self.show_days(cache['days'], WEATHER_KINDS)
+        if cache.get('days') and 'hours' in cache and time.time() - float(cache.get('time', 0)) < 3600:
+            self.show_days(cache, WEATHER_KINDS)
         elif on and w.get('lat') is not None:
             self.status_line.setText(_('Fetching the forecast…'))
             run_in_thread(self, lambda: fetch_forecast(w['lat'], w['lon'], self.cfg['weather_days']),
-                          lambda res: self.show_days(res if isinstance(res, list) else cache.get('days', []), WEATHER_KINDS))
+                          lambda res: self.show_days(res if isinstance(res, dict) else cache, WEATHER_KINDS))
 
     def show_sky(self):
         w = self.notch.helpers.get('weather', lambda: None)()
@@ -2554,7 +2709,15 @@ class WeatherPage(Page):
         self.now.setMinimumHeight(self.s(124) if alert else self.s(96))
         self.now_layout.setContentsMargins(self.s(14), self.s(8), self.s(60), self.s(8) + (self.s(34) if alert else 0))
 
-    def show_days(self, days, kinds):
+    def show_days(self, data, kinds):
+        data = data if isinstance(data, dict) else {'days': data or []}
+        days, hours = data.get('days') or [], data.get('hours') or []
+        if hours and hours[0].get('time'):
+            # An hour of the cache that has passed is left out.
+            now = dt.datetime.now().strftime('%H:00')
+            while len(hours) > 1 and hours[0]['time'] < now and hours[1]['time'] <= now:
+                hours = hours[1:]
+        self.hours.set_hours(hours, kinds)
         while self.days.count():
             item = self.days.takeAt(0)
             if item.widget() is not None:
@@ -2564,13 +2727,13 @@ class WeatherPage(Page):
             when = QDate.fromString(d['day'], 'yyyy-MM-dd')
             name = QLabel(QLocale().toString(when, 'ddd d')); name.setAlignment(Qt.AlignCenter); name.setObjectName('notchTitle')
             pic = QLabel(); pic.setAlignment(Qt.AlignCenter)
-            pic.setPixmap(icon(WEATHER_ICONS.get(kinds.get(d['code'], 'cloudy'), 'weather-overcast')).pixmap(QSize(self.s(32), self.s(32))))
+            pic.setPixmap(weather_icon(kinds.get(d['code'], 'cloudy')).pixmap(QSize(self.s(32), self.s(32))))
             t = QLabel(f"{round(d['max'])}° / {round(d['min'])}°" if d['max'] is not None else '—'); t.setAlignment(Qt.AlignCenter)
             r = self.sub(f"☔ {d['rain']}%" if d.get('rain') is not None else ''); r.setAlignment(Qt.AlignCenter)
             for w in (name, pic, t, r):
                 cl.addWidget(w)
             self.days.addWidget(c)
-        self.status_line.setText(_('Weather: Open-Meteo (open source)') if days else _('No forecast (no internet).'))
+        self.status_line.setText(_('Weather: Open-Meteo (open source)') if (days or hours) else _('No forecast (no internet).'))
 
 
 PAGES = {'dashboard': DashboardPage, 'music': MusicPage, 'radio': RadioPage, 'calendar': CalendarPage, 'todo': TodoPage,
