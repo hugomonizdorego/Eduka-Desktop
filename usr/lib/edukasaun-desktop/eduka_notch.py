@@ -2649,7 +2649,7 @@ class NotchWindow(QWidget):
 
         def work():
             import eduka_lyrics
-            return eduka_lyrics.fetch(artist, title, album, length, server)
+            return eduka_lyrics.fetch(artist, title, album, length, server, self.cfg.get('lyrics_netease', True))
 
         def done(res):
             self.lyrics['busy'] = False

@@ -14,6 +14,12 @@ Where the lyrics come from, in this order:
    (GET /lyrics/?artist=…&song=…&timestamps=true).
 2. LRCLIB (https://lrclib.net), open and free: the exact song first, then a
    search, the version whose length fits the song best.
+3. 1.2.7: NetEase Cloud Music (music.163.com), when the others have
+   nothing (Eduka-Settings → Eduka-Norra can switch it off): it knows many
+   Asian songs. A search (cloudsearch/pc), the answers scored like the ones
+   of LRCLIB, then the timed lyrics of the best ones (song/lyric); the
+   lines with the credits ("作词 : …", "Composer: …") and "pure music"
+   markers are left out.
 
 Before 1.2.2 the lyrics often did not follow the music: a browser names a
 YouTube video "Artist - Title (Official Video)", which matched nothing; a
@@ -45,9 +51,16 @@ LRCLIB = 'https://lrclib.net/api'
 LYRICA_LOCAL = ('http://127.0.0.1:9999', 'http://127.0.0.1:7860')
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'lyrics'
 NOT_FOUND_HOURS = 12
-CACHE_VERSION = 2          # 1.2.3: "not found" of older versions is looked up again
+CACHE_VERSION = 3          # 1.2.3, 1.2.7: "not found" of older versions is looked up again
 LEAD = 0.15                # a line shows this much earlier (seconds)
-USER_AGENT = 'Eduka-Norra/1.2.3 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.2.7 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+NETEASE = 'https://music.163.com/api'
+# Lines of NetEase that are credits, not lyrics.
+_CREDIT = re.compile(r'^\s*(?:作词|作詞|作曲|编曲|編曲|制作人|製作人|制作|混音|母带|母帶|和声|和聲|吉他|贝斯|貝斯|鼓|录音|錄音|'
+                     r'监制|監製|出品|发行|發行|统筹|統籌|OP|SP|ISRC|Lyricist|Lyrics\s+by|Composer|Composed\s+by|'
+                     r'Arranger|Arranged\s+by|Producer|Produced\s+by|Mixing|Mixed\s+by|Mastering|Recording)'
+                     r'\s*[:：]', re.I)
+_PURE_MUSIC = re.compile(r'纯音乐|純音樂|此歌曲为没有填词的纯音乐|instrumental', re.I)
 _PROBE = {}            # Lyrica address → (until, answers)
 
 # Words in brackets that are not part of the song's name.
@@ -69,8 +82,11 @@ _ARTISTS = re.compile(r'\s*(?:,|&|\+|/|×|\bx\b|\band\b|\be\b|\bdan\b|\bho\b|\bf
 
 
 def _fold(text):
+    """Lower case, without accents and punctuation. 1.2.7: the letters of
+    every script are kept (before, Chinese, Japanese, Korean, Thai or Hindi
+    titles became empty: they never matched and shared one cache entry)."""
     text = unicodedata.normalize('NFKD', str(text or '').lower())
-    return re.sub(r'[^a-z0-9]+', ' ', ''.join(c for c in text if not unicodedata.combining(c))).strip()
+    return re.sub(r'[\W_]+', ' ', ''.join(c for c in text if not unicodedata.combining(c))).strip()
 
 
 def _strip_noise(title):
@@ -309,6 +325,88 @@ def from_lrclib(artist, title, album='', duration=0.0):
             'artist': str(item.get('artistName') or artist), 'title': str(item.get('trackName') or title)}
 
 
+# ---------------------------------------------------------------- NetEase Cloud Music (1.2.7)
+def _netease_json(url, timeout=6):
+    """The JSON answer of NetEase; None for an error answer; without any
+    answer (offline) the error goes up."""
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) ' + USER_AGENT,
+                                               'Referer': 'https://music.163.com/', 'Cookie': 'os=pc',
+                                               'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read(3 * 1024 * 1024).decode('utf-8', 'replace'))
+    except ValueError:
+        return None
+    except Exception as e:
+        if getattr(e, 'code', None) is None:
+            raise
+        return None
+    return data if isinstance(data, dict) and data.get('code', 200) == 200 else None
+
+
+def _netease_score(song, artist, title, duration):
+    """How well a song of a NetEase search fits (None: it does not)."""
+    if not isinstance(song, dict) or not song.get('id'):
+        return None
+    names = song.get('ar') or song.get('artists') or []
+    who = ', '.join(str(a.get('name') or '') for a in names if isinstance(a, dict))
+    t = _similar(song.get('name'), title)
+    if t < 0.6:
+        return None
+    a = max([_similar(a.get('name'), artist) for a in names if isinstance(a, dict)] + [_similar(who, artist)]) \
+        if artist else 0.5
+    score = t * 2 + a
+    length = float(song.get('dt') or song.get('duration') or 0) / 1000.0
+    if duration and length:
+        off = abs(length - duration)
+        if off <= 2:
+            score += 2
+        elif off <= 5:
+            score += 1
+        elif off > 15 and not (t >= 0.9 and off <= 120):
+            return None
+        elif off > 15:
+            score -= 1
+    return score
+
+
+def netease_lines(text):
+    """The timed lines of a NetEase LRC without credits and markers."""
+    lines = []
+    for t, words in parse_lrc(text):
+        if not words or words.startswith('{') or _CREDIT.match(words):
+            continue
+        lines.append((t, words))
+    if len(lines) <= 2 and any(_PURE_MUSIC.search(w) for _t, w in lines):
+        return []
+    return lines
+
+
+def from_netease(artist, title, duration=0.0):
+    """Search NetEase, then the lyrics of the best answers (at most 3)."""
+    query = (title + ' ' + artist).strip()
+    data = _netease_json(f'{NETEASE}/cloudsearch/pc?' + urllib.parse.urlencode({'s': query, 'type': 1, 'limit': 12,
+                                                                                'offset': 0}))
+    songs = ((data or {}).get('result') or {}).get('songs') or []
+    ranked = []
+    for song in songs:
+        sc = _netease_score(song, artist, title, duration)
+        if sc is not None:
+            ranked.append((sc, song))
+    ranked.sort(key=lambda x: -x[0])
+    for _sc, song in ranked[:3]:
+        got = _netease_json(f'{NETEASE}/song/lyric?' + urllib.parse.urlencode({'id': int(song['id']), 'lv': 1, 'kv': 1,
+                                                                               'tv': -1}))
+        text = str(((got or {}).get('lrc') or {}).get('lyric') or '')
+        lines = netease_lines(text)
+        if len(lines) >= 3:
+            names = song.get('ar') or song.get('artists') or []
+            return {'lines': lines, 'plain': '', 'source': 'NetEase Cloud Music',
+                    'artist': ', '.join(str(a.get('name') or '') for a in names if isinstance(a, dict)) or artist,
+                    'title': str(song.get('name') or title)}
+    return None
+
+
 # ---------------------------------------------------------------- the interface
 def song_key(artist, title):
     return hashlib.sha1(f'{_fold(clean_artist(artist))}|{_fold(_strip_noise(title))}'.encode('utf-8')).hexdigest()[:20]
@@ -349,10 +447,11 @@ def cached(artist, title):
     return data
 
 
-def fetch(artist, title, album='', duration=0.0, server=''):
+def fetch(artist, title, album='', duration=0.0, server='', netease=True):
     """{'lines': [(seconds, text)], 'plain', 'source', 'offset'} of the song,
     {} when nothing was found, {'retry': True} when no server answered
-    (offline: Eduka-Norra asks again later). Cached per song."""
+    (offline: Eduka-Norra asks again later). Cached per song. 1.2.7:
+    `netease` asks NetEase Cloud Music last."""
     if not str(title or '').strip():
         return {}
     have = cached(artist, title)
@@ -378,6 +477,16 @@ def fetch(artist, title, album='', duration=0.0, server=''):
             except Exception:
                 found = None
             if found:
+                break
+    # Plain lyrics of LRCLIB do not run with the music: NetEase may have them timed.
+    if netease and (not found or not found.get('lines')):
+        for a, t in tries[:3]:
+            try:
+                timed = from_netease(a, t, duration); reached = True
+            except Exception:
+                timed = None
+            if timed:
+                found = timed
                 break
     path = _cache_file(artist, title)
     if not found:
