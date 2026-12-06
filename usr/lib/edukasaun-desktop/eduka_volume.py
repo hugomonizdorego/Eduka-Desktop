@@ -125,8 +125,9 @@ def _apply(mic, percent=None, mute=None):
 
 
 def set_volume(percent, mic=False):
-    """Set the volume (0-150 %); True when a tool did it."""
-    return _apply(mic, percent=max(0, min(150, int(percent))))
+    """Set the volume (0-200 %; 1.2.3: the highest volume of the Sound page
+    can be 200 %); True when a tool did it."""
+    return _apply(mic, percent=max(0, min(200, int(percent))))
 
 
 def set_mute(mute, mic=False):

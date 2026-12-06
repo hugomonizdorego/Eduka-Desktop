@@ -3417,6 +3417,65 @@ def get_icon(name, fallback='application-x-executable'):
     _ICON_OBJECT_CACHE[cache_key]=ic
     return ic
 
+def volume_slider(parent=None, maximum=None):
+    """A horizontal volume slider that can go above 100 % (1.2.3, as in
+    pavucontrol): a mark at 100 % (0 dB), the part above it drawn warm (the
+    computer amplifies the sound itself there) and the volume in percent and
+    decibels as its tooltip. `maximum`: the highest volume, else the one of
+    Eduka-Settings → Sound."""
+    from PyQt5.QtWidgets import QSlider, QStyle, QStyleOptionSlider
+    from PyQt5.QtGui import QPainter, QColor, QPen, QPalette
+
+    class VolumeSlider(QSlider):
+        def __init__(self, parent=None):
+            super().__init__(Qt.Horizontal, parent)
+            self.setRange(0, 100)
+            self.valueChanged.connect(self._tip)
+
+        def _tip(self, value):
+            try:
+                import eduka_audio
+                self.setToolTip(eduka_audio.volume_text(value))
+            except Exception:
+                self.setToolTip(f'{value} %')
+
+        def paintEvent(self, e):
+            super().paintEvent(e)
+            if self.maximum() <= 100:
+                return
+            opt = QStyleOptionSlider(); self.initStyleOption(opt)
+            groove = self.style().subControlRect(QStyle.CC_Slider, opt, QStyle.SC_SliderGroove, self)
+            handle = self.style().subControlRect(QStyle.CC_Slider, opt, QStyle.SC_SliderHandle, self)
+            span = max(1, groove.width() - handle.width())
+            left = groove.x() + handle.width() / 2
+            mark = left + QStyle.sliderPositionFromValue(self.minimum(), self.maximum(), 100, span)
+            now = left + QStyle.sliderPositionFromValue(self.minimum(), self.maximum(), self.value(), span)
+            cy = groove.center().y() + 0.5
+            p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+            if self.value() > 100 and self.isEnabled():
+                # Above 100 %: a warm line over the filled part.
+                warm = QColor('#f59e0b'); warm.setAlpha(230)
+                p.setPen(QPen(warm, 4, Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(QRectF(mark, cy, max(0.0, now - handle.width() / 2 - mark), 0).topLeft(),
+                           QRectF(mark, cy, max(0.0, now - handle.width() / 2 - mark), 0).topRight())
+            if abs(now - mark) > handle.width() / 2 + 1:
+                ink = QColor(self.palette().color(QPalette.WindowText)); ink.setAlpha(150 if self.isEnabled() else 70)
+                p.setPen(QPen(ink, 1.6, Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(QRectF(mark, cy - 7, 0, 14).topLeft(), QRectF(mark, cy - 7, 0, 14).bottomLeft())
+            p.end()
+
+    slider = VolumeSlider(parent)
+    if maximum is None:
+        try:
+            import eduka_audio
+            maximum = eduka_audio.max_volume()
+        except Exception:
+            maximum = 100
+    slider.setMaximum(int(maximum))
+    slider.setAccessibleName('Volume')
+    return slider
+
+
 _INK_ICON_CACHE = {}
 
 def ink_icon(icon, color, size=22):

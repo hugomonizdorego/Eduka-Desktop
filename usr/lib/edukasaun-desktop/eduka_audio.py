@@ -22,6 +22,13 @@
   session in the background.
 * A check of the usual problems (no sound card, firmware missing, muted,
   Bluetooth in the low quality "headset" mode), each with a fix.
+* 1.2.3: louder than 100 % as pavucontrol and pwvucontrol do it: the sound
+  system amplifies the sound itself (software volume, the cubic scale of
+  PulseAudio and PipeWire: 100 % is 0 dB, 150 % about +10.6 dB). The highest
+  volume of every slider and of the volume keys is 150 % unless chosen
+  otherwise (100, 125, 150 or 200 %), and each program that plays sound has
+  its own volume (pavucontrol's "Playback", pwaudio's volume per program),
+  up to the same highest volume, with mute and the output it plays on.
 
 Nothing here needs administrator rights; installing a package opens a
 terminal that asks for the password itself.
@@ -53,7 +60,15 @@ INPUT_PRESETS = (
     ('', 'Off', 'The microphone as it is.'),
     ('Eduka Clear Microphone', 'Clear microphone', 'Less background noise and rumble, steady level: online classes, recordings.'),
 )
-DEFAULT_PREFS = {'output_preset': '', 'input_preset': '', 'max_volume': 100,
+# 1.2.3: the highest volume (percent) and its names on the Sound page.
+VOLUME_CHOICES = (
+    (100, 'Normal: 100 %'),
+    (125, 'Louder: up to 125 %'),
+    (150, 'Much louder: up to 150 % (as in pavucontrol)'),
+    (200, 'Loudest: up to 200 % (the sound may distort)'),
+)
+DEFAULT_MAX = 150
+DEFAULT_PREFS = {'output_preset': '', 'input_preset': '', 'max_volume': DEFAULT_MAX, 'volume_version': 2,
                  'quality': {'rates': True, 'no_suspend': False, 'buffer': False, 'resampler': False}}
 
 
@@ -69,11 +84,40 @@ def _env():
 
 
 def max_volume():
-    """100, or 150 when "Allow louder than 100%" is on (Sound page)."""
+    """The highest volume of the sliders and the volume keys: 100, 125,
+    150 (the default since 1.2.3) or 200 % (Sound page)."""
+    return read_prefs()['max_volume']
+
+
+def max_mic_volume():
+    """The microphone goes louder too, but not above 150 % (noise)."""
+    return min(150, max_volume())
+
+
+def volume_choice(value):
+    """The nearest allowed highest volume at or below `value`."""
     try:
-        return 150 if int(json.loads(PREFS.read_text(encoding='utf-8')).get('max_volume', 100)) > 100 else 100
-    except (OSError, ValueError, TypeError, AttributeError):
-        return 100
+        value = int(value)
+    except (TypeError, ValueError):
+        return DEFAULT_MAX
+    return max([v for v, _t in VOLUME_CHOICES if v <= value] or [100])
+
+
+def volume_db(percent):
+    """The volume in decibels (cubic scale: 100 % is 0 dB); None for 0."""
+    try:
+        percent = float(percent)
+    except (TypeError, ValueError):
+        return None
+    return 60.0 * math.log10(percent / 100.0) if percent > 0 else None
+
+
+def volume_text(percent):
+    """"130 % (+6.8 dB)" for a tooltip."""
+    db = volume_db(percent)
+    if db is None:
+        return f'{int(percent)} %'
+    return f'{int(percent)} % ({db:+.1f} dB)'.replace('+0.0', '0.0').replace('-0.0', '0.0')
 
 
 def pactl(*args, timeout=5):
@@ -197,8 +241,8 @@ def snapshot():
     """Everything the Sound page shows, in one go (runs in a thread)."""
     info = server_info()
     if not info['server']:
-        return {'info': info, 'sinks': [], 'sources': [], 'cards': []}
-    return {'info': info, 'sinks': sinks(info), 'sources': sources(info), 'cards': cards()}
+        return {'info': info, 'sinks': [], 'sources': [], 'cards': [], 'streams': []}
+    return {'info': info, 'sinks': sinks(info), 'sources': sources(info), 'cards': cards(), 'streams': streams()}
 
 
 def set_default(kind, name):
@@ -215,8 +259,60 @@ def set_default(kind, name):
 
 
 def set_volume(kind, name, percent):
-    percent = max(0, min(150, int(percent)))
+    percent = max(0, min(200, int(percent)))
     return pactl(f'set-{kind}-volume', name, f'{percent}%') is not None
+
+
+# ---------------------------------------------------------------- programs (1.2.3)
+QUIET_PROGRAMS = ('pavucontrol', 'pavucontrol-qt', 'pwvucontrol', 'easyeffects', 'eduka-panel', 'speech-dispatcher')
+
+
+def streams():
+    """The programs that play sound now, as pavucontrol's "Playback" shows
+    them: [{'index', 'app', 'title', 'icon', 'binary', 'volume', 'mute',
+    'sink', 'corked'}]. Event sounds and the level meters of mixers are left
+    out. Runs in a thread (pactl)."""
+    data = pactl_json('list', 'sink-inputs')
+    if not isinstance(data, list):
+        return []
+    names = {d.get('index'): d.get('name', '') for d in (pactl_json('list', 'sinks') or []) if isinstance(d, dict)}
+    out = []
+    for s in data:
+        if not isinstance(s, dict) or s.get('index') is None:
+            continue
+        props = s.get('properties') or {}
+        binary = str(props.get('application.process.binary') or '')
+        app = str(props.get('application.name') or binary or '')
+        if props.get('media.role') == 'event' or props.get('application.id') == 'org.PulseAudio.pavucontrol' \
+                or binary.lower() in QUIET_PROGRAMS or app.lower() in QUIET_PROGRAMS \
+                or str(props.get('media.name') or '').lower() in ('peak detect', 'pwvucontrol-peak-detect'):
+            continue
+        title = str(props.get('media.name') or '')
+        if title.lower() in ('playback', 'audio stream', 'output', 'playstream', 'audiostream', app.lower()):
+            title = ''
+        out.append({'index': int(s['index']), 'app': app or 'Program', 'title': title,
+                    'icon': str(props.get('application.icon_name') or binary or ''), 'binary': binary,
+                    'volume': _percent(s.get('volume')), 'mute': bool(s.get('mute')),
+                    'sink': names.get(s.get('sink'), ''), 'corked': bool(s.get('corked'))})
+    return out
+
+
+def set_stream_volume(index, percent):
+    """The volume of one program (0 to 200 %)."""
+    percent = max(0, min(200, int(percent)))
+    return pactl('set-sink-input-volume', str(int(index)), f'{percent}%') is not None
+
+
+def set_stream_mute(index, mute):
+    return pactl('set-sink-input-mute', str(int(index)), '1' if mute else '0') is not None
+
+
+def move_stream(index, sink):
+    """Play one program on another output (pwvucontrol's output list)."""
+    sink = str(sink or '')
+    if not sink or sink.startswith('-'):
+        return False
+    return pactl('move-sink-input', str(int(index)), sink) is not None
 
 
 def set_mute(kind, name, mute):
@@ -287,10 +383,14 @@ def read_prefs():
         for k in ('output_preset', 'input_preset', 'last_output_preset'):
             if isinstance(data.get(k), str):
                 prefs[k] = data[k]
+        # 1.2.3: louder by default. A highest volume of 100 % saved before
+        # 1.2.3 (the old default) becomes 150 % once; a choice made later stays.
         try:
-            prefs['max_volume'] = 150 if int(data.get('max_volume', 100)) > 100 else 100
+            version = int(data.get('volume_version', 0) or 0)
         except (TypeError, ValueError):
-            pass
+            version = 0
+        chosen = volume_choice(data.get('max_volume', DEFAULT_MAX))
+        prefs['max_volume'] = DEFAULT_MAX if (version < 2 and chosen <= 100) else chosen
         q = data.get('quality')
         if isinstance(q, dict):
             for k in prefs['quality']:

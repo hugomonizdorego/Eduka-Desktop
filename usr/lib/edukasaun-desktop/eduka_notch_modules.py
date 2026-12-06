@@ -2038,7 +2038,9 @@ class ControlPage(Page):
     def build(self):
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
         sound, sl = self.card(_('Sound'))
-        self.volume = QSlider(Qt.Horizontal); self.volume.setRange(0, 100); self.volume.sliderReleased.connect(self.set_volume)
+        from eduka_common import volume_slider
+        self.volume = volume_slider()                 # 1.2.3: louder than 100 %, a mark at 100 %
+        self.volume.sliderReleased.connect(self.set_volume)
         self.mute = QToolButton(); self.mute.setObjectName('notchIcon'); self.mute.setCheckable(True)
         self.mute.setIcon(icon('audio-volume-muted')); self.mute.clicked.connect(self.set_mute)
         less, more = self.steps(self.volume, self.set_volume, _('Volume down'), _('Volume up'))

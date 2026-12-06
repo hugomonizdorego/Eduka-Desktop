@@ -38,7 +38,8 @@ def run(args, timeout=3):
 
 
 def volume_limit():
-    """100 %, or 150 % when Eduka-Settings → Sound allows louder."""
+    """The highest volume of Eduka-Settings → Sound (150 % unless chosen
+    otherwise; 1.2.3)."""
     try:
         import eduka_audio
         return eduka_audio.max_volume()
@@ -236,7 +237,7 @@ def volume(step=0, mute=None, mic=False):
     if mute is not None:
         eduka_volume.set_mute('toggle', mic=mic)
     else:
-        eduka_volume.change(step, limit=volume_limit(), mic=mic)
+        eduka_volume.change(step, limit=min(150, volume_limit()) if mic else volume_limit(), mic=mic)
     tell_panel('osd mic' if mic else 'osd volume')
 
 

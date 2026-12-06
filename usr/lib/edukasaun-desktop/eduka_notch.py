@@ -1805,8 +1805,18 @@ class NotchWindow(QWidget):
                 bar = QRectF(x, row.top() + self.s(26), width, self.s(6))
                 c = QColor(sub); c.setAlpha(90)
                 p.setPen(Qt.NoPen); p.setBrush(c); p.drawRoundedRect(bar, 3, 3)
+                top = item.get('top', 100)
+                level = max(0, min(top, item['level']))
                 p.setBrush(accent)
-                p.drawRoundedRect(QRectF(bar.x(), bar.y(), bar.width() * max(0, min(100, item['level'])) / 100, bar.height()), 3, 3)
+                p.drawRoundedRect(QRectF(bar.x(), bar.y(), bar.width() * level / top, bar.height()), 3, 3)
+                if top > 100:
+                    # 1.2.3: above 100 % warm, a mark at 100 %.
+                    mark = bar.x() + bar.width() * 100 / top
+                    if level > 100:
+                        p.setBrush(QColor('#f59e0b'))
+                        p.drawRoundedRect(QRectF(mark - 2, bar.y(), bar.width() * (level - 100) / top + 2, bar.height()), 3, 3)
+                    ink = QColor(text); ink.setAlpha(150); p.setBrush(ink)
+                    p.drawRect(QRectF(mark - 0.75, bar.y() - 1, 1.5, bar.height() + 2))
             else:
                 f.setBold(False); f.setPixelSize(self.s(12)); p.setFont(f); p.setPen(sub)
                 body = ' '.join(str(item.get('body', '')).split())
@@ -1923,13 +1933,14 @@ class NotchWindow(QWidget):
         self._show_peeks()
         return True
 
-    def hud(self, icon, title, level=None):
-        """Volume, brightness or a key state, for a short moment."""
+    def hud(self, icon, title, level=None, top=100):
+        """Volume, brightness or a key state, for a short moment. 1.2.3: a
+        volume above 100 % (`top`: the highest volume) is drawn warm."""
         if not self.cfg.get('enabled') or not self.cfg.get('hud') or self.covered or self.is_open:
             return False
         self.peeks = [x for x in self.peeks if not x.get('hud')]
         self.peeks.insert(0, {'title': str(title), 'body': '', 'pixmap': self._pixmap(icon), 'level': level, 'hud': True,
-                              'until': time.monotonic() + 1.6})
+                              'top': max(100, int(top or 100)), 'until': time.monotonic() + 1.6})
         self.peeks = self.peeks[:self.cfg['notify_stack']]
         self._show_peeks(glow=False)
         return True

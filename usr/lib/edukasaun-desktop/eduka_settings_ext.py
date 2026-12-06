@@ -21,7 +21,8 @@ from PyQt5.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QCheckBox, QCo
 from PyQt5.QtCore import Qt, QSize, QTimer, QRectF, QDateTime, QLocale, QRect, QPoint
 from PyQt5.QtGui import QIcon, QPixmap, QPainter, QPainterPath, QColor, QFont, QImage, QImageReader
 
-from eduka_common import (_, get_icon, theme_accent, safe_popen, CACHE_DIR, MULTI_COLORS, OS_AVATAR_DIR, os_pictures)
+from eduka_common import (_, get_icon, theme_accent, safe_popen, CACHE_DIR, MULTI_COLORS, OS_AVATAR_DIR, os_pictures,
+                          volume_slider)
 
 # Filled in by eduka-settings: Page, form, hint_label.
 UI = SimpleNamespace(Page=None, form=None, hint_label=None)
@@ -1854,8 +1855,21 @@ class ExtPages:
         self.snd_out_port = QComboBox(); self.snd_out_port.setAccessibleName(_('Connector'))
         self.snd_out_port.activated.connect(lambda i: self.sound_port('sink', self.snd_out_port.itemData(i)))
         self.snd_out_port_row = self._snd_labeled(p.v, 'Connector', self.snd_out_port)
-        self.snd_louder = QCheckBox('Allow louder than 100% (quiet laptop speakers; the sound may distort)')
-        self.snd_louder.toggled.connect(self.sound_louder); p.v.addWidget(self.snd_louder)
+        # 1.2.3: the highest volume (replaces "Allow louder than 100%").
+        self.snd_max = QComboBox(); self.snd_max.setAccessibleName(_('Highest volume'))
+        for value, text in au.VOLUME_CHOICES:
+            self.snd_max.addItem(_(text), value)
+        self.snd_max.activated.connect(lambda n: self.sound_max(self.snd_max.itemData(n)))
+        self._snd_labeled(p.v, 'Highest volume', self.snd_max)
+        p.v.addWidget(UI.hint_label('Above 100 % the computer makes the sound louder itself, as pavucontrol does: for quiet '
+                                    'laptop speakers and quiet videos. The mark on the slider is 100 %. If very loud parts '
+                                    'crackle, turn it down a little. The volume keys and Eduka-Panel go as high.'))
+        g = p.new_card('Programs')
+        g.addWidget(UI.hint_label('The volume of each program that plays sound now (as in pavucontrol): a quiet video '
+                                  'can be louder than the rest, and a program can play on other speakers.'))
+        self.snd_prog_lay = QVBoxLayout(); self.snd_prog_lay.setSpacing(8); g.addLayout(self.snd_prog_lay)
+        self.snd_prog_none = UI.hint_label('No program plays sound now.'); g.addWidget(self.snd_prog_none)
+        self._snd_rows = {}
         i = p.new_card('Microphone')
         self.snd_in = QComboBox(); self.snd_in.setAccessibleName(_('Input device'))
         self.snd_in.activated.connect(lambda n: self.sound_choose('source', self.snd_in.itemData(n)))
@@ -1886,8 +1900,9 @@ class ExtPages:
         self._snd_vol_timer = {}
         self.snd_timer = QTimer(self); self.snd_timer.setInterval(3000); self.snd_timer.timeout.connect(self.sound_refresh)
         self.snd_timer.start(); QTimer.singleShot(0, lambda: self.sound_refresh(force=True))
-        self.snd_louder.blockSignals(True); self.snd_louder.setChecked(au.read_prefs()['max_volume'] > 100); self.snd_louder.blockSignals(False)
-        self.sound_louder(self.snd_louder.isChecked(), save=False)
+        top = au.max_volume()
+        self.snd_max.setCurrentIndex(max(0, self.snd_max.findData(top)))
+        self.sound_max(top, save=False)
         return p.finish()
 
     def _snd_title(self, text):
@@ -1902,7 +1917,7 @@ class ExtPages:
         row = QHBoxLayout(); row.setSpacing(10)
         mute = QToolButton(); mute.setCheckable(True); mute.setIconSize(QSize(20, 20)); mute.setFixedSize(34, 34)
         mute.setAccessibleName(_('Mute')); mute.setToolTip(_('Mute / unmute'))
-        vol = QSlider(Qt.Horizontal); vol.setRange(0, 100); vol.setAccessibleName(_('Volume'))
+        vol = volume_slider(maximum=100); vol.setAccessibleName(_('Volume'))   # 1.2.3: a mark at 100 %
         val = QLabel('—'); val.setFixedWidth(46); val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         mute.toggled.connect(lambda on, k=kind: self.sound_mute(k, on))
         vol.valueChanged.connect(lambda v, k=kind, lab=val: (lab.setText(f'{v}%'), self._snd_volume_later(k, v)))
@@ -1977,6 +1992,7 @@ class ExtPages:
                 val.setText('—')
             for w in (mute, vol):
                 w.setEnabled(bool(cur))
+        self.sound_fill_programs(snap.get('streams') or [], snap['sinks'])
         if not self.snd_card.view().isVisible() and not self.snd_profile.view().isVisible():
             current = self.snd_card.currentData()
             self.snd_card.blockSignals(True); self.snd_card.clear()
@@ -2045,12 +2061,81 @@ class ExtPages:
         else:
             self.show_status({'left': _('Playing on the left side…'), 'right': _('Playing on the right side…')}.get(side, _('Playing on both sides…')))
 
-    def sound_louder(self, on, save=True):
-        for vol in (self.snd_out_vol,):
-            vol.setMaximum(150 if on else 100)
+    def sound_max(self, top, save=True):
+        """The highest volume of the sliders here, of Eduka-Panel and of the
+        volume keys (1.2.3); the microphone up to 150 %."""
+        top = self._au.volume_choice(top)
+        self.snd_out_vol.setMaximum(top); self.snd_in_vol.setMaximum(min(150, top))
+        for row in self._snd_rows.values():
+            row['slider'].setMaximum(top)
         if save:
-            prefs = self._au.read_prefs(); prefs['max_volume'] = 150 if on else 100; self._au.save_prefs(prefs)
+            prefs = self._au.read_prefs(); prefs['max_volume'] = top; self._au.save_prefs(prefs)
             self.show_status(_('Saved.'))
+
+    # 1.2.3: the volume of each program (pavucontrol's "Playback").
+    def sound_fill_programs(self, streams, sinks):
+        lay = self.snd_prog_lay
+        alive = set()
+        outputs = [(d['name'], d['description']) for d in sinks if d.get('kind') not in ('effects',)]
+        for st in streams:
+            idx = st['index']; alive.add(idx)
+            row = self._snd_rows.get(idx)
+            if row is None:
+                row = self._snd_program_row(st); self._snd_rows[idx] = row; lay.addWidget(row['widget'])
+            text = st['app'] + (' — ' + st['title'] if st.get('title') else '')
+            row['name'].setText(text); row['name'].setToolTip(text)
+            sl, timer = row['slider'], row['timer']
+            if not sl.isSliderDown() and not timer.isActive() and st.get('volume') is not None:
+                sl.blockSignals(True); sl.setValue(min(sl.maximum(), int(st['volume']))); sl.blockSignals(False)
+                row['value'].setText(f"{st['volume']}%"); sl._tip(st['volume'])
+            row['mute'].blockSignals(True); row['mute'].setChecked(bool(st.get('mute'))); row['mute'].blockSignals(False)
+            row['mute'].setIcon(get_icon('audio-volume-muted' if st.get('mute') else 'audio-volume-high', 'audio-volume-high'))
+            out = row['output']
+            if not out.view().isVisible():
+                out.blockSignals(True); out.clear()
+                for name, desc in outputs:
+                    out.addItem(desc, name)
+                out.setCurrentIndex(max(0, out.findData(st.get('sink', ''))))
+                out.setVisible(len(outputs) > 1); out.blockSignals(False)
+        for idx in [i for i in self._snd_rows if i not in alive]:
+            row = self._snd_rows.pop(idx); row['widget'].hide(); row['widget'].deleteLater()
+        self.snd_prog_none.setVisible(not self._snd_rows)
+
+    def _snd_program_row(self, st):
+        au = self._au
+        w = QWidget(); grid = QVBoxLayout(w); grid.setContentsMargins(0, 0, 0, 0); grid.setSpacing(2)
+        top = QHBoxLayout(); top.setSpacing(8)
+        pic = QLabel(); pic.setPixmap(get_icon(st.get('icon') or st.get('binary') or '', 'multimedia-player').pixmap(QSize(22, 22)))
+        name = QLabel(); name.setMinimumWidth(80); name.setTextInteractionFlags(Qt.NoTextInteraction)
+        from PyQt5.QtWidgets import QSizePolicy
+        name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        out = QComboBox(); out.setAccessibleName(_('Plays on')); out.setMaximumWidth(220)
+        top.addWidget(pic); top.addWidget(name, 1); top.addWidget(out)
+        row = QHBoxLayout(); row.setSpacing(10)
+        mute = QToolButton(); mute.setCheckable(True); mute.setIconSize(QSize(18, 18)); mute.setFixedSize(30, 30)
+        mute.setAccessibleName(_('Mute / unmute')); mute.setToolTip(_('Mute / unmute'))
+        slider = volume_slider(maximum=au.max_volume())
+        slider.setAccessibleName(_('Volume of {name}').replace('{name}', st['app']))
+        value = QLabel('—'); value.setFixedWidth(46); value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        row.addWidget(mute); row.addWidget(slider, 1); row.addWidget(value)
+        grid.addLayout(top); grid.addLayout(row)
+        timer = QTimer(w); timer.setSingleShot(True); timer.setInterval(70)
+        idx = int(st['index'])
+        timer.timeout.connect(lambda i=idx, sl=slider: self._snd_program_do('volume', i, sl.value()))
+        slider.valueChanged.connect(lambda v, lab=value, t=timer: (lab.setText(f'{v}%'), t.start()))
+        mute.toggled.connect(lambda on, i=idx: self._snd_program_do('mute', i, bool(on)))
+        out.activated.connect(lambda n, i=idx, c=out: self._snd_program_do('move', i, c.itemData(n)))
+        return {'widget': w, 'name': name, 'slider': slider, 'value': value, 'mute': mute, 'output': out, 'timer': timer}
+
+    def _snd_program_do(self, kind, index, value):
+        """A change of one program, sent in a thread (the values are read
+        here, in the window's thread)."""
+        au = self._au
+        if kind == 'move' and not value:
+            return
+        func = {'volume': au.set_stream_volume, 'mute': au.set_stream_mute, 'move': au.move_stream}[kind]
+        run_in_background(self, lambda: func(index, value),
+                          (lambda _r, _e: self.sound_refresh(force=True)) if kind == 'move' else None)
 
     # ------------------------------------------------------------ clear sound (EasyEffects)
     def page_sound_clear(self):

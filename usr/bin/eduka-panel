@@ -2118,11 +2118,9 @@ class ActionCenter(PopupFrame):
         card=QFrame(); card.setObjectName('acCard'); self.sound_card=card; cl=QGridLayout(card); cl.setContentsMargins(8,6,8,8); cl.setHorizontalSpacing(6); cl.setVerticalSpacing(4)
         self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(18,18)); self.mute.setFixedSize(30,30)
         self.mute.setAccessibleName('Mute'); self.mute.setToolTip('Mute / unmute'); self.mute.clicked.connect(self.toggle_mute)
-        self.vol_slider=QSlider(Qt.Horizontal); self.vol_slider.setRange(0,100); self.vol_slider.setAccessibleName('Volume')
-        try:
-            import eduka_audio; self.vol_slider.setMaximum(eduka_audio.max_volume())
-        except Exception:
-            pass
+        # 1.2.3: up to the highest volume of Eduka-Settings → Sound (150 %
+        # unless chosen otherwise), with a mark at 100 %.
+        self.vol_slider=volume_slider()
         self.vol_value=QLabel('')
         self.sound_more=QToolButton(); self.sound_more.setObjectName('roundIcon'); self.sound_more.setFixedSize(30,30)
         self.sound_more.setIcon(QIcon(arrow_icon_path('right', self.ink))); self.sound_more.setIconSize(QSize(12,12))
@@ -2738,6 +2736,12 @@ class SinkWorker(QThread):
             data['volume']=eduka_volume.read()[0]
         except Exception:
             data['volume']=None
+        try:
+            # 1.2.3: the programs that play sound, each with its own volume.
+            import eduka_audio
+            data['streams']=eduka_audio.streams()
+        except Exception:
+            data['streams']=[]
         self.ready.emit(data)
 
 
@@ -3000,17 +3004,26 @@ class InputWorker(QThread):
 
 
 class OsdBar(QWidget):
-    """The level of the on-screen notice: a soft track, filled with the accent."""
+    """The level of the on-screen notice: a soft track, filled with the
+    accent. 1.2.3: the volume can go above 100 % (the highest volume of the
+    Sound page): the track is that long, 100 % has a mark and the part above
+    it is warm."""
     def __init__(self, parent=None):
-        super().__init__(parent); self.value=0; self.setFixedHeight(8); self.setMinimumWidth(150)
-    def set_value(self, value):
-        self.value=max(0, min(100, int(value))); self.update()
+        super().__init__(parent); self.value=0; self.top=100; self.setFixedHeight(8); self.setMinimumWidth(150)
+    def set_value(self, value, top=100):
+        self.top=max(100, int(top or 100)); self.value=max(0, min(self.top, int(value))); self.update()
     def paintEvent(self, _e):
         p=QPainter(self); p.setRenderHint(QPainter.Antialiasing); u=ui_colors()
         r=QRectF(self.rect()); p.setPen(Qt.NoPen)
         p.setBrush(qcolor(u['groove'])); p.drawRoundedRect(r, 4, 4)
         if self.value:
-            p.setBrush(qcolor(u['accent'])); p.drawRoundedRect(QRectF(r.x(), r.y(), max(8.0, r.width()*self.value/100), r.height()), 4, 4)
+            p.setBrush(qcolor(u['accent'])); p.drawRoundedRect(QRectF(r.x(), r.y(), max(8.0, r.width()*self.value/self.top), r.height()), 4, 4)
+        if self.top > 100:
+            x=r.x()+r.width()*100/self.top
+            if self.value > 100:
+                p.setBrush(QColor('#f59e0b')); p.drawRoundedRect(QRectF(x-2, r.y(), r.width()*(self.value-100)/self.top+2, r.height()), 4, 4)
+            ink=qcolor(u['text']) if 'text' in u else QColor('#555555'); ink.setAlpha(150)
+            p.setBrush(ink); p.drawRect(QRectF(x-0.75, r.y()-1, 1.5, r.height()+2))
 
 
 class OsdBubble(QFrame):
@@ -3037,13 +3050,13 @@ class OsdBubble(QFrame):
         if not composited: round_window_shape(self, 18)
         self.timer=QTimer(self); self.timer.setSingleShot(True); self.timer.timeout.connect(self.hide)
 
-    def show_notice(self, icon, title, value=None):
+    def show_notice(self, icon, title, value=None, top=100):
         self.setStyleSheet(popup_qss())
         self.pic.setPixmap(get_icon(icon, 'dialog-information').pixmap(30, 30))
         self.title.setText(_(title))
         self.bar.setVisible(value is not None); self.value.setVisible(value is not None)
         if value is not None:
-            self.bar.set_value(value); self.value.setText(f'{int(value)}%')
+            self.bar.set_value(value, top); self.value.setText(f'{int(value)}%')
         self.adjustSize()
         p=self.panel
         self.move(p.popup_position(self.width(), self.height(), p.mapToGlobal(p.rect().center()), gap=18))
@@ -3558,11 +3571,7 @@ class SoundPopup(PopupFrame):
         self.mute=QToolButton(); self.mute.setObjectName('roundIcon'); self.mute.setCheckable(True); self.mute.setIconSize(QSize(18,18)); self.mute.setFixedSize(30,30)
         self.mute.setAccessibleName('Mute'); self.mute.setToolTip('Mute / unmute')
         self.mute.setChecked(bool(st.get('muted'))); self.mute.toggled.connect(self.toggle_mute); row.addWidget(self.mute)
-        self.slider=QSlider(Qt.Horizontal); self.slider.setRange(0,100); self.slider.setAccessibleName('Volume')
-        try:
-            import eduka_audio; self.slider.setMaximum(eduka_audio.max_volume())
-        except Exception:
-            pass
+        self.slider=volume_slider()             # 1.2.3: louder than 100 %, a mark at 100 %
         # 1.2.1: − and + change the volume by 5 %.
         self.less, self.more=slider_steps(self.slider, 'Volume down', 'Volume up')
         row.addWidget(self.less); row.addWidget(self.slider, 1); row.addWidget(self.more)
@@ -3575,6 +3584,12 @@ class SoundPopup(PopupFrame):
         self.fix=QPushButton(get_icon('dialog-information','help-about'), ' '+_('Check my sound')); self.fix.setVisible(False)
         self.fix.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page soundfix'))); self.v.addWidget(self.fix)
         self.devices=QComboBox(); self.devices.setAccessibleName('Output device'); self.devices.setVisible(False); self.devices.activated.connect(self.choose_device); self.v.addWidget(self.devices)
+        # 1.2.3: the volume of each program that plays sound (as the
+        # "Playback" tab of pavucontrol), also above 100 % for a quiet video.
+        self.programs=QWidget(); self.programs.setVisible(False)
+        self.programs_lay=QVBoxLayout(self.programs); self.programs_lay.setContentsMargins(0,2,0,0); self.programs_lay.setSpacing(2)
+        head=QLabel(_('Programs')); head.setObjectName('popSub'); self.programs_lay.addWidget(head)
+        self.v.addWidget(self.programs); self._program_rows={}
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         self.clear_row=None
         if shutil.which('easyeffects'):
@@ -3619,7 +3634,40 @@ class SoundPopup(PopupFrame):
             w.setEnabled(on)
         self.value.setText(f'{self.slider.value()}%' if on else '—')
 
+    def fill_programs(self, streams):
+        """One row per program: its picture (a click mutes it), its name and
+        its own volume slider."""
+        shown=[st for st in streams if not st.get('corked')][:5] or streams[:5]
+        for st in shown:
+            row=QWidget(); lay=QHBoxLayout(row); lay.setContentsMargins(0,0,0,0); lay.setSpacing(6)
+            mute=QToolButton(); mute.setObjectName('roundIcon'); mute.setCheckable(True); mute.setFixedSize(26,26); mute.setIconSize(QSize(16,16))
+            mute.setChecked(bool(st.get('mute'))); mute.setAccessibleName(_('Mute {name}').replace('{name}', st['app']))
+            pic=get_icon(st.get('icon') or st.get('binary') or '', 'multimedia-player')
+            mute.setIcon(get_icon('audio-volume-muted', 'audio-volume-muted') if st.get('mute') else pic)
+            mute.setToolTip(st['app'] + (' — ' + st['title'] if st.get('title') else ''))
+            name=QLabel(QFontMetrics(self.font()).elidedText(st['app'], Qt.ElideRight, 74)); name.setFixedWidth(76)
+            name.setToolTip(mute.toolTip())
+            slider=volume_slider(); slider.setAccessibleName(_('Volume of {name}').replace('{name}', st['app']))
+            slider.setValue(int(st['volume'] if st.get('volume') is not None else 100))
+            value=QLabel(f"{slider.value()}%"); value.setFixedWidth(38); value.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
+            later=QTimer(row); later.setSingleShot(True); later.setInterval(80)
+            index=int(st['index'])
+            later.timeout.connect(lambda i=index, sl=slider: self._program_job('volume', i, sl.value()))
+            slider.valueChanged.connect(lambda v, lab=value, t=later: (lab.setText(f'{v}%'), t.start()))
+            mute.toggled.connect(lambda on, i=index, b=mute, ic=pic: (b.setIcon(get_icon('audio-volume-muted', 'audio-volume-muted') if on else ic),
+                                                                     self._program_job('mute', i, on)))
+            for w in (mute, name): lay.addWidget(w)
+            lay.addWidget(slider, 1); lay.addWidget(value)
+            self.programs_lay.addWidget(row)
+        self.programs.setVisible(bool(shown))
+
+    def _program_job(self, kind, index, value):
+        import threading, eduka_audio
+        work=(lambda: eduka_audio.set_stream_volume(index, value)) if kind == 'volume' else (lambda: eduka_audio.set_stream_mute(index, value))
+        threading.Thread(target=work, daemon=True).start()
+
     def fill_devices(self, data):
+        self.fill_programs(data.get('streams') or [])
         sinks=data.get('sinks') or []
         current=next((s for s in sinks if s.get('name') == data.get('default')), sinks[0] if sinks else None)
         real=[s for s in sinks if s.get('kind') != 'virtual']
@@ -6406,7 +6454,8 @@ class EdukaPanel(QWidget):
     def wheelEvent(self,e):
         if self.vol.underMouse(): self.change_volume(5 if e.angleDelta().y()>0 else -5)
     def change_volume(self,delta):
-        # Stay within 0-100 % so scrolling over the icon cannot distort speakers.
+        # Up to the highest volume of Eduka-Settings → Sound (1.2.3: 150 %
+        # unless chosen otherwise; before 1.2.3 it stayed within 100 %).
         current=self.last_status.get('volume')
         current=50 if current is None else int(current)
         try:
@@ -6616,7 +6665,11 @@ class EdukaPanel(QWidget):
         if kind == 'volume':
             value=int(self.last_status.get('volume') or 0) if value is None else value
             icon='audio-volume-muted' if muted or value == 0 else ('audio-volume-low' if value < 34 else ('audio-volume-medium' if value < 67 else 'audio-volume-high'))
-            self._osd.show_notice(icon, 'Sound off' if muted else 'Volume', None if muted else value)
+            try:
+                import eduka_audio; top=eduka_audio.max_volume()
+            except Exception:
+                top=100
+            self._osd.show_notice(icon, 'Sound off' if muted else 'Volume', None if muted else value, max(top, value or 0))
             self.last_status['volume']=value; QTimer.singleShot(200, self.update_status_icons)
         elif kind == 'mic':
             self._osd.show_notice('microphone-sensitivity-muted' if muted else 'audio-input-microphone', 'Microphone off' if muted else 'Microphone on')
@@ -6633,9 +6686,11 @@ class NotchOsd:
     """OsdBubble's show_notice(), shown in Eduka-Notch instead."""
     def __init__(self, notch, bubble):
         self.notch=notch; self.bubble=bubble.bubble if isinstance(bubble, NotchOsd) else bubble
-    def show_notice(self, icon, text, value=None):
-        if not self.notch.hud(icon, _(text), value):
-            self.bubble.show_notice(icon, text, value)
+    def show_notice(self, icon, text, value=None, top=100):
+        # 1.2.3: the percent beside the title (the bar can go above 100 %).
+        title=_(text)+(f'  {int(value)}%' if value is not None else '')
+        if not self.notch.hud(icon, title, value, top):
+            self.bubble.show_notice(icon, text, value, top)
 
 PANEL_LOCK = RUNTIME_DIR/'panel.lock'
 
