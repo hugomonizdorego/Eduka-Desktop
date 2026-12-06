@@ -2947,6 +2947,24 @@ class NotchWindow(QWidget):
             except Exception:
                 pass
 
+    @staticmethod
+    def _once_today(key):
+        """True the first time today for this account: kept in the cache, so
+        logging out and in again does not repeat a once-a-day reminder (1.2.7)."""
+        today = dt.date.today().isoformat()
+        path = nd.CACHE_DIR/'reminded.json'
+        data = nd.read_json(path, {})
+        if data.get(key) == today:
+            return False
+        data = {k: v for k, v in data.items() if v == today}
+        data[key] = today
+        try:
+            nd.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            nd.write_json(path, data)
+        except OSError:
+            pass
+        return True
+
     def _norra_services(self, now, idle):
         st = self._service_state
         today = now.strftime('%Y-%m-%d')
@@ -2963,8 +2981,9 @@ class NotchWindow(QWidget):
                 at = None
             if at is not None and dt.timedelta(0) <= at - now <= dt.timedelta(minutes=30) and st.get('bedtime') != today:
                 st['bedtime'] = today
-                self.remind(_('Bedtime in half an hour'), _('Save your work and put the screen away soon. Sleep well!'),
-                            'weather-clear-night', 'progress')
+                if self._once_today('bedtime'):
+                    self.remind(_('Bedtime in half an hour'), _('Save your work and put the screen away soon. Sleep well!'),
+                                'weather-clear-night', 'progress')
         # A holiday (or holy day) tomorrow: in the evening before, once.
         if self.cfg.get('holiday_remind') and now.hour >= 17 and st.get('holiday_eve') != today:
             tomorrow = now.date() + dt.timedelta(days=1)
@@ -2975,7 +2994,7 @@ class NotchWindow(QWidget):
             except Exception:
                 pass
             st['holiday_eve'] = today
-            if names:
+            if names and self._once_today('holiday_eve'):
                 self.remind(_('Tomorrow: {name}').replace('{name}', ', '.join(dict.fromkeys(names))), '',
                             'x-office-calendar', 'calendar', 12, color='#f08c2e')
         # GitHub: pull requests that wait for a review (every ten minutes).

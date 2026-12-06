@@ -301,6 +301,9 @@ the whole program is GPL-3.0-or-later. The About window
   on resize; wide items (a message, a drive) go below the tiles;
   `tile_label()` puts a name on two lines. `NotchWindow.themed_icon()` swaps
   the two tones of a dark badge with a light sign on the dark looks.
+  `NotchWindow._once_today()` keeps the once-a-day reminders (the evening
+  before a holiday, bedtime) in `~/.cache/eduka-desktop/notch/reminded.json`,
+  so a new login does not repeat them.
 - `eduka-norra-hook` is executable in the package (`tools/build-deb.sh`) and
   `eduka-norra-add` has a manual page.
 
