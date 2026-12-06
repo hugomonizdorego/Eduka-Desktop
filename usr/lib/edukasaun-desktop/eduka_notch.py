@@ -4,7 +4,7 @@
 """Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
 A pill at the top of the screen, in the middle, like the notch of a phone,
-with 25 modules: each module is one tab, switched on or off in
+with modules: each module is one tab (34 in 1.2.7), switched on or off in
 Eduka-Settings → Eduka-Norra.
 
   Music            music & lyrics, radio, the song title under the notch,

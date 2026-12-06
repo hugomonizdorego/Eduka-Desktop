@@ -54,6 +54,7 @@ chmod 0755 "$STAGE"/usr/lib/edukasaun-desktop/eduka-parental-apply "$STAGE"/usr/
 chmod 0755 "$STAGE"/usr/lib/edukasaun-desktop/eduka-fingerprint-apply "$STAGE"/usr/lib/edukasaun-desktop/eduka-session-prepare
 chmod 0755 "$STAGE"/usr/lib/edukasaun-desktop/eduka-users-apply "$STAGE"/usr/lib/edukasaun-desktop/eduka-uninstall-apply
 chmod 0755 "$STAGE"/usr/lib/edukasaun-desktop/eduka-memory-apply "$STAGE"/usr/lib/edukasaun-desktop/eduka-compiz
+chmod 0755 "$STAGE"/usr/lib/edukasaun-desktop/eduka-norra-hook
 for s in preinst postinst prerm postrm; do
     [ -f "$STAGE/DEBIAN/$s" ] && chmod 0755 "$STAGE/DEBIAN/$s"
 done

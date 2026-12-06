@@ -716,7 +716,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
             # Items with data are interface words: translate their labels.
             for i in range(combo.count()):
                 if combo.itemData(i) is not None: combo.setItemText(i, _(combo.itemText(i)))
-        translate_tree(self)
+        translate_tree(self); wrap_long_texts(self)
         enable_touch_scrolling(self)
         place_window(self)
 
@@ -938,7 +938,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
             round_combo(combo)
             for i in range(combo.count()):
                 if combo.itemData(i) is not None: combo.setItemText(i, _(combo.itemText(i)))
-        translate_tree(page)
+        translate_tree(page); wrap_long_texts(page)
         enable_touch_scrolling(page)
 
     def search_settings(self, text):

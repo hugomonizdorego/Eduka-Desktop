@@ -294,6 +294,14 @@ the whole program is GPL-3.0-or-later. The About window
   offers to log out. `eduka-sddm-apply --languages` (polkit action
   `org.edukasaun.desktop.sddm-languages`, `auth_admin_keep`) checks every
   code; `Main.qml` filters with `chosenLanguages`.
+- `eduka_common.wrap_long_texts()` (Eduka-Settings runs it after
+  `translate_tree()`): check boxes and radio buttons wider than 560 px get line
+  breaks, so a translated text never widens a page past the window.
+  `eduka_norra_pages._Grid` takes the width of a tile and reflows its columns
+  on resize; wide items (a message, a drive) go below the tiles;
+  `tile_label()` puts a name on two lines.
+- `eduka-norra-hook` is executable in the package (`tools/build-deb.sh`) and
+  `eduka-norra-add` has a manual page.
 
 ## 1.2.3: whole desktop after login, user folders, notch calendar, moving weather, flag and address, marquee, louder sound, lyrics on time
 

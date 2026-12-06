@@ -508,4 +508,14 @@ ROWS_127 = [
 ('Service (own token)', 'Serviço (token próprio)', 'Layanan (token sendiri)', 'Servisu (token rasik)'),
 ('Pull requests that wait for a review', 'Pull requests que esperam uma revisão', 'Pull request yang menunggu tinjauan',
  "Pull request sira ne'ebé hein revizaun"),
+('The tabs of Eduka-Norra: switch on what you need', 'Os separadores do Eduka-Norra: ligue o que precisa',
+ 'Tab Eduka-Norra: nyalakan yang Anda perlukan', 'Tab sira Eduka-Norra nian: liga saida mak ita presiza'),
+('A small pill at the top of the screen: the time, a class timer, the music, notifications and more than 30 tabs at '
+ 'hand. Point at it or click it; Super+Alt+N opens it.',
+ 'Uma pequena pílula no topo do ecrã: a hora, um temporizador de aula, a música, as notificações e mais de 30 '
+ 'separadores à mão. Aponte para ela ou clique nela; Super+Alt+N abre-a.',
+ 'Pil kecil di atas layar: jam, timer kelas, musik, notifikasi, dan lebih dari 30 tab siap dipakai. Arahkan penunjuk '
+ 'atau klik; Super+Alt+N membukanya.',
+ "Pílula ki'ik ida iha ekran nia leten: oras, kronómetru klase, múzika, notifikasaun no tab liu 30 iha liman. Tau "
+ "kursór ka klik; Super+Alt+N loke nia."),
 ] + ROWS_127_FAITH

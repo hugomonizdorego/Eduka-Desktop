@@ -1659,6 +1659,33 @@ def translate_tree(root):
 
 _ORIG={}
 
+def wrap_long_texts(root, limit=560):
+    """Check boxes and radio buttons cannot wrap their text: a long one made
+    its page wider than the window and cut off the right side of the page
+    (1.2.7). A text wider than `limit` pixels (already translated) gets line
+    breaks between its words. Run it after translate_tree()."""
+    from PyQt5.QtWidgets import QCheckBox, QRadioButton
+    setter=_ORIG.get('button')
+    for cls in (QCheckBox, QRadioButton):
+        for w in root.findChildren(cls):
+            try:
+                t=w.text(); fm=w.fontMetrics()
+                if '\n' in t or fm.horizontalAdvance(t) <= limit:
+                    continue
+                lines, line=[], ''
+                for word in t.split(' '):
+                    trial=word if not line else line+' '+word
+                    if line and fm.horizontalAdvance(trial) > limit:
+                        lines.append(line); line=word
+                    else:
+                        line=trial
+                if line: lines.append(line)
+                wrapped='\n'.join(lines)
+                setter(w, wrapped) if setter else w.setText(wrapped)
+            except Exception:
+                pass
+    return root
+
 def apply_app_palette(app=None):
     """Qt colors of the current Eduka theme for this program, so its dialog
     boxes (messages, file and color choosers, input boxes) look like the

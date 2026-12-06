@@ -43,6 +43,10 @@ edukasaun-desktop-menu (1.2.7) trixie; urgency=medium
     own name; Eduka-Desktop, Eduka-Panel and Eduka-Norra follow at once,
     logging out is offered for the rest. The login screen offers only the
     languages ticked there (eduka-sddm-apply --languages, polkit).
+  * Eduka-Settings: long check box texts are broken into lines, so a page
+    is never wider than the window (Eduka-Norra and Appearance were cut off
+    at the right). Eduka-Norra: the tiles of Apps, Folders and Edukasaun
+    fit the width of the notch, names on two lines, a star on favorites.
   * Recommends zbar-tools. Translations, About and user guides.
 
  -- Edukasaun OS <dev@edukasaun.org>  Sun, 06 Dec 2026 18:00:00 +0000

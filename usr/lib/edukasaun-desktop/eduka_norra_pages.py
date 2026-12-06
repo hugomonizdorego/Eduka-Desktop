@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 from PyQt5.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, pyqtSignal
-from PyQt5.QtGui import QColor, QDesktopServices, QIcon, QPainter, QRadialGradient
+from PyQt5.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QRadialGradient
 from PyQt5.QtWidgets import (QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMenu, QProgressBar, QPushButton, QScrollArea, QStackedWidget,
                              QTextBrowser, QToolButton, QVBoxLayout, QWidget)
@@ -98,6 +98,24 @@ def is_favorite(app):
 
 
 # ---------------------------------------------------------------- program tiles
+def tile_label(widget, name, width):
+    """The name of a tile in one or two lines that fit its width, in the
+    bold 10 px letters of the tiles ("LibreOffice" over "Writer" instead of
+    "LibreO…"); a word longer than the tile ends with "…"."""
+    f = QFont(widget.font()); f.setPixelSize(10); f.setBold(True)
+    fm = QFontMetrics(f)
+    name = ' '.join(str(name or '').split())
+    if fm.horizontalAdvance(name) <= width:
+        return name
+    words = name.split(' ')
+    first, i = words[0], 1
+    while i < len(words) and fm.horizontalAdvance(first + ' ' + words[i]) <= width:
+        first += ' ' + words[i]; i += 1
+    rest = ' '.join(words[i:])
+    first = fm.elidedText(first, Qt.ElideRight, width)
+    return first + ('\n' + fm.elidedText(rest, Qt.ElideRight, width) if rest else '')
+
+
 class AppTile(QToolButton):
     """A program: its picture and name; a click starts it, a right click
     shows what can be done with it."""
@@ -105,19 +123,29 @@ class AppTile(QToolButton):
 
     def __init__(self, page, app, star=False):
         super().__init__()
-        self.page, self.app = page, app
+        self.page, self.app, self.star = page, app, star
         s = page.s
         self.setObjectName('notchToggle'); self.setCursor(Qt.PointingHandCursor)
         self.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
         self.setIcon(_app_icon(app)); self.setIconSize(QSize(s(30), s(30)))
         name = str(app.get('name') or app.get('desktop_id') or '')
-        self.setText(page.fontMetrics().elidedText(name, Qt.ElideRight, s(70)))
+        self.setText(tile_label(self, name, s(84) - 18))
         self.setToolTip(name + ('  ★' if star else '') + (('\n' + app['comment']) if app.get('comment') else ''))
         self.setAccessibleName(name)
-        self.setFixedSize(s(84), s(70))
+        self.setFixedSize(s(84), s(74))
         self.clicked.connect(lambda: (page.notch.close_notch(), _launch(app)))
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda pos: self.menu_wanted.emit(self, pos))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.star:                           # a favorite of Eduka-Desktop: a small star
+            s = self.page.s
+            p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+            f = QFont(self.font()); f.setPixelSize(max(9, s(11))); p.setFont(f)
+            p.setPen(QColor('#f5a623'))
+            p.drawText(QRectF(0, s(3), self.width() - s(7), s(14)), Qt.AlignRight | Qt.AlignTop, '★')
+            p.end()
 
 
 def _app_icon(app):
@@ -167,39 +195,70 @@ class AppPicker(QWidget):
 
 
 class _Grid(QScrollArea):
-    """Tiles in rows, scrolled when there are many."""
+    """Tiles in rows, scrolled when there are many. With the width of a
+    tile, as many columns as fit the notch (at most `columns`); the tiles
+    move to the next row when the notch is narrower (Size: Small)."""
 
-    def __init__(self, page, columns=6):
+    def __init__(self, page, columns=6, tile=0):
         super().__init__()
-        self.page, self.columns = page, columns
+        self.page, self.most, self.tile = page, columns, tile
+        self.columns = columns
+        self.items = []                         # (widget, span) in order
+        self._row, self._col = 0, 0
         self.setWidgetResizable(True); self.setFrameShape(QFrame.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.inner = QWidget(); self.inner.setObjectName('notchClear')
-        self.grid = QGridLayout(self.inner); self.grid.setContentsMargins(0, 0, 0, 0); self.grid.setSpacing(page.s(6))
+        box = QVBoxLayout(self.inner); box.setContentsMargins(0, 0, 0, 0); box.setSpacing(page.s(6))
+        self.grid = QGridLayout(); self.grid.setContentsMargins(0, 0, 0, 0); self.grid.setSpacing(page.s(6))
         self.grid.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        # Wide widgets (a message, the card of a drive) go below the tiles,
+        # across the whole width.
+        self.wide = QVBoxLayout(); self.wide.setContentsMargins(0, 0, 0, 0); self.wide.setSpacing(page.s(6))
+        box.addLayout(self.grid); box.addLayout(self.wide); box.addStretch(1)
         self.setWidget(self.inner)
 
+    def fitting(self):
+        if not self.tile:
+            return self.most
+        gap = self.grid.spacing()
+        bar = self.verticalScrollBar()
+        width = self.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
+        return max(1, min(self.most, (width + gap) // (self.tile + gap)))
+
     def clear(self):
-        while self.grid.count():
-            w = self.grid.takeAt(0).widget()
-            if w is not None:
-                w.deleteLater()
+        for lay in (self.grid, self.wide):
+            while lay.count():
+                w = lay.takeAt(0).widget()
+                if w is not None:
+                    w.deleteLater()
+        self.items = []
         self._row, self._col = 0, 0
+        self.columns = self.fitting()
 
     def add(self, widget, span=1):
-        """The next free cell; a widget with a span gets a whole row."""
-        if not hasattr(self, '_row'):
-            self._row, self._col = 0, 0
+        """The next free cell; a widget with a span gets a whole row below
+        the tiles."""
         if span > 1:
-            if self._col:
-                self._row += 1; self._col = 0
-            self.grid.addWidget(widget, self._row, 0, 1, self.columns)
-            self._row += 1
+            self.wide.addWidget(widget)
             return
+        self.items.append((widget, span))
+        self._place(widget, span)
+
+    def _place(self, widget, span):
         self.grid.addWidget(widget, self._row, self._col)
         self._col += 1
         if self._col >= self.columns:
             self._row += 1; self._col = 0
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.tile and self.items and self.fitting() != self.columns:
+            self.columns = self.fitting()
+            for w, _span in self.items:
+                self.grid.removeWidget(w)
+            self._row, self._col = 0, 0
+            for w, span in self.items:
+                self._place(w, span)
 
 
 # ---------------------------------------------------------------- Apps
@@ -213,7 +272,7 @@ class AppsPage(Page):
         add = self.button(_('Add an app'), 'list-add', self.pick, primary=True)
         v.addLayout(self.row(self.status_line, add, stretch_at=0))
         self.stack = QStackedWidget(); v.addWidget(self.stack, 1)
-        self.tiles = _Grid(self, 7); self.stack.addWidget(self.tiles)
+        self.tiles = _Grid(self, 7, self.s(84)); self.stack.addWidget(self.tiles)
         self.picker = AppPicker(self); self.stack.addWidget(self.picker)
         self.picker.chosen.connect(self.add_app); self.picker.closed.connect(lambda: self.stack.setCurrentIndex(0))
         self._mtime = None
@@ -340,7 +399,7 @@ class FolderPage(Page):
 
     def build(self):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
-        self.tiles = _Grid(self, 8); v.addWidget(self.tiles, 1)
+        self.tiles = _Grid(self, 8, self.s(72)); v.addWidget(self.tiles, 1)
         self.status_line = self.sub(); v.addWidget(self.status_line)
 
     def refresh(self):
@@ -351,8 +410,9 @@ class FolderPage(Page):
                 continue
             b = QToolButton(); b.setObjectName('notchToggle'); b.setCursor(Qt.PointingHandCursor)
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon); b.setIcon(icon(ic, 'folder'))
-            b.setIconSize(QSize(self.s(30), self.s(30))); b.setText(_(name)); b.setToolTip(path if key != 'TRASH' else _(name))
-            b.setAccessibleName(_(name)); b.setFixedSize(self.s(76), self.s(70))
+            b.setIconSize(QSize(self.s(30), self.s(30))); b.setText(tile_label(b, _(name), self.s(72) - 14))
+            b.setToolTip(path if key != 'TRASH' else _(name))
+            b.setAccessibleName(_(name)); b.setFixedSize(self.s(72), self.s(70))
             b.clicked.connect(lambda _c=False, p=path: (self.notch.close_notch(), open_path(p)))
             self.tiles.add(b)
         found = drives()
@@ -377,7 +437,7 @@ class EdukasaunPage(Page):
     def build(self):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
         self.levels = QHBoxLayout(); self.levels.setSpacing(self.s(4)); v.addLayout(self.levels)
-        self.tiles = _Grid(self, 7); v.addWidget(self.tiles, 1)
+        self.tiles = _Grid(self, 7, self.s(84)); v.addWidget(self.tiles, 1)
         self.level = ''
 
     def refresh(self):

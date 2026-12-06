@@ -91,6 +91,19 @@ PAGES = {
         [('~/.config/eduka-desktop/desktop/quick.json', 'on or off, key, options and slices'),
          ('~/.config/lxqt/globalkeyshortcuts.conf', 'the key (entry "Eduka-Quick")')],
         ['eduka-menu', 'eduka-settings', 'lxqt-globalkeysd']),
+    'eduka-norra-add': (
+        'add programs to the Apps tab of Eduka-Norra',
+        ['*FILE.desktop* ...'],
+        ['**eduka-norra-add** adds the programs of the given desktop files (menu entries) to the Apps tab of '
+         'Eduka-Norra, the pill at the top of the screen (called Eduka-Notch before 1.2.7). The file manager runs '
+         'it for "Add app to Eduka-Norra" on a .desktop file; Eduka-Desktop offers the same in the right-click '
+         'menu of a program. A notification says whether it worked. A right click on a program in the Apps tab '
+         'removes it again (Remove from Eduka-Norra).',
+         'The exit status is 0 when every file was a program, 1 when one was not, and 2 without a file.'],
+        [],
+        [('~/.config/eduka-norra/apps.json', 'the programs of the Apps tab (desktop IDs)'),
+         ('/usr/share/file-manager/actions/eduka-norra-add.desktop', 'the action of the file manager')],
+        ['eduka-menu', 'eduka-settings', 'eduka-panel']),
     'eduka-uninstall': (
         'uninstall a program shown in Eduka-Desktop',
         ['*FILE.desktop* | *DESKTOP-ID*'],

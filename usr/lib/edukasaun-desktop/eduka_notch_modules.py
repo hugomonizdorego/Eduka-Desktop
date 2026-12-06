@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The 25 modules (tabs) of Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
+"""The modules (tabs) of Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
 Each module is a page made the first time its tab opens. A page may have
 refresh() (shown), tick() (every second while shown), hidden(),
@@ -2554,9 +2554,11 @@ class SystemPage(Page):
         if getattr(self, 'meter', None) is None:
             self.meter = en.Meter()
         info = self.meter.read(ask=False)
+        # The row has room for the download; both speeds and the signal are in its tooltip.
         self.set_row('net', info['bars'] * 25 if info['wifi'] else (100 if info['iface'] else 0),
-                     f"↓ {en.speed_text(info['down'])}  ↑ {en.speed_text(info['up'])}" if info['iface'] else _('Offline'))
-        self.rows['net'][1].setToolTip(link_text(info))
+                     f"↓ {en.speed_text(info['down'])}" if info['iface'] else _('Offline'))
+        for w in self.rows['net'][1:]:
+            w.setToolTip(link_text(info))
         up = nd.uptime_seconds()
         day = nd.screen_time().get(dt.date.today().isoformat(), {})
         self.extra.setText(_('On for {t}').replace('{t}', nd.duration_text(up, _))

@@ -38,7 +38,7 @@ SETTINGS_SECTIONS = [
          'shelf files music system poni', 'The pill at the top: class timer, music, to-dos and files'),
         ('notchmodules', 'Eduka-Norra Modules', 'eduka-norra', 'notch modules tabs radio calendar notes world clock '
          'teleprompter currency day progress health screen time ai chat translate phone bookmarks weather dashboard',
-         'The 25 modules of Eduka-Norra: switch on what you need'),
+         'The tabs of Eduka-Norra: switch on what you need'),
         ('notchfeatures', 'Eduka-Norra Features', 'eduka-norra', 'notch lyrics radio ics calendar reminder water break '
          'eyes away lock shutdown claude ollama api key translate phone folder ocr', 'Lyrics, calendars, reminders, Away, AI and more'),
         ('notchbuddy', 'Buddy, Snap Zones & Dock', 'eduka-norra', 'buddy pet cat dog owl snap zones layouts tile window '

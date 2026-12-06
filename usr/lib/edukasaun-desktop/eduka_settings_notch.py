@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """Eduka-Settings → Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
-Four tabs: Eduka-Norra (on or off, the look, opening and hiding, the closed
-notch, notifications, a backup), Modules (the 25 modules and the quick
-switches of the Dashboard), Features (the settings of each module) and
-Buddy & more (the Buddy, Snap Zones and the Dock). The controls are made
+Five tabs: Eduka-Norra (on or off, the look, opening and hiding, the closed
+notch, notifications, a backup), Modules (the tabs and the quick switches of
+the Dashboard), Features (the settings of each module), Religion (1.2.7)
+and Buddy & more (the Buddy, Snap Zones and the Dock). The controls are made
 from eduka_notch.OPTIONS; every change is saved at once in panel.json
 ("notch") and Eduka-Panel follows it without a restart. The Claude API key
 is kept apart, in a file only the account can read.
@@ -468,7 +468,7 @@ class NotchPages:
     def page_notch(self):
         self._nt_setup()
         p = UI.Page('Eduka-Norra', 'A small pill at the top of the screen: the time, a class timer, the music, '
-                    'notifications and 25 modules at hand. Point at it or click it; Super+Alt+N opens it.')
+                    'notifications and more than 30 tabs at hand. Point at it or click it; Super+Alt+N opens it.')
         c = p.v
         # 1.2.1: the On/Off switch first, across the card.
         c.addWidget(self._nt_switch())
