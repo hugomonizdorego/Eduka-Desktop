@@ -72,7 +72,15 @@ Rectangle {
     // Language of this screen: the one picked in the menu, else the system's.
     property string language: ""
     property string lang: language.length > 0 ? language : String(Qt.locale().name)
-    readonly property var languages: [
+    // 1.2.7: Eduka-Settings → Language & Startup chooses the languages shown
+    // here (theme.conf.user: languages=en_US,pt_PT,tet); empty: all of them.
+    readonly property var chosenLanguages: String(config.languages || "").split(",").filter(function(c) { return /^(tet|[a-z]{2,3}(_[A-Z]{2})?)$/.test(c) })
+    readonly property var languages: allLanguages.filter(function(l) {
+        return l.code === "" || chosenLanguages.length === 0 || chosenLanguages.indexOf(l.code) >= 0
+    }).concat(chosenLanguages.filter(function(c) {
+        return !allLanguages.some(function(l) { return l.code === c })
+    }).map(function(c) { return { code: c, name: Qt.locale(c).nativeLanguageName || c } }))
+    readonly property var allLanguages: [
         { code: "", name: "System language" },
         { code: "en_US", name: "English" },
         { code: "pt_PT", name: "Português (Portugal)" },

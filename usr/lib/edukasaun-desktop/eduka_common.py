@@ -1392,6 +1392,67 @@ def apply_desktop_theme(theme=None):
 LANGUAGES = [('system', 'System language'), ('tet', 'Tetun (Tetum)')]
 I18N_DIRS = [Path('/usr/share/edukasaun-desktop/i18n'),
              Path(__file__).resolve().parents[2]/'share'/'edukasaun-desktop'/'i18n']
+# 1.2.7: any installed language can be chosen (Eduka-Settings → Language &
+# Startup); a code is Tetun or a locale like pt_PT, id_ID, fil_PH.
+LANGUAGE_CODE = re.compile(r'tet|[a-z]{2,3}(?:_[A-Z]{2})?')
+_INSTALLED = {}
+
+def installed_languages():
+    """[(code, name in that language)] of the languages this computer can
+    show (`locale -a`, UTF-8), and Tetun (Eduka's own translation)."""
+    if 'list' in _INSTALLED:
+        return _INSTALLED['list']
+    codes = []
+    try:
+        out = subprocess.run(['locale', '-a'], capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        out = ''
+    for line in out.splitlines():
+        m = re.fullmatch(r'([a-z]{2,3}(?:_[A-Z]{2})?)\.(?:utf8|UTF-8)', line.strip())
+        if m and m.group(1) not in codes:
+            codes.append(m.group(1))
+    if 'tet' not in codes:
+        codes.append('tet')
+    out_list = []
+    for code in codes:
+        out_list.append((code, language_name(code)))
+    out_list.sort(key=lambda x: x[1].casefold())
+    _INSTALLED['list'] = out_list
+    return out_list
+
+# The usual names where Qt's differ ("American English", "Indonesia").
+LANGUAGE_NAMES = {'en': 'English', 'id': 'Bahasa Indonesia', 'ms': 'Bahasa Melayu', 'tl': 'Filipino', 'fil': 'Filipino'}
+
+def language_name(code):
+    """The name of a language in itself: 'Português (Portugal)', 'Tetun'."""
+    if code == 'tet':
+        return 'Tetun'
+    try:
+        from PyQt5.QtCore import QLocale
+        loc = QLocale(code)
+        base = code.split('_')[0]
+        # The plain name of the language and the country ("Português
+        # (Portugal)", not "Português europeu"); Chinese keeps its script.
+        name = LANGUAGE_NAMES.get(base) or (loc if base == 'zh' else QLocale(base)).nativeLanguageName()
+        if name and '_' in code:
+            region = loc.nativeCountryName()
+            if region and region.casefold() not in name.casefold():
+                name += f' ({region})'
+        if name:
+            return name[:1].upper() + name[1:]
+    except Exception:
+        pass
+    return code
+
+def eduka_translations():
+    """The language codes Eduka itself is translated into (its catalogs)."""
+    out = set()
+    for d in I18N_DIRS:
+        try:
+            out |= {f.stem for f in d.glob('*.json')}
+        except OSError:
+            pass
+    return out
 CTX = '\x04'      # 'context\x04English' for words that need two translations
 
 STRINGS = {
@@ -1462,7 +1523,10 @@ def sync_session_language(choice):
 _LANG_CACHE={'stamp': None, 'lang': 'en'}
 
 def ui_language():
-    """'tet' when Tetun is chosen in Eduka-Settings, otherwise the system language."""
+    """The language of Eduka: the one chosen in Eduka-Settings (1.2.7: any
+    installed language, Tetun too) or on the login screen, otherwise the
+    system language. The login screen counts for its session; a choice made
+    in Eduka-Settings during the session counts from then on."""
     try:
         st=menu_config_path().stat().st_mtime_ns
     except Exception:
@@ -1472,9 +1536,19 @@ def ui_language():
             choice=str(read_menu_config().get('language', 'system') or 'system')
         except Exception:
             choice='system'
-        # Tetun is chosen in Eduka-Settings or on the login screen.
-        login_tet=os.environ.get('EDUKA_LOGIN_LANGUAGE') == 'tet'
-        _LANG_CACHE['lang']='tet' if choice == 'tet' or login_tet else system_language()
+        login=os.environ.get('EDUKA_LOGIN_LANGUAGE', '')
+        try:
+            started=float(os.environ.get('EDUKA_SESSION_START') or 0)
+        except ValueError:
+            started=0.0
+        chosen_now=bool(started) and st is not None and st / 1e9 > started + 5
+        if LANGUAGE_CODE.fullmatch(choice) and (chosen_now or not LANGUAGE_CODE.fullmatch(login)):
+            lang=choice
+        elif LANGUAGE_CODE.fullmatch(login):
+            lang=login
+        else:
+            lang=system_language()
+        _LANG_CACHE['lang']=lang
         _LANG_CACHE['stamp']=st if st is not None else time.time()
     return _LANG_CACHE['lang']
 

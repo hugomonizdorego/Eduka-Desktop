@@ -47,6 +47,19 @@ def picture_strip(paths, pick, size=QSize(96, 54), tip=''):
     scroll.setStyleSheet('QScrollArea#pictureStrip,QScrollArea#pictureStrip>QWidget>QWidget{background:transparent;border:0;}')
     return scroll
 SDDM_HELPER = '/usr/lib/edukasaun-desktop/eduka-sddm-apply'
+SDDM_USER_CONF = '/usr/share/sddm/themes/edukasaun/theme.conf.user'
+
+
+def login_screen_languages():
+    """The languages the login screen offers (theme.conf.user), [] = all."""
+    try:
+        with open(SDDM_USER_CONF, encoding='utf-8', errors='ignore') as handle:
+            for line in handle:
+                if line.startswith('languages='):
+                    return [c for c in line.split('=', 1)[1].strip().split(',') if LANGUAGE_CODE.fullmatch(c)]
+    except OSError:
+        pass
+    return []
 PARENTAL_HELPER = '/usr/lib/edukasaun-desktop/eduka-parental-apply'
 PARENTAL_CONF = '/etc/edukasaun-desktop/parental.json'
 SDDM_STYLES = [('follow', 'Follow Eduka-Desktop theme'), ('pastel', 'Pastel'), ('light', 'Light'), ('dark', 'Dark'), ('glass', 'Glass')]
@@ -969,12 +982,18 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
 
     # ------------------------------------------------------------------ pages
     def page_general(self):
-        p=Page('Language & Startup', 'Language of greetings and messages, startup and the section Eduka-Desktop opens with.')
+        p=Page('Language & Startup', 'The language of Eduka-Desktop and of the whole desktop, startup and the section Eduka-Desktop opens with.')
         f=form()
         self.start_login=QCheckBox('Preload Eduka-Desktop at login for a faster first opening'); f.addRow('', self.start_login)
+        # 1.2.7: every language installed on this computer, and Tetun.
         self.language=QComboBox()
-        for code, label in LANGUAGES: self.language.addItem(label, code)
+        self.language.addItem(_('System language'), 'system')
+        for code, label in installed_languages(): self.language.addItem(label, code)
         f.addRow('Language:', self.language)
+        own=sorted(eduka_translations())
+        f.addRow('', hint_label(_('Eduka-Desktop, Eduka-Panel and Eduka-Norra change at once; the other programs after you '
+                                  'log out and in. Eduka itself is translated into {list}; in other languages it shows '
+                                  'English.').replace('{list}', ', '.join(['English'] + [language_name(c) for c in own]))))
         if tetun_pack_installed():
             f.addRow('', hint_label('The Tetun language pack is installed: choosing Tetun changes Eduka at once and every other program with a Tetun translation after you log out and in (others use Portuguese, then English).'))
         else:
@@ -985,7 +1004,34 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         f.addRow('Open with:', self.default_section)
         p.v.addLayout(f)
         p.v.addWidget(hint_label('Eduka-Desktop is the start menu engine of Edukasaun OS; the visible system name stays Edukasaun Desktop.'))
+        # 1.2.7: the languages the login screen offers.
+        c=p.new_card('Languages on the login screen')
+        c.addWidget(hint_label('The login screen offers only the languages ticked here; the language picked there is '
+                               'used for that session. Nothing ticked: all of them.'))
+        self.login_langs=QListWidget(); self.login_langs.setObjectName('deviceList'); self.login_langs.setMinimumHeight(150)
+        current=login_screen_languages()
+        for code, label in installed_languages():
+            it=QListWidgetItem(label); it.setData(Qt.UserRole, code); it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if (not current or code in current) else Qt.Unchecked)
+            self.login_langs.addItem(it)
+        c.addWidget(self.login_langs)
+        row=QHBoxLayout()
+        apply=QPushButton(get_icon('system-users', ['preferences-desktop-locale']), ' '+_('Use on the login screen…'))
+        apply.clicked.connect(self.apply_login_languages)
+        row.addWidget(apply); row.addStretch(1); c.addLayout(row)
+        c.addWidget(hint_label('Changing the login screen asks for an administrator password.'))
         return p.finish()
+
+    def apply_login_languages(self):
+        items=[self.login_langs.item(i) for i in range(self.login_langs.count())]
+        codes=[it.data(Qt.UserRole) for it in items if it.checkState() == Qt.Checked]
+        if len(codes) == len(items):
+            codes=[]                              # all of them
+        if shutil.which('pkexec') is None or not os.path.exists(SDDM_HELPER):
+            self.show_status('The login screen can only be changed on Edukasaun OS (pkexec missing).', error=True); return
+        ok, reason=self.run_sddm_helper('--languages', {'languages': codes})
+        self.show_status(_('The login screen offers the chosen languages.') if ok else
+                         _('Login screen not changed: ')+reason, error=not ok)
 
     def page_appearance(self):
         p=Page('Appearance', 'Theme, transparency, icons and mouse cursor. Every change is used on the whole desktop at once.')
@@ -2708,8 +2754,10 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         if chosen and chosen != getattr(self, '_initial_icon_theme', None):
             # Papirus follows the theme (light / dark); any other choice stays.
             desktop['icon_theme_follow']=str(chosen) == follow_icon_theme_name(desktop.get('theme_style') in DARK_THEMES)
+        language_before=str(self.menu.get('language', 'system') or 'system')
         save_panel_config(panel); save_desktop_config(desktop); save_menu_config(menu)
         self.panel, self.desktop, self.menu = read_panel_config(), read_desktop_config(), read_menu_config()
+        language_now=str(menu.get('language') or 'system')
         set_menu_daemon_autostart(self.start_login.isChecked())
         try:
             lang_change=sync_session_language(menu.get('language', 'system'))
@@ -2750,7 +2798,22 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
             self.apply_sddm(show=False)
         if not ok:
             QMessageBox.warning(self,'Orca unavailable',message)
+        if language_now != language_before:
+            self.language_changed(language_now)
         return ok, message
+
+    def language_changed(self, code):
+        """1.2.7: a new language: Eduka-Panel (with Eduka-Norra) and
+        Eduka-Desktop restart in it at once; the other programs need a new
+        session, which can start right away."""
+        request_panel_restart(); send_menu_command('restart')
+        name=_('the system language') if code == 'system' else language_name(code)
+        answer=QMessageBox.question(self, _('Language'),
+            _('Eduka-Desktop, Eduka-Panel and Eduka-Norra use {name} now. The other programs use it after you log out '
+              'and in again.\n\nLog out now? Save your work first.').replace('{name}', name),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if answer == QMessageBox.Yes:
+            session_action('logout')
 
     def apply_settings(self):
         ok, message = self.save_all()

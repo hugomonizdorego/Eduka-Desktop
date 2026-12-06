@@ -17,6 +17,8 @@ Reads one JSON object from standard input (written by Eduka-Settings):
                  /usr/share/EdukasaunOS/Eduka-Menu = used where it is; any other
                  picture = copied like the background
   autologin_user '' = ask for the password, otherwise that user logs in automatically
+  languages      (1.2.7) the languages the login screen offers, codes like
+                 en_US, pt_PT, tet; [] = all of them
 
 Every value is validated; images must be real PNG/JPEG/WebP/BMP files that the
 calling user may read, so this helper cannot be used to copy other files.
@@ -27,7 +29,9 @@ The first argument picks what is changed, and with it the polkit action:
   --autologin  only autologin_user (org.edukasaun.desktop.sddm-autologin; always
                asks for an administrator password, so nobody can switch on
                automatic login from an unlocked session)
-Without an argument pkexec asks for the password and both are applied.
+  --languages  only languages (org.edukasaun.desktop.sddm-languages, 1.2.7):
+               Eduka-Settings → Language & Startup
+Without an argument pkexec asks for the password and all are applied.
 """
 import json, os, pwd, re, shutil, stat, sys, tempfile
 
@@ -47,7 +51,9 @@ THEME_PIN = '/etc/sddm.conf.d/zz-edukasaun-theme.conf'
 METADATA = THEME_DIR + '/metadata.desktop'
 SESSION = 'edukasaun-desktop.desktop'
 STYLES = ('light', 'dark', 'glass', 'pastel')
-MODES = ('--look', '--autologin')
+MODES = ('--look', '--autologin', '--languages')
+# A language of the login screen: Tetun, or a locale code (en_US, pt_PT, fil_PH).
+LANG_CODE = re.compile(r'tet|[a-z]{2,3}(?:_[A-Z]{2})?')
 MAX_IMAGE = 25 * 1024 * 1024
 
 
@@ -155,6 +161,51 @@ def current_setting(key):
     return None
 
 
+def current_languages():
+    """The languages=… of theme.conf.user (checked again), else ''."""
+    try:
+        with open(USER_CONF, encoding='utf-8', errors='ignore') as handle:
+            for line in handle:
+                if line.startswith('languages='):
+                    return clean_languages(line.split('=', 1)[1].strip().split(','))
+    except OSError:
+        pass
+    return ''
+
+
+def clean_languages(value):
+    """A comma list of valid codes (at most 40), or fail."""
+    if not isinstance(value, (list, tuple)):
+        fail('Languages must be a list.')
+    codes = []
+    for code in value:
+        code = str(code).strip()
+        if not code:
+            continue
+        if not LANG_CODE.fullmatch(code):
+            fail(f'Unknown language code: {code[:20]}')
+        if code not in codes:
+            codes.append(code)
+    if len(codes) > 40:
+        fail('At most 40 languages.')
+    return ','.join(codes)
+
+
+def apply_languages(req):
+    """Only the languages=… line of theme.conf.user changes."""
+    languages = clean_languages(req.get('languages', []))
+    try:
+        with open(USER_CONF, encoding='utf-8', errors='ignore') as handle:
+            lines = [l.rstrip('\n') for l in handle if not l.startswith('languages=')]
+    except OSError:
+        lines = ['# Written by Eduka-Settings (Login Screen page).', '[General]']
+    if not any(l.strip() == '[General]' for l in lines):
+        lines.insert(0, '[General]')
+    at = next(i for i, l in enumerate(lines) if l.strip() == '[General]') + 1
+    lines.insert(at, f'languages={languages}')
+    write_text(USER_CONF, '\n'.join(lines) + '\n')
+
+
 def default_background():
     for path in DEFAULT_BACKGROUNDS + (OLD_BACKGROUND,):
         if os.path.isfile(path):
@@ -242,7 +293,8 @@ def apply_look(req, uid):
         f'defaultUser={user}\n'
         f'showClock={show_clock}\n'
         f'background={background_path}\n'
-        f'logo={logo_path}\n'))
+        f'logo={logo_path}\n'
+        f'languages={current_languages()}\n'))
     ensure_theme_active()
     ensure_qt_version()
 
@@ -285,6 +337,8 @@ def main():
         apply_look(req, caller_uid())
     if mode in ('', '--autologin'):
         apply_autologin(req)
+    if mode == '--languages' or (mode == '' and 'languages' in req):
+        apply_languages(req)
     print('Login screen updated.')
 
 
