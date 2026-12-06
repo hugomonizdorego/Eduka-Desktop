@@ -54,7 +54,7 @@ SHORTCUTS = (
     ('leave', ('Control+Alt+Delete',), 'Lock, log out, sleep, restart or shut down', 'Programs'),
     ('lock', ('Meta+L',), 'Lock the screen', 'Programs'),
     ('display', ('Meta+P', 'XF86Display'), 'Screens and projector', 'Programs'),
-    ('notch', ('Meta+Alt+N',), 'Eduka-Notch: open or close', 'Programs'),
+    ('notch', ('Meta+Alt+N',), 'Eduka-Norra: open or close', 'Programs'),
     ('calculator', ('XF86Calculator',), 'Calculator', 'Programs'),
     ('files', ('XF86Explorer', 'XF86MyComputer'), 'File manager', 'Programs'),
     ('browser', ('XF86WWW', 'XF86HomePage'), 'Web browser', 'Programs'),

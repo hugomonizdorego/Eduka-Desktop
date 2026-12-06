@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Ollama for Eduka-Notch's AI chat and translation (Edukasaun Desktop Suite 1.1.29).
+"""Ollama for Eduka-Norra's AI chat and translation (Edukasaun Desktop Suite 1.1.29).
 
 Ollama runs language models on this computer or on a computer of the
 school (http://<server>:11434), so the AI chat works in a class without

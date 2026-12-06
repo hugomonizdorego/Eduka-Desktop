@@ -833,7 +833,7 @@ class ExtPages:
 
     def apply_scale_now(self):
         """1.2.2: the new scale at once, without logging out. Qt reads the
-        scale only when a program starts, so Eduka-Panel (with Eduka-Notch),
+        scale only when a program starts, so Eduka-Panel (with Eduka-Norra),
         Eduka-Desktop (with Eduka-Quick) and Eduka-Settings start again; the
         desktop icons follow when no file manager window is open
         (eduka_device.restart_desktop_icons)."""

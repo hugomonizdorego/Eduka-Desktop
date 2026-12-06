@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Wi-Fi for Eduka-Panel, Eduka-Notch and Eduka-Settings (1.2.1).
+"""Wi-Fi for Eduka-Panel, Eduka-Norra and Eduka-Settings (1.2.1).
 
 connect()  connects to a Wi-Fi network through NetworkManager (nmcli) and
            works around its usual failures:
@@ -32,7 +32,7 @@ USABLE = ('connected', 'connecting', 'disconnected', 'deactivating', 'need-auth'
           'ip-check', 'secondaries')
 
 
-# Texts for the user, in English: Eduka-Panel, Eduka-Notch and Eduka-Settings
+# Texts for the user, in English: Eduka-Panel, Eduka-Norra and Eduka-Settings
 # translate them with _(). {d} is the adapter, driver or package.
 PROBLEMS = {
     'no-nm': 'NetworkManager is not installed, so Wi-Fi cannot be used.',

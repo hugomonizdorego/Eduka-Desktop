@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Synced lyrics of the song that plays (Eduka-Notch, 1.2.2).
+"""Synced lyrics of the song that plays (Eduka-Norra, 1.2.2).
 
 Where the lyrics come from, in this order:
 
 1. Lyrica (https://github.com/Wilooper/Lyrica, MIT License, by Wilooper and
    thinkely), a lyrics server a school or a user runs: the address chosen in
-   Eduka-Settings → Eduka-Notch, else one found on this computer
+   Eduka-Settings → Eduka-Norra, else one found on this computer
    (http://127.0.0.1:9999 with "python run.py", http://127.0.0.1:7860 with
    Docker). Lyrica asks LRCLIB, Lrcmux, Genius, YouTube Music, NetEase and
    more, and answers with lines timed in milliseconds
@@ -32,11 +32,11 @@ its length (within 2 s best, up to 15 s good, a music video with a long
 intro up to two minutes when the title is the same). File names ("03 -
 Artist - Title.mp3"), "Lirik"/"Lyrics" and "| channel" parts are cleaned
 and the first of several artists is tried alone. When no server answers
-(no internet yet), Eduka-Notch asks again later; songs that were not found
+(no internet yet), Eduka-Norra asks again later; songs that were not found
 before 1.2.3 are looked up again.
 
 Only the standard library is used. Every request has a short time limit
-and runs beside the window (Eduka-Notch calls this in a thread).
+and runs beside the window (Eduka-Norra calls this in a thread).
 """
 import difflib, hashlib, json, os, re, time, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
@@ -47,7 +47,7 @@ CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-de
 NOT_FOUND_HOURS = 12
 CACHE_VERSION = 2          # 1.2.3: "not found" of older versions is looked up again
 LEAD = 0.15                # a line shows this much earlier (seconds)
-USER_AGENT = 'Eduka-Notch/1.2.3 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.2.3 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 _PROBE = {}            # Lyrica address → (until, answers)
 
 # Words in brackets that are not part of the song's name.
@@ -352,7 +352,7 @@ def cached(artist, title):
 def fetch(artist, title, album='', duration=0.0, server=''):
     """{'lines': [(seconds, text)], 'plain', 'source', 'offset'} of the song,
     {} when nothing was found, {'retry': True} when no server answered
-    (offline: Eduka-Notch asks again later). Cached per song."""
+    (offline: Eduka-Norra asks again later). Cached per song."""
     if not str(title or '').strip():
         return {}
     have = cached(artist, title)

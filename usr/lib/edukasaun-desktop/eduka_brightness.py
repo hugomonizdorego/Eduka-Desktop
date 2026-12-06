@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Screen brightness for Eduka-Panel, Eduka-Notch, Eduka-Settings and the
+"""Screen brightness for Eduka-Panel, Eduka-Norra, Eduka-Settings and the
 brightness keys (1.2.2).
 
 Laptops: the backlight in /sys/class/backlight. Of several devices the one

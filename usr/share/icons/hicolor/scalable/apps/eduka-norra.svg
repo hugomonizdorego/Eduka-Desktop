@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Eduka-Notch icon (Edukasaun OS, GPL-3.0-or-later): a screen with the black notch at the top, its clock and a timer ring. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa9e6"/>
+      <stop offset="1" stop-color="#2f7fc8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="8" width="56" height="42" rx="7" fill="url(#screen)"/>
+  <rect x="4" y="8" width="56" height="42" rx="7" fill="none" stroke="#1f5f99" stroke-width="1.5"/>
+  <path d="M16,8 H48 V14 A6,6 0 0 1 42,20 H22 A6,6 0 0 1 16,14 Z" fill="#0b0b0c"/>
+  <rect x="20" y="12.6" width="9" height="2.8" rx="1.4" fill="#f2f2f2"/>
+  <circle cx="40.5" cy="14" r="3" fill="none" stroke="#5c5c63" stroke-width="1.6"/>
+  <path d="M40.5,11 A3,3 0 0 1 43.5,14" fill="none" stroke="#7cc4f0" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="26" y="50" width="12" height="6" fill="#1f5f99"/>
+  <rect x="18" y="55" width="28" height="3.5" rx="1.75" fill="#1f5f99"/>
+</svg>

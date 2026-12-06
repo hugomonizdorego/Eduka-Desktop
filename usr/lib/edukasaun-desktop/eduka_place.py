@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """Where this computer is (1.2.2): the country for the small flag of
-Eduka-Notch and its national holidays, the place for earthquake and
+Eduka-Norra and its national holidays, the place for earthquake and
 disaster alerts.
 
 With internet: GeoJS (get.geojs.io, open source, no account) tells country,
@@ -11,7 +11,7 @@ Without internet, or when GeoJS does not answer: the time zone of the
 computer (Asia/Dili → Timor-Leste) from the tables of tzdata
 (zone1970.tab, zone.tab, iso3166.tab). Nothing else is sent anywhere.
 
-1.2.3: the internet address GeoJS saw (shown beside the flag in Eduka-Notch)
+1.2.3: the internet address GeoJS saw (shown beside the flag in Eduka-Norra)
 and the addresses of this computer in its own network (iproute2, nothing
 is sent for them).
 """

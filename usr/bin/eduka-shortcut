@@ -421,7 +421,7 @@ ACTIONS = {
     'accessibility': lambda: start(['eduka-settings', '--page', 'accessibility']),
     # 1.1.29: Super+P shows the projector choice of Eduka-Panel (duplicate, extend ...).
     'display': lambda: tell_panel('screens') or start(['eduka-settings', '--page', 'display']),
-    # 1.1.29: Eduka-Notch opens or closes (Eduka-Settings when it is off).
+    # 1.1.29: Eduka-Norra opens or closes (Eduka-Settings when it is off).
     'notch': lambda: tell_panel('notch') or start(['eduka-settings', '--page', 'notch']),
     'action-center': lambda: tell_panel('action-center') or start(['eduka-settings']),
     'notifications': lambda: tell_panel('notifications'),

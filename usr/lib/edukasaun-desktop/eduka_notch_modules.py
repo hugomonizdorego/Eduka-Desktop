@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The 25 modules (tabs) of Eduka-Notch (Edukasaun Desktop Suite 1.1.29).
+"""The 25 modules (tabs) of Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
 Each module is a page made the first time its tab opens. A page may have
 refresh() (shown), tick() (every second while shown), hidden(),
@@ -165,11 +165,11 @@ AWAKE = {'proc': None}
 
 
 class SkyFrame(QFrame):
-    """1.2.3: a card of Eduka-Notch with the animated weather and warnings
+    """1.2.3: a card of Eduka-Norra with the animated weather and warnings
     of the Action Center behind its words (eduka_weather_fx): sun, moon and
     stars, clouds, rain, snow, fog or lightning, and a warning for this place
     as a pulsing tint with rings (a click marks it read). It moves only
-    while it is shown and the animations of Eduka-Notch are on."""
+    while it is shown and the animations of Eduka-Norra are on."""
 
     def __init__(self, notch, chip=True, label_at='top', seed=7):
         super().__init__()
@@ -240,7 +240,7 @@ def set_keep_awake(on):
     if on and (proc is None or proc.poll() is not None):
         if shutil.which('systemd-inhibit'):
             try:
-                AWAKE['proc'] = subprocess.Popen(['systemd-inhibit', '--what=idle:sleep', '--who=Eduka-Notch',
+                AWAKE['proc'] = subprocess.Popen(['systemd-inhibit', '--what=idle:sleep', '--who=Eduka-Norra',
                                                   '--why=Keep awake', 'sleep', 'infinity'],
                                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError:
@@ -311,7 +311,7 @@ class DashboardPage(Page):
         quick.setFixedWidth(4 * self.s(66) + 3 * self.s(6) + 2 * self.s(12))
         self.toggles = {}
         row.addWidget(quick)
-        apps, al = self.card(_('Programs'))
+        apps, al = self.card(_('Favorites'))     # 1.2.7: the favorites of Eduka-Desktop (both ways)
         self.app_grid = QGridLayout(); self.app_grid.setSpacing(self.s(6)); al.addLayout(self.app_grid); al.addStretch(1)
         apps.setFixedWidth(2 * self.s(46) + self.s(6) + 2 * self.s(12))
         row.addWidget(apps)
@@ -343,15 +343,51 @@ class DashboardPage(Page):
             w = self.app_grid.takeAt(0).widget()
             if w is not None:
                 w.deleteLater()
-        favs = self.notch.helpers.get('favorites', lambda: [])() or []
-        for i, (name, ic, launch) in enumerate(favs[:6]):
-            b = QToolButton(); b.setObjectName('notchToggle'); b.setIcon(ic if isinstance(ic, QIcon) else icon(str(ic)))
+        self.fill_favorites()
+
+    def fill_favorites(self):
+        """1.2.7: the favorites of Eduka-Desktop, read each time the
+        Dashboard shows (a favorite added in Eduka-Desktop shows here at
+        once); + adds one, a right click removes it (both ways)."""
+        while self.app_grid.count():
+            w = self.app_grid.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        import eduka_norra_pages as npg
+        apps = npg._apps()
+        favs = [a for a in (npg._app_by_key(k, apps) for k in npg.favorites()) if a is not None]
+        self._fav_keys = [a.get('desktop_id') for a in favs]
+        for i, app in enumerate(favs[:5]):
+            name = str(app.get('name') or '')
+            b = QToolButton(); b.setObjectName('notchToggle'); b.setIcon(npg._app_icon(app))
             b.setIconSize(QSize(self.s(26), self.s(26))); b.setToolTip(name); b.setAccessibleName(name)
             b.setFixedSize(self.s(46), self.s(46)); b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _c=False, f=launch: (self.notch.close_notch(), f()))
+            b.clicked.connect(lambda _c=False, a=app: (self.notch.close_notch(), npg._launch(a)))
+            b.setContextMenuPolicy(Qt.CustomContextMenu)
+            b.customContextMenuRequested.connect(lambda pos, a=app, w=b: self.favorite_menu(a, w, pos))
             self.app_grid.addWidget(b, i // 2, i % 2)
-        if not favs:
-            self.app_grid.addWidget(self.sub(_('Your favorite programs show here.')), 0, 0, 1, 2)
+        if len(favs) < 5:
+            add = QToolButton(); add.setObjectName('notchToggle'); add.setIcon(icon('list-add'))
+            add.setIconSize(QSize(self.s(22), self.s(22))); add.setFixedSize(self.s(46), self.s(46))
+            add.setToolTip(_('Add a favorite (Eduka-Desktop too)')); add.setAccessibleName(add.toolTip())
+            add.setCursor(Qt.PointingHandCursor); add.clicked.connect(self.add_favorite)
+            n = min(len(favs), 5); self.app_grid.addWidget(add, n // 2, n % 2)
+
+    def favorite_menu(self, app, widget, pos):
+        import eduka_norra_pages as npg
+        m = QMenu(self)
+        m.addAction(icon('system-run'), _('Open'), lambda: (self.notch.close_notch(), npg._launch(app)))
+        m.addAction(icon('list-remove'), _('Remove from the favorites of Eduka-Desktop'),
+                    lambda: (npg.set_favorite(app, False), self.fill_favorites()))
+        m.exec_(widget.mapToGlobal(pos))
+
+    def add_favorite(self):
+        """The Apps tab chooses the program; it becomes a favorite of
+        Eduka-Desktop (and so of this Dashboard)."""
+        self.notch.show_tab('apps')
+        page = self.notch.pages.get('apps')
+        if page is not None and hasattr(page, 'pick'):
+            page.pick(favorite=True)
 
     def toggle(self, key, on):
         if key == 'wifi':
@@ -385,6 +421,7 @@ class DashboardPage(Page):
                 'night': NIGHT['on']}
 
     def refresh(self):
+        self.fill_favorites()                  # 1.2.7: as Eduka-Desktop has them now
         self.tick()
         for key, on in self.states().items():
             b = self.toggles.get(key)
@@ -618,7 +655,7 @@ class MusicPage(Page):
         for b in (self.earlier, self.later):
             b.setVisible(synced and bool(self.cfg['lyrics']))
         if not self.cfg['lyrics']:
-            self.lyric_hint.setText(_('Lyrics are off. Eduka-Settings → Eduka-Notch switches them on (internet).'))
+            self.lyric_hint.setText(_('Lyrics are off. Eduka-Settings → Eduka-Norra switches them on (internet).'))
         elif lyr.get('busy'):
             self.lyric_hint.setText(_('Looking for the lyrics…'))
         elif player and not synced and not lyr.get('plain'):
@@ -752,7 +789,7 @@ HOLIDAY_RED = '#e5484d'
 
 
 class NotchCalendar(QCalendarWidget):
-    """1.2.3: the days are drawn by Eduka-Notch itself, on its own
+    """1.2.3: the days are drawn by Eduka-Norra itself, on its own
     background. Qt drew every day of its calendar black as soon as that
     background was not completely solid (glass themes, "See-through" below
     100 %), with dark numbers on it. As in the Action Center today is an
@@ -1145,7 +1182,7 @@ class WorldPage(Page):
         self.slider = QSlider(Qt.Horizontal); self.slider.setRange(0, 23); self.slider.setValue(dt.datetime.now().hour)
         self.slider.valueChanged.connect(self.plan); pl.addWidget(self.slider)
         self.plan_text = QLabel(); self.plan_text.setWordWrap(True); self.plan_text.setTextFormat(Qt.RichText); pl.addWidget(self.plan_text, 1)
-        pl.addWidget(self.sub(_('Green: a working hour there (8:00–17:00). Places: Eduka-Settings → Eduka-Notch.')))
+        pl.addWidget(self.sub(_('Green: a working hour there (8:00–17:00). Places: Eduka-Settings → Eduka-Norra.')))
         row.addWidget(plan, 4)
 
     def refresh(self):
@@ -1452,7 +1489,7 @@ class HealthPage(Page):
         bits.append(_('Water every {n} min').replace('{n}', str(self.cfg['water_every'])) if self.cfg['water_every'] else _('Water: off'))
         bits.append(_('A break every {n} min').replace('{n}', str(self.cfg['break_every'])) if self.cfg['break_every'] else _('Breaks: off'))
         bits.append(_('Eyes 20-20-20: on') if self.cfg['eyes'] else _('Eyes 20-20-20: off'))
-        self.rem.setText('\n'.join(bits) + '\n' + _('Eduka-Settings → Eduka-Notch sets them.'))
+        self.rem.setText('\n'.join(bits) + '\n' + _('Eduka-Settings → Eduka-Norra sets them.'))
 
     def eyes_now(self):
         self.eye_left = 20; self.tick()
@@ -1516,7 +1553,7 @@ class AwayPage(Page):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(8))
         c, cl = self.card(_('When the computer is left alone'))
         self.state = self.sub(); cl.addWidget(self.state)
-        cl.addWidget(self.sub(_('Eduka-Notch shows a minute of warning first; a click on it stops the action.')))
+        cl.addWidget(self.sub(_('Eduka-Norra shows a minute of warning first; a click on it stops the action.')))
         v.addWidget(c)
         now, nl = self.card(_('Now'))
         nl.addLayout(self.row(self.button(_('Lock'), 'system-lock-screen', lambda: run_detached(['eduka-session-action', '--now', 'lock'])),
@@ -1535,7 +1572,7 @@ class AwayPage(Page):
             lines.append(_('Nothing happens when the computer is left alone.'))
         if self.cfg['shutdown_time']:
             lines.append(_('Every day at {t}: {a}.').replace('{t}', self.cfg['shutdown_time']).replace('{a}', names[self.cfg['shutdown_action']]))
-        lines.append(_('Eduka-Settings → Eduka-Notch changes this.'))
+        lines.append(_('Eduka-Settings → Eduka-Norra changes this.'))
         self.state.setText('\n'.join(lines))
 
 
@@ -1548,8 +1585,8 @@ class Streamer(QWidget):
 def ai_error_text(err):
     if err.startswith('request: '):
         return _('The request was not accepted: ') + err[9:]
-    return {'sdk': _('Claude needs its library: Eduka-Settings → Eduka-Notch → AI → "Install the Claude library".'),
-            'key': _('The Claude key is not valid. Eduka-Settings → Eduka-Notch → AI.'),
+    return {'sdk': _('Claude needs its library: Eduka-Settings → Eduka-Norra → AI → "Install the Claude library".'),
+            'key': _('The key of the AI service is missing or not valid. Eduka-Settings → Eduka-Norra → Features → AI.'),
             'permission': _('This key may not use this model.'), 'model': _('This model does not exist (check the name).'),
             'busy': _('Too many questions at once; wait a moment.'), 'server': _('The AI service has a problem; try later.'),
             'offline': _('No connection to the AI service (internet, or Ollama not running).'),
@@ -1558,6 +1595,20 @@ def ai_error_text(err):
 
 def ai_ask(notch, messages, system, on_piece, translate_to=None, text=''):
     cfg = notch.cfg
+    if cfg['ai_provider'] in ('openai', 'gemini', 'compatible'):
+        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API.
+        import eduka_norra_ai as nai
+        model = {'openai': cfg.get('openai_model'), 'gemini': cfg.get('gemini_model'),
+                 'compatible': cfg.get('compatible_model')}[cfg['ai_provider']]
+        if translate_to:
+            import eduka_notch_claude as cl
+            lang = dict(cl.LANGUAGES).get(translate_to, translate_to)
+            return nai.ask(cfg['ai_provider'], [{'role': 'user', 'content': text}],
+                           system=f'Translate the text into {lang}. Keep the meaning, the tone and the line breaks. '
+                                  'Reply with the translation only.',
+                           model=model, url=cfg.get('compatible_url', ''), on_text=on_piece)
+        return nai.ask(cfg['ai_provider'], messages, system=system, model=model, url=cfg.get('compatible_url', ''),
+                       on_text=on_piece)
     if cfg['ai_provider'] == 'ollama':
         import eduka_notch_ollama as ol
         if translate_to:
@@ -1589,8 +1640,12 @@ class AiPage(Page):
         self.edit.setFocus()
 
     def refresh(self):
-        provider = _('Claude') + ' · ' + (self.cfg['ai_model'] or '') if self.cfg['ai_provider'] == 'claude' else \
-            _('Ollama') + ' · ' + (self.cfg['ollama_model'] or _('first model'))
+        cfg = self.cfg
+        provider = {'claude': 'Claude · ' + (cfg['ai_model'] or ''),
+                    'openai': 'ChatGPT · ' + (cfg.get('openai_model') or ''),
+                    'gemini': 'Gemini · ' + (cfg.get('gemini_model') or ''),
+                    'compatible': (cfg.get('compatible_url') or _('server')) + ' · ' + (cfg.get('compatible_model') or ''),
+                    }.get(cfg['ai_provider'], 'Ollama · ' + (cfg['ollama_model'] or _('first model')))
         self.status_line.setText(provider + '  ·  ' + _('Answers can be wrong: check what matters.'))
         self.render()
 
@@ -1803,7 +1858,7 @@ class ShelfPage(Page):
         for path in paths:
             it = QListWidgetItem(provider.icon(QFileInfo(path)), os.path.basename(path.rstrip('/')) or path)
             it.setData(Qt.UserRole, path); it.setToolTip(path); self.list.addItem(it)
-        self.status_line.setText(_('Drop files on Eduka-Notch to keep them here; drag them into a program, or double-click to open.')
+        self.status_line.setText(_('Drop files on Eduka-Norra to keep them here; drag them into a program, or double-click to open.')
                                  if not paths else _('{n} files · the files stay where they are.').replace('{n}', str(len(paths))))
 
     def selected(self):
@@ -1914,7 +1969,7 @@ class PhonePage(Page):
         if srv is not None and srv.running():
             srv.stop(); self.notch.extras.pop('phone', None)
         else:
-            folder = self.cfg['phone_folder'] or str(Path.home()/'Downloads'/'Eduka-Notch')
+            folder = self.cfg['phone_folder'] or str(Path.home()/'Downloads'/'Eduka-Norra')
             srv = ex.PhoneServer(self.notch, folder, self.received)
             if srv.start():
                 self.notch.extras['phone'] = srv
@@ -2200,7 +2255,7 @@ class NetworkPage(Page):
     def show_place(self):
         """Timor-Leste · Dili / Internet: 180.189.10.5 · This computer:
         192.168.1.23 (wlan0). The addresses are hidden when Eduka-Settings
-        → Eduka-Notch → Look says so."""
+        → Eduka-Norra → Look says so."""
         n = self.notch; info = n.place_info or {}
         cc = str(info.get('cc') or '')
         self.place_flag.setPixmap(n.flag_pixmap(self.s(20)) if cc else icon('network-workgroup').pixmap(QSize(self.s(22), self.s(22))))
@@ -2473,6 +2528,10 @@ PAGES = {'dashboard': DashboardPage, 'music': MusicPage, 'radio': RadioPage, 'ca
 
 
 def create(key, notch):
-    page = PAGES[key](notch)
+    if key in PAGES:
+        page = PAGES[key](notch)
+    else:
+        import eduka_norra_pages          # 1.2.7: the modules of Eduka-Norra
+        page = eduka_norra_pages.PAGES[key](notch)
     page.setObjectName('notchPage-' + key)
     return page

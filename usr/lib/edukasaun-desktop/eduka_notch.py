@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Eduka-Notch (Edukasaun Desktop Suite 1.1.29).
+"""Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
 A pill at the top of the screen, in the middle, like the notch of a phone,
 with 25 modules: each module is one tab, switched on or off in
-Eduka-Settings → Eduka-Notch.
+Eduka-Settings → Eduka-Norra.
 
   Music            music & lyrics, radio, the song title under the notch,
                    volume and brightness in the notch (HUD)
@@ -30,7 +30,7 @@ music plays, and new notifications for a moment. Pointing at it, clicking
 it or Super+Alt+N opens it.
 
 The idea comes from Poni by Alim AJ (https://poni.web.id), an interactive
-notch for Windows. Poni's source code is not published, so Eduka-Notch is
+notch for Windows. Poni's source code is not published, so Eduka-Norra is
 written new for Eduka-Desktop. It runs inside Eduka-Panel (no program more
 in memory) and follows the theme of the Edukasaun Desktop Suite; its
 calendar is the agenda of the Action Center, its toggles are the ones of
@@ -70,34 +70,50 @@ except (ImportError, TypeError):
 
 # ---------------------------------------------------------------- modules
 # (key, name, icon, group, on from the start)
+# 1.2.7 (Eduka-Norra): the order of the tabs. The important modules are on
+# from the start, the others can be switched on in Eduka-Settings → Eduka-Norra
+# → Modules; Control and Settings (the end) open Eduka-Settings.
 MODULES = (
-    ('dashboard', 'Dashboard', 'go-home', 'PC control', True),
-    ('music', 'Music & lyrics', 'audio-x-generic', 'Music', True),
-    ('radio', 'Radio', 'radio', 'Music', False),
-    ('calendar', 'Calendar', 'x-office-calendar', 'Schedule & notes', True),
-    ('todo', 'To-do', 'view-task', 'Schedule & notes', True),
-    ('notes', 'Notes', 'accessories-text-editor', 'Schedule & notes', True),
-    ('world', 'World clock', 'preferences-system-time', 'Schedule & notes', False),
-    ('teleprompter', 'Teleprompter', 'x-office-presentation', 'Schedule & notes', False),
-    ('currency', 'Currency', 'accessories-calculator', 'Schedule & notes', False),
-    ('progress', 'Day progress', 'view-calendar-day', 'Schedule & notes', False),
-    ('timer', 'Pomodoro & timer', 'chronometer', 'Focus & body', True),
-    ('health', 'Health', 'emblem-favorite', 'Focus & body', False),
-    ('screentime', 'Screen time', 'preferences-desktop-screensaver', 'Focus & body', False),
-    ('away', 'When the PC is left', 'system-suspend', 'Focus & body', False),
-    ('ai', 'AI chat', 'dialog-messages', 'AI', False),
-    ('translate', 'Translation', 'preferences-desktop-locale', 'AI', False),
-    ('shelf', 'Shelf & drop', 'folder-open', 'Files & screen', True),
-    ('phone', 'Files from a phone', 'phone', 'Files & screen', False),
-    ('grab', 'Text from the screen', 'edit-select-text', 'Files & screen', False),
-    ('bookmarks', 'Bookmarks', 'bookmarks', 'Files & screen', False),
-    ('control', 'Control', 'preferences-system', 'PC control', True),
-    ('network', 'Wi-Fi & Bluetooth', 'network-wireless', 'PC control', True),
-    ('notifications', 'Notifications', 'preferences-system-notifications', 'PC control', True),
-    ('system', 'System', 'computer', 'PC control', True),
-    ('weather', 'Weather', 'weather-few-clouds', 'PC control', True),
+    ('dashboard', 'Dashboard', 'go-home', 'Main', True),
+    ('calendar', 'Calendar', 'x-office-calendar', 'Main', True),
+    ('apps', 'Apps', 'view-app-grid', 'Main', True),
+    ('folder', 'Folders', 'folder', 'Main', True),
+    ('notes', 'Notes', 'accessories-text-editor', 'Main', True),
+    ('timer', 'Pomodoro & timer', 'chronometer', 'Main', False),
+    ('shelf', 'Shelf & drop', 'folder-open', 'Main', False),
+    ('network', 'Wi-Fi & Bluetooth', 'network-wireless', 'Main', True),
+    ('music', 'Music & lyrics', 'audio-x-generic', 'Main', True),
+    ('faith', 'Faith', 'emblem-favorite', 'Faith', False),
+    ('system', 'System', 'computer', 'Information', True),
+    ('weather', 'Weather', 'weather-few-clouds', 'Information', True),
+    ('world', 'World clock', 'preferences-system-time', 'Information', True),
+    ('currency', 'Currency', 'accessories-calculator', 'Information', True),
+    ('progress', 'Day progress', 'view-calendar-day', 'Information', True),
+    ('translate', 'Translation', 'preferences-desktop-locale', 'AI & code', True),
+    ('ai', 'AI chat', 'dialog-messages', 'AI & code', True),
+    ('aiusage', 'AI usage', 'utilities-system-monitor', 'AI & code', True),
+    ('claudecode', 'Claude Code', 'utilities-terminal', 'AI & code', True),
+    ('github', 'GitHub', 'vcs-pull-request', 'AI & code', True),
+    ('bookmarks', 'Bookmarks', 'bookmarks', 'More', True),
+    ('health', 'Health', 'emblem-favorite', 'More', True),
+    ('phone', 'Receive from a phone', 'phone', 'More', True),
+    ('edukasaun', 'Edukasaun', 'applications-education', 'More', True),
+    ('todo', 'To-do', 'view-task', 'More', False),
+    ('teleprompter', 'Teleprompter', 'x-office-presentation', 'More', False),
+    ('radio', 'Radio', 'radio', 'More', False),
+    ('buddy', 'Buddy', 'face-smile', 'More', False),
+    ('screentime', 'Screen time', 'preferences-desktop-screensaver', 'More', False),
+    ('away', 'When the PC is left', 'system-suspend', 'More', False),
+    ('grab', 'Text from the screen', 'edit-select-text', 'More', False),
+    ('notifications', 'Notifications', 'preferences-system-notifications', 'More', False),
+    ('control', 'Control', 'preferences-system', 'Main', True),
+    ('settings', 'Settings', 'preferences-desktop', 'Main', True),
 )
-GROUPS = ('Music', 'Schedule & notes', 'Focus & body', 'AI', 'Files & screen', 'PC control')
+GROUPS = ('Main', 'Faith', 'Information', 'AI & code', 'More')
+# Tabs that open Eduka-Settings instead of a page of their own (1.2.7).
+ACTION_TABS = {'control': 'overview', 'settings': 'notch'}
+# Modules that came with 1.2.7: switched on once for a saved choice of modules.
+NEW_127 = ('apps', 'folder', 'aiusage', 'claudecode', 'github', 'edukasaun', 'settings')
 MODULE_NAMES = {k: n for k, n, *_r in MODULES}
 SLOTS = (('clock', 'The time'), ('date', 'The date'), ('battery', 'The battery'), ('weather', 'The weather'),
          ('event', 'The next event'), ('task', 'The next to-do'), ('temperature', 'The processor temperature'),
@@ -120,10 +136,12 @@ TOGGLES = (('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('awake', 'Keep awake'
            ('mic', 'Microphone off'), ('dnd', 'Do Not Disturb'), ('night', 'Night light'), ('lock', 'Lock'))
 BUDDIES = (('cat', 'Cat'), ('dog', 'Dog'), ('owl', 'Owl'))
 BUDDY_COLORS = (('orange', 'Orange'), ('grey', 'Grey'), ('black', 'Black'), ('white', 'White'), ('brown', 'Brown'))
-PROVIDERS = (('claude', 'Claude (Anthropic, internet)'), ('ollama', 'Ollama (on this computer or a school server)'))
+PROVIDERS = (('claude', 'Claude (Anthropic, internet)'), ('openai', 'ChatGPT (OpenAI, internet)'),
+             ('gemini', 'Gemini (Google, internet)'), ('compatible', 'A server that speaks the OpenAI API'),
+             ('ollama', 'Ollama (on this computer or a school server)'))
 SCALES = {'small': 0.86, 'normal': 1.0, 'large': 1.18}
 
-# The options of Eduka-Notch: key → (default, kind, extra). Eduka-Settings
+# The options of Eduka-Norra: key → (default, kind, extra). Eduka-Settings
 # builds its pages from this list; notch_config() checks every value.
 OPTIONS = {
     'enabled': (None, 'bool', None), 'style': ('theme', 'choice', STYLES), 'color': ('#1f2937', 'color', None),
@@ -159,6 +177,9 @@ OPTIONS = {
     'away_minutes': (0, 'int', (0, 240)), 'away_action': ('lock', 'choice', AWAY_ACTIONS),
     'shutdown_time': ('', 'time', None), 'shutdown_action': ('shutdown', 'choice', AWAY_ACTIONS),
     'ai_provider': ('claude', 'choice', PROVIDERS), 'ai_model': ('claude-opus-5-5', 'text', None),
+    # 1.2.7: more AI services (their keys are kept like the Claude key).
+    'openai_model': ('gpt-4o-mini', 'text', None), 'gemini_model': ('gemini-2.0-flash', 'text', None),
+    'compatible_url': ('', 'text', None), 'compatible_model': ('', 'text', None),
     'ollama_url': ('http://localhost:11434', 'text', None),
     'ollama_model': ('', 'text', None), 'translate_to': ('tet', 'text', None),
     'phone_folder': ('', 'text', None), 'weather_days': (5, 'int', (3, 7)),
@@ -166,11 +187,25 @@ OPTIONS = {
     'snap': (False, 'bool', None),
     'buddy': (False, 'bool', None), 'buddy_kind': ('cat', 'choice', BUDDIES), 'buddy_color': ('orange', 'choice', BUDDY_COLORS),
     'buddy_size': ('normal', 'choice', SIZES), 'buddy_sleep': (2, 'int', (1, 30)),
+    # 1.2.7 (Eduka-Norra)
+    'modules_version': (127, 'int', (0, 9999)),
+    'panel_network': (False, 'bool', None),        # Wi-Fi and Bluetooth also in Eduka-Panel
+    'notify_colors': (True, 'bool', None),         # notifications in the color of their program
+    'calendar_desktop': (False, 'bool', None),     # reminders also as desktop notifications
+    'holiday_remind': (True, 'bool', None),        # a day before a holiday or holy day
+    'lyrics_netease': (True, 'bool', None),        # NetEase Cloud Music when the others have nothing
+    'bedtime': ('', 'time', None),
+    'github_remind': (True, 'bool', None), 'claude_notify': (True, 'bool', None),
+    'religions': ([], 'religions', None),
+    'prayer_method': ('kemenag', 'prayer', None), 'asr_school': ('shafii', 'choice', (('shafii', 'Shafi\'i, Maliki, Hanbali'), ('hanafi', 'Hanafi'))),
+    'hijri_adjust': (0, 'int', (-2, 2)),
+    'faith_remind': (True, 'bool', None), 'faith_remind_minutes': (10, 'int', (0, 60)),
+    'faith_sound': (True, 'bool', None),
 }
 
 
 def notch_config(raw=None, light=False):
-    """The settings of Eduka-Notch, every value checked; `raw` is
+    """The settings of Eduka-Norra, every value checked; `raw` is
     panel.json's "notch". 1.2.1: off until it is switched on (on every
     computer; `light` is kept for the callers)."""
     raw = raw if isinstance(raw, dict) else {}
@@ -198,8 +233,27 @@ def notch_config(raw=None, light=False):
             value = [k for k, _t in extra if k in (value if isinstance(value, (list, tuple)) else default)]
         elif kind == 'places':
             value = nd.clean_places(value)
+        elif kind == 'religions':
+            try:
+                import eduka_religion
+                known = eduka_religion.IDS
+            except Exception:
+                known = ()
+            value = [k for k in known if k in (value if isinstance(value, (list, tuple)) else [])]
+        elif kind == 'prayer':
+            try:
+                import eduka_religion
+                value = value if value in dict(eduka_religion.PRAYER_METHODS) else default
+            except Exception:
+                value = default
         cfg[key] = value
-    # The settings of the first Eduka-Notch (before its modules) still count.
+    # 1.2.7: the new modules are switched on once for a saved choice.
+    if isinstance(raw.get('modules'), list) and int(raw.get('modules_version', 0) or 0) < 127:
+        cfg['modules'] = [k for k, *_r in MODULES if k in cfg['modules'] or k in NEW_127]
+    # A chosen religion shows its tab (Eduka-Settings → Eduka-Norra → Religion).
+    if cfg['religions'] and 'faith' not in cfg['modules'] and not raw.get('faith_hidden'):
+        cfg['modules'] = [k for k, *_r in MODULES if k in cfg['modules'] or k == 'faith']
+    # The settings of the first Eduka-Norra (before its modules) still count.
     if 'tabs' in raw and 'modules' not in raw and isinstance(raw['tabs'], list):
         old = {'home': ['music', 'dashboard']}
         cfg['modules'] = [k for k, *_r in MODULES if any(k == t or k in old.get(t, []) for t in raw['tabs'])] or cfg['modules']
@@ -566,7 +620,7 @@ class NotchWindow(QWidget):
     def __init__(self, panel=None, helpers=None):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint)
         self._forward = True          # in front of the programs (1.2.2: only while needed)
-        self.setObjectName('edukaNotch'); self.setWindowTitle('Eduka-Notch')
+        self.setObjectName('edukaNotch'); self.setWindowTitle('Eduka-Norra')
         self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.setAttribute(Qt.WA_X11NetWmWindowTypeUtility, True)
         self.setAcceptDrops(True); self.setMouseTracking(True)
@@ -658,9 +712,9 @@ class NotchWindow(QWidget):
             self.body.setStyleSheet(self.qss())
             self._tint_icons()
             for key, b in self.tab_buttons.items():
-                b.setVisible(key in cfg['modules'])
-            if self.current_tab() not in cfg['modules'] and cfg['modules']:
-                self.show_tab(cfg['modules'][0])
+                b.setVisible(self.tab_visible(key))
+            if not self.tab_visible(self.current_tab()) and self.first_tab():
+                self.show_tab(self.first_tab())
             for page in self.pages.values():
                 if hasattr(page, 'apply_config'):
                     page.apply_config()
@@ -776,6 +830,8 @@ class NotchWindow(QWidget):
         # (a black box over "December" in the calendar, over the arrows of
         # a spin box and in the lists of choice boxes).
         return (f'QWidget#notchBody{{background:transparent;}}'
+                # 1.2.7: the scrolled grids of Apps, Folders and Edukasaun.
+                'QScrollArea{background:transparent;border:0;}QWidget#notchClear{background:transparent;}'
                 f'QToolButton{{color:{t};background:transparent;border:0;border-radius:9px;padding:3px 6px;}}'
                 f'QToolButton:hover{{background:{hover};color:{t};}}'
                 f'QToolButton:pressed,QToolButton:open{{background:{pressed};color:{t};}}'
@@ -810,6 +866,7 @@ class NotchWindow(QWidget):
                 f'QPushButton:pressed{{background:{pressed};border:1px solid {a};}}'
                 f'QPushButton:disabled{{color:{sb};}}'
                 f'QPushButton:checked,QPushButton#notchPrimary{{background:{a};color:#ffffff;border:1px solid {a};}}'
+                f'QPushButton#notchPrimary:disabled{{background:{card};color:{sb};border:1px solid {line};}}'
                 f'QLineEdit,QSpinBox,QDoubleSpinBox,QPlainTextEdit,QTextEdit,QComboBox,QTimeEdit,QDateEdit{{color:{t};'
                 f'background:{card};border:1px solid {line};border-radius:10px;padding:5px 8px;'
                 f'selection-background-color:{a};}}'
@@ -839,7 +896,7 @@ class NotchWindow(QWidget):
                 f'QSlider::handle:horizontal{{background:#ffffff;border:2px solid {a};width:14px;margin:-5px 0;'
                 f'border-radius:8px;}}'
                 f'QCheckBox{{color:{t};}}'
-                # 1.2.3: the calendar shows the background of Eduka-Notch
+                # 1.2.3: the calendar shows the background of Eduka-Norra
                 # itself. A half see-through color of its own (glass themes,
                 # "See-through" below 100 %) was drawn black, with dark
                 # numbers on it: the whole calendar looked black.
@@ -2191,7 +2248,7 @@ class NotchWindow(QWidget):
 
     def _closed_menu(self, pos):
         m = QMenu(self)
-        m.addAction(QIcon.fromTheme('go-home'), _('Open Eduka-Notch'), lambda: self.open(focus=True))
+        m.addAction(QIcon.fromTheme('go-home'), _('Open Eduka-Norra'), lambda: self.open(focus=True))
         # 1.2.3: the country and the internet address (the network page has more).
         line = self.place_line()
         if line:
@@ -2208,7 +2265,7 @@ class NotchWindow(QWidget):
             m.addAction(_('Stop the timer'), self.timer.reset)
         m.addAction(QIcon.fromTheme('go-up'), _('Tuck away (double right-click)'), self.tuck)
         m.addSeparator()
-        m.addAction(QIcon.fromTheme('preferences-system'), _('Eduka-Notch settings…'), lambda: self.settings_requested.emit('notch'))
+        m.addAction(QIcon.fromTheme('preferences-system'), _('Eduka-Norra settings…'), lambda: self.settings_requested.emit('notch'))
         m.exec_(pos)
 
     def dragEnterEvent(self, e):
@@ -2268,16 +2325,18 @@ class NotchWindow(QWidget):
             b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
             b.setToolTip(_(title)); b.setAccessibleName(_(title)); b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(lambda _c=False, k=key: self.show_tab(k))
-            b.setVisible(key in self.cfg['modules'])
+            b.setVisible(self.tab_visible(key))
+            if key in ACTION_TABS:
+                b.setCheckable(False)              # 1.2.7: it opens Eduka-Settings
             group.addButton(b); tl.addWidget(b); self.tab_buttons[key] = b
         tl.addStretch(1)
         scroll = _TabStrip(); scroll.setWidget(tabs); scroll.setWidgetResizable(True); scroll.setFrameShape(0)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setFixedHeight(self.s(34)); self.tab_scroll = scroll
         head.addWidget(scroll, 1)
-        self.pin = self._icon_button('window-pin', _('Keep Eduka-Notch open'), checkable=True)
+        self.pin = self._icon_button('window-pin', _('Keep Eduka-Norra open'), checkable=True)
         self.pin.toggled.connect(lambda on: setattr(self, 'pinned', on))
-        gear = self._icon_button('preferences-system', _('Eduka-Notch settings'))
+        gear = self._icon_button('preferences-system', _('Eduka-Norra settings'))
         gear.clicked.connect(lambda: (self.close_notch(), self.settings_requested.emit('notchfeatures')))
         close = self._icon_button('window-close', _('Close'))
         close.clicked.connect(self.close_notch)
@@ -2286,7 +2345,24 @@ class NotchWindow(QWidget):
         v.addLayout(head)
         self.stack = QStackedWidget(); v.addWidget(self.stack, 1)
         self.body.setStyleSheet(self.qss()); self.body.hide()
-        self.show_tab(self.cfg['modules'][0] if self.cfg['modules'] else 'dashboard')
+        self.show_tab(self.first_tab() or 'dashboard')
+
+    def tab_visible(self, key):
+        """A module that is switched on (Faith: only with a religion chosen)."""
+        return key in self.cfg['modules'] and (key != 'faith' or bool(self.cfg.get('religions')))
+
+    def first_tab(self):
+        return next((k for k in self.cfg['modules'] if self.tab_visible(k) and k not in ACTION_TABS), '')
+
+    def tab_title(self, key):
+        """The name on a tab; Faith shows the religion when only one is chosen."""
+        if key == 'faith' and len(self.cfg.get('religions') or []) == 1:
+            try:
+                import eduka_religion
+                return _(eduka_religion.name(self.cfg['religions'][0]))
+            except Exception:
+                pass
+        return _(MODULE_NAMES.get(key, key))
 
     def themed_icon(self, name, fallback='applications-other'):
         """An icon of the icon theme; 1.2.3: on the dark looks (black, dark
@@ -2335,6 +2411,11 @@ class NotchWindow(QWidget):
     def show_tab(self, key):
         if self.body is None or key not in MODULE_NAMES:
             return
+        if key in ACTION_TABS:
+            # 1.2.7: Control and Settings open Eduka-Settings.
+            self.close_notch()
+            self.settings_requested.emit(ACTION_TABS[key])
+            return
         cur = self.current_tab()
         old = self.pages.get(cur)
         if old is not None and hasattr(old, 'hidden') and cur != key:
@@ -2350,7 +2431,7 @@ class NotchWindow(QWidget):
             self._by_hover = False             # a tab was chosen: it stays open
         for k, b in self.tab_buttons.items():
             b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if k == key else Qt.ToolButtonIconOnly)
-            b.setText(_(MODULE_NAMES[k]).replace('&', '&&') if k == key else '')
+            b.setText(self.tab_title(k).replace('&', '&&') if k == key else '')
         self.tab_buttons[key].setChecked(True)
         QTimer.singleShot(0, lambda b=self.tab_buttons[key]: self.tab_scroll.ensureWidgetVisible(b, self.s(36), 0))
         self._refresh_tab()
@@ -2358,7 +2439,7 @@ class NotchWindow(QWidget):
 
     def _fade_in(self, page):
         """1.2.3: a tab that is chosen fades in (170 ms; off with the
-        animations of Eduka-Notch and in Eduka-Low-Theme)."""
+        animations of Eduka-Norra and in Eduka-Low-Theme)."""
         from PyQt5.QtCore import QPropertyAnimation
         from PyQt5.QtWidgets import QGraphicsOpacityEffect
         old = page.graphicsEffect()

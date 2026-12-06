@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """Volume and mute of the default output and microphone (1.2.1).
 
-Eduka-Panel, Eduka-Notch and the volume keys use these functions. Three
+Eduka-Panel, Eduka-Norra and the volume keys use these functions. Three
 tools are tried, the first that answers is used and remembered for a minute:
 
     pactl   PulseAudio, and PipeWire through pipewire-pulse

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The small tools around Eduka-Notch (Edukasaun Desktop Suite 1.1.29).
+"""The small tools around Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
 The countdown before Away or the shutdown time acts, confetti, the Buddy,
 Snap Zones, the teleprompter strip, receiving files from a phone, copying
 text from the screen and the color picker. Each one is made when it is
-used and stops with Eduka-Notch.
+used and stops with Eduka-Norra.
 
 Without a compositor nothing here paints a see-through window: the Buddy
 sits on a round badge, the strips are opaque and cut to their rounded
@@ -194,7 +194,7 @@ class Buddy(QWidget):
     def __init__(self, notch):
         super().__init__(None, TOOL_FLAGS)
         self.setAttribute(Qt.WA_ShowWithoutActivating, True); self.setAttribute(Qt.WA_X11NetWmWindowTypeUtility, True)
-        self.setWindowTitle('Eduka-Notch Buddy'); self.setCursor(Qt.OpenHandCursor)
+        self.setWindowTitle('Eduka-Norra Buddy'); self.setCursor(Qt.OpenHandCursor)
         self.notch = notch
         self.look = QPointF(0, 0); self.last_cursor = QPoint(-1, -1)
         self.asleep = False; self.happy_until = 0.0; self.blink_at = time.monotonic() + 3; self.blink_until = 0.0
@@ -319,7 +319,7 @@ class Buddy(QWidget):
 
     def _menu(self, pos):
         m = QMenu(self)
-        m.addAction(QIcon.fromTheme('go-home'), _('Open Eduka-Notch'), lambda: self.notch.open(focus=True))
+        m.addAction(QIcon.fromTheme('go-home'), _('Open Eduka-Norra'), lambda: self.notch.open(focus=True))
         m.addAction(QIcon.fromTheme('go-top'), _('Back next to the notch'), self.reset_place)
         m.addSeparator()
         m.addAction(QIcon.fromTheme('preferences-system'), _('Buddy settings…'),
@@ -827,7 +827,7 @@ class Prompter(QWidget):
     def __init__(self, notch, text, speed=4, size=26):
         super().__init__(None, TOOL_FLAGS)
         self.setAttribute(Qt.WA_ShowWithoutActivating, True); self.setAttribute(Qt.WA_X11NetWmWindowTypeUtility, True)
-        self.setWindowTitle('Eduka-Notch Teleprompter'); self.setCursor(Qt.PointingHandCursor)
+        self.setWindowTitle('Eduka-Norra Teleprompter'); self.setCursor(Qt.PointingHandCursor)
         self.notch = notch; self.text = str(text); self.speed = max(1, min(10, int(speed)))
         self.running = True; self.offset = 0.0; self.last = time.monotonic()
         self.font_ = QFont(self.font()); self.font_.setPixelSize(max(12, int(size))); self.font_.setBold(True)
@@ -1013,7 +1013,7 @@ def _open_new(folder, name):
 
 
 PAGE = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Eduka-Notch</title><style>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Eduka-Norra</title><style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#eef3f8;color:#14202b}}
 main{{max-width:520px;margin:0 auto;padding:20px}}h1{{font-size:22px;margin:8px 0}}p{{color:#46525e}}
 .card{{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}}
@@ -1042,7 +1042,7 @@ fetch(base+'text',{{method:'POST',body:t.value}}).then(r=>{{note(r.ok,T.sent);if
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = 'Eduka-Notch'
+    server_version = 'Eduka-Norra'
     sys_version = ''
     timeout = 60
 
@@ -1238,7 +1238,7 @@ class _ScreenOverlay(QWidget):
 
     def __init__(self, notch, mode, done):
         super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
-        self.setAttribute(Qt.WA_DeleteOnClose, True); self.setWindowTitle('Eduka-Notch')
+        self.setAttribute(Qt.WA_DeleteOnClose, True); self.setWindowTitle('Eduka-Norra')
         self.notch = notch; self.mode = mode; self.done = done
         scr = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         g = scr.geometry()

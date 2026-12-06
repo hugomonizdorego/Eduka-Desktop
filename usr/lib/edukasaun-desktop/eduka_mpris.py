@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Music and video players (MPRIS) for Eduka-Panel and Eduka-Notch (1.2.2).
+"""Music and video players (MPRIS) for Eduka-Panel and Eduka-Norra (1.2.2).
 
 Every player that speaks MPRIS is found: VLC, Rhythmbox, Audacious (its
 MPRIS plugin), Clementine, Strawberry, Lollypop, Elisa, Celluloid, SMPlayer,
@@ -15,7 +15,7 @@ not change while it runs and are kept for a minute.
 1.2.3: the moment a position was read is the middle of the D-Bus call
 (before, the time after reading the player's name and program as well, so
 the lyrics came late), and a player that does not say where it is (no
-Position) is marked, so Eduka-Notch counts the time itself.
+Position) is marked, so Eduka-Norra counts the time itself.
 
 Only dbus-send (dbus, always installed) is used, in the caller's thread;
 Eduka-Panel calls this beside its window.

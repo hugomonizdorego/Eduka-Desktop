@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""The data and the rules of Eduka-Notch's modules (no Qt here).
+"""The data and the rules of Eduka-Norra's modules (no Qt here).
 
   * to-dos with due times typed in everyday words (English, Tetun,
     Portuguese and Indonesian), repeating to-dos and snoozing
@@ -14,7 +14,7 @@
     stations (Radio Browser, only when searched)
   * screen time per day and per program, the idle time of the keyboard and
     the mouse, the temperature of the processor
-  * a backup of everything Eduka-Notch keeps, and its restore
+  * a backup of everything Eduka-Norra keeps, and its restore
 
 Everything stays in ~/.config/eduka-desktop/notch and
 ~/.cache/eduka-desktop/notch. The network is used only for the parts the
@@ -39,7 +39,7 @@ except Exception:                       # pragma: no cover
 
 CONFIG_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'eduka-desktop'/'notch'
 CACHE_DIR = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'notch'
-USER_AGENT = 'Eduka-Notch/1.1.29 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.1.29 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 FILES = {k: CONFIG_DIR/f'{k}.json' for k in ('todo', 'shelf', 'notes', 'bookmarks', 'radio', 'health', 'screentime',
                                               'grabbed', 'chat', 'buddy')}
 
@@ -94,11 +94,93 @@ def write_key(value):
 
 
 def load(kind, default):
+    if kind == 'notes':
+        return read_notes()
     return read_json(FILES[kind], default)
 
 
 def save(kind, data):
+    if kind == 'notes':
+        return save_notes(data)
     return write_json(FILES[kind], data)
+
+
+# 1.2.7 (Eduka-Norra): the notes are files of their own, one Markdown file
+# per note in ~/.config/eduka-norra/notes (they can be opened, copied and
+# backed up with any program); the notes.json of Eduka-Notch moves there once.
+NORRA_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'eduka-norra'
+NOTES_DIR = NORRA_DIR/'notes'
+
+
+def _note_file(note_id):
+    safe = re.sub(r'[^A-Za-z0-9_-]', '', str(note_id))[:40]
+    if not safe:
+        safe = hashlib.sha1(str(note_id).encode('utf-8')).hexdigest()[:16]
+    return NOTES_DIR/f'{safe}.md'
+
+
+def _migrate_notes():
+    old = FILES['notes']
+    if NOTES_DIR.is_dir() or not old.is_file():
+        return
+    notes = [n for n in read_json(old, []) if isinstance(n, dict)]
+    now = time.time()
+    clean = [{'id': str(n.get('id') or f'n{int(now)}{i}'), 'text': str(n.get('text', '')),
+              'time': float(n.get('time', 0) or 0) or now - i} for i, n in enumerate(notes)]
+    if save_notes(clean):
+        try:
+            old.rename(old.with_name('notes.json.moved-to-eduka-norra'))
+        except OSError:
+            pass
+
+
+def read_notes():
+    """[{'id', 'text', 'time'}], the newest first."""
+    _migrate_notes()
+    out = []
+    try:
+        files = list(NOTES_DIR.glob('*.md'))
+    except OSError:
+        files = []
+    for f in files:
+        try:
+            out.append({'id': f.stem, 'text': f.read_text(encoding='utf-8')[:20000], 'time': f.stat().st_mtime})
+        except OSError:
+            continue
+    out.sort(key=lambda n: -n['time'])
+    return out[:200]
+
+
+def save_notes(notes):
+    """Write the notes (one file each) and remove the files of deleted ones."""
+    try:
+        NOTES_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return False
+    keep = set()
+    ok = True
+    for n in notes if isinstance(notes, list) else []:
+        if not isinstance(n, dict):
+            continue
+        path = _note_file(n.get('id') or time.time())
+        keep.add(path.name)
+        text = str(n.get('text', ''))[:20000]
+        try:
+            if not path.is_file() or path.read_text(encoding='utf-8') != text:
+                tmp = path.with_name(path.name + '.tmp')
+                tmp.write_text(text, encoding='utf-8'); os.replace(tmp, path)
+            stamp = float(n.get('time', 0) or 0)
+            if stamp > 0:
+                os.utime(path, (stamp, stamp))
+        except OSError:
+            ok = False
+    try:
+        for f in NOTES_DIR.glob('*.md'):
+            if f.name not in keep:
+                f.unlink()
+    except OSError:
+        ok = False
+    return ok
 
 
 def fold(text):
@@ -307,12 +389,6 @@ def next_todo(items, now=None):
 
 
 # ---------------------------------------------------------------- notes and flashcards
-def read_notes():
-    notes = [n for n in load('notes', []) if isinstance(n, dict)]
-    return [{'id': str(n.get('id') or i), 'text': str(n.get('text', ''))[:20000], 'time': float(n.get('time', 0) or 0)}
-            for i, n in enumerate(notes)][:200]
-
-
 def note_title(text):
     line = next((l.strip() for l in str(text).splitlines() if l.strip()), '')
     return line[:60]

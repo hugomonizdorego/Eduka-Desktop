@@ -758,15 +758,15 @@ def save_panel_state(**values):
     except Exception: pass
 
 def notch_enabled():
-    """Eduka-Notch on: its own switch (Eduka-Settings or the Action Center);
+    """Eduka-Norra on: its own switch (Eduka-Settings or the Action Center);
     1.2.1: off until it is switched on."""
     raw=read_panel_config().get('notch')
     return bool(raw.get('enabled')) if isinstance(raw, dict) else False
 
 def notch_off_once():
-    """1.2.1: Eduka-Notch starts switched off. An account that had it on (the
+    """1.2.1: Eduka-Norra starts switched off. An account that had it on (the
     default of 1.1.29 and 1.1.30) finds it off once after the update; it is
-    switched on again in Eduka-Settings → Eduka-Notch or the Action Center."""
+    switched on again in Eduka-Settings → Eduka-Norra or the Action Center."""
     if read_panel_state().get('notch_off_121'):
         return
     cfg=read_panel_config(); raw=cfg.get('notch')
@@ -1069,7 +1069,7 @@ class NotificationServer(QObject):
         elif timeout > 0: timeout=max(2500, min(30000, timeout))
         if nid in self.bubbles:
             self.close_bubble(nid, None)
-        # 1.1.29: Eduka-Notch shows it for a moment at the top instead of the
+        # 1.1.29: Eduka-Norra shows it for a moment at the top instead of the
         # bubble in the corner (not urgent ones, not ones with buttons).
         notch=getattr(self.panel, '_notch', None)
         keys=[str(k) for k in actions[0::2]]
@@ -1396,7 +1396,7 @@ class WeatherBackdrop(QWidget):
         super().__init__(parent)
         self.weather=None; self.t=0.0; self.alert=None; self.alert_text=''; self.on_alert_click=None
         self.timer=QTimer(self); self.timer.setInterval(40); self.timer.timeout.connect(self.tick)
-        # 1.2.3: the sky is drawn by eduka_weather_fx, as in Eduka-Notch.
+        # 1.2.3: the sky is drawn by eduka_weather_fx, as in Eduka-Norra.
         import eduka_weather_fx
         self.sky=eduka_weather_fx.Sky(7)
         u=ui_colors(); self.dark=is_dark_theme(); self.ink=qcolor(u['sub'])
@@ -2033,11 +2033,11 @@ class ActionCenter(PopupFrame):
         self.sync_button.setToolTip(_('Sync time: the clock and the time zone follow the internet'))
         self.sync_button.setAccessibleName(_('Sync time')); self.sync_button.clicked.connect(self.sync_time)
         top.addWidget(self.sync_button)
-        # Eduka-Notch (1.1.29): shown or hidden from here; right-click opens its settings.
+        # Eduka-Norra (1.1.29): shown or hidden from here; right-click opens its settings.
         self.notch_button=QToolButton(); self.notch_button.setObjectName('acNotch'); self.notch_button.setFixedSize(26,26)
         self.notch_button.setIconSize(QSize(16,16)); self.notch_button.setCheckable(True); self.notch_button.setCursor(Qt.PointingHandCursor)
-        self.notch_button.setIcon(get_icon('eduka-notch','view-restore'))
-        self.notch_button.setToolTip(_('Eduka-Notch: show or hide (right-click: its settings)')); self.notch_button.setAccessibleName('Eduka-Notch')
+        self.notch_button.setIcon(get_icon('eduka-norra','view-restore'))
+        self.notch_button.setToolTip(_('Eduka-Norra: show or hide (right-click: its settings)')); self.notch_button.setAccessibleName('Eduka-Norra')
         self.notch_button.clicked.connect(self.toggle_notch_enabled)
         self.notch_button.setContextMenuPolicy(Qt.CustomContextMenu)
         self.notch_button.customContextMenuRequested.connect(lambda _p: self.launch('eduka-settings --page notch'))
@@ -2635,7 +2635,7 @@ class ActionCenter(PopupFrame):
         QTimer.singleShot(700, self.panel.update_status_icons)
 
     def toggle_notch_enabled(self, on):
-        """The same switch as Eduka-Settings → Eduka-Notch."""
+        """The same switch as Eduka-Settings → Eduka-Norra."""
         cfg=dict(read_panel_config().get('notch') or {}); cfg['enabled']=bool(on)
         save_panel_config({'notch': cfg})
 
@@ -4480,9 +4480,9 @@ class EdukaPanel(QWidget):
         watch(QApplication.primaryScreen())
         QApplication.instance().primaryScreenChanged.connect(lambda scr: (watch(scr), self._screen_timer.start(300)))
 
-    # ---------------------------------------------------------------- Eduka-Notch
+    # ---------------------------------------------------------------- Eduka-Norra
     def apply_notch(self):
-        """Eduka-Notch (1.1.29): made the first time it is on, changed or
+        """Eduka-Norra (1.1.29): made the first time it is on, changed or
         hidden when Eduka-Settings changes it."""
         try:
             import eduka_notch as en
@@ -4509,7 +4509,7 @@ class EdukaPanel(QWidget):
         notch.start()
 
     def notch_helpers(self):
-        """What Eduka-Notch shares with Eduka-Panel and the Action Center:
+        """What Eduka-Norra shares with Eduka-Panel and the Action Center:
         music, the alarm sound, the weather, Do Not Disturb, the favorites,
         the notifications, the sound outputs and the brightness."""
         def favorites():
@@ -4531,11 +4531,11 @@ class EdukaPanel(QWidget):
                 'dnd': dnd_enabled, 'set_dnd': set_dnd, 'favorites': favorites, 'notifications': self.notifications,
                 'output_devices': output_devices, 'choose_output': choose_output_device,
                 'read_brightness': read_brightness, 'set_brightness': set_bright,
-                # 1.2.3: a click on a warning in Eduka-Notch marks it read.
+                # 1.2.3: a click on a warning in Eduka-Norra marks it read.
                 'alerts_read': self.alerts_read}
 
     def active_program(self):
-        """(WM_CLASS, name) of the window in front, for Eduka-Notch (screen
+        """(WM_CLASS, name) of the window in front, for Eduka-Norra (screen
         time per program, hiding while chosen programs are in front)."""
         wid=self._last_active_wid
         for w, _title, wmclass, app, _key in getattr(self, '_task_windows', []):
@@ -5764,11 +5764,11 @@ class EdukaPanel(QWidget):
             danger=a.get('level') == 'danger'
             shown=False
             if notch_on:
-                # 1.2.3: the warning shows on the dashboard of Eduka-Notch too.
+                # 1.2.3: the warning shows on the dashboard of Eduka-Norra too.
                 where=(lambda n=notch: n.open(focus=True, tab='dashboard')) if notch.module_on('dashboard') else self.toggle_action_center
                 shown=notch.take_notification(title, body, icon, where, 25 if danger else 14, force=True, alert=a)
             if not shown:
-                # Eduka-Notch is off: a notification that stays, and the clock
+                # Eduka-Norra is off: a notification that stays, and the clock
                 # of the panel blinks until the Action Center is opened.
                 try:
                     self.notify_server.notify('Eduka-Desktop', 0, icon, title, body, [],
@@ -5783,7 +5783,7 @@ class EdukaPanel(QWidget):
 
     def show_alert_on_clock(self, ac=None):
         """The newest warning on the clock card of the Action Center and
-        (1.2.3) in Eduka-Notch, until it is read."""
+        (1.2.3) in Eduka-Norra, until it is read."""
         top=self.alerts_active[0] if self.alerts_active else None
         text=''
         if top is not None:
@@ -6652,7 +6652,7 @@ class EdukaPanel(QWidget):
             self._osd=OsdBubble(self)
         notch=getattr(self, '_notch', None)
         if notch is not None and notch.cfg.get('enabled') and notch.cfg.get('hud') and not notch.covered and not notch.is_open:
-            # 1.1.29: Eduka-Notch shows it (the bubble stays for when it is off).
+            # 1.1.29: Eduka-Norra shows it (the bubble stays for when it is off).
             self._osd=NotchOsd(notch, self._osd)
         elif isinstance(self._osd, NotchOsd):
             self._osd=self._osd.bubble
@@ -6683,7 +6683,7 @@ class EdukaPanel(QWidget):
                 self.last_status['brightness']=value; self.last_status['brightness_method']=method
 
 class NotchOsd:
-    """OsdBubble's show_notice(), shown in Eduka-Notch instead."""
+    """OsdBubble's show_notice(), shown in Eduka-Norra instead."""
     def __init__(self, notch, bubble):
         self.notch=notch; self.bubble=bubble.bubble if isinstance(bubble, NotchOsd) else bubble
     def show_notice(self, icon, text, value=None, top=100):

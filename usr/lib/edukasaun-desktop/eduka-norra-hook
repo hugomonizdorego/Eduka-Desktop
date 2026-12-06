@@ -1,0 +1,62 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
+"""Claude Code hook of Eduka-Norra (Edukasaun Desktop Suite 1.2.7).
+
+Claude Code runs this command (added with the Claude Code tab of
+Eduka-Norra) when it asks for a permission or a question (Notification) and
+when it is done (Stop); the event arrives as JSON on standard input. A
+notification shows it in Eduka-Norra (or the corner) and the Claude Code tab
+lists it. The hook never stops Claude Code: it always ends with 0, quickly.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, '/usr/lib/edukasaun-desktop')
+
+
+def main():
+    kind = sys.argv[1] if len(sys.argv) > 1 else ''
+    try:
+        data = json.loads(sys.stdin.read(200000) or '{}')
+        data = data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        data = {}
+    event = str(data.get('hook_event_name') or kind or '')
+    cwd = str(data.get('cwd') or os.getcwd())
+    project = os.path.basename(cwd.rstrip('/')) or 'Claude Code'
+    message = ' '.join(str(data.get('message') or '').split())[:400]
+    try:
+        from eduka_common import _
+    except Exception:
+        def _(text):
+            return text
+    if event.lower() == 'stop':
+        kind, title, text = 'done', _('Claude Code is done: {project}'), _('The answer is ready.')
+    elif 'permission' in message.lower():
+        kind, title, text = 'permission', _('Claude Code needs your permission: {project}'), message
+    else:
+        kind, title, text = 'question', _('Claude Code is waiting: {project}'), message or _('Claude Code is waiting for you.')
+    title = title.replace('{project}', project)
+    try:
+        import eduka_norra_dev
+        eduka_norra_dev.log_event(kind, project, text)
+    except Exception:
+        pass
+    quiet = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'eduka-norra',
+                         'claude-code-quiet')
+    if not os.path.exists(quiet):
+        try:
+            import eduka_ipc
+            eduka_ipc.notify(title, text, 'utilities-terminal', 'Claude Code')
+        except Exception:
+            pass
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception:
+        sys.exit(0)

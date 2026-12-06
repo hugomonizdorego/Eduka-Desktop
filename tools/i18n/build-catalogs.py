@@ -32,6 +32,7 @@ from catalog_1130 import ROWS_1130
 from catalog_121 import ROWS_121
 from catalog_122 import ROWS_122
 from catalog_123 import ROWS_123
+from catalog_127 import ROWS_127
 from fix_tetun import TETUN_FIX, TETUN_WORDS
 
 OUT = HERE.parents[1]/'usr'/'share'/'edukasaun-desktop'/'i18n'
@@ -92,6 +93,11 @@ def write(name, data):
     path.write_text(json.dumps(dict(sorted(data.items())), ensure_ascii=False, indent=1)+'\n', encoding='utf-8')
     print(f'{path.relative_to(HERE.parents[1])}: {len(data)} texts')
 
+def rename(text):
+    """1.2.7: Eduka-Notch is now Eduka-Norra (the older catalogs keep the old
+    name; the texts of the programs use the new one)."""
+    return str(text).replace('Eduka-Notch', 'Eduka-Norra')
+
 def check(lang, key, value):
     want = set(re.findall(r'\{\w+\}', key))
     if set(re.findall(r'\{\w+\}', value)) != want:
@@ -125,8 +131,12 @@ def main():
     # Edukasaun Desktop Suite 1.2.3: the same for its texts.
     have |= {r[0] for r in new_122}
     new_123 = [r for r in ROWS_123 if r[0] not in have]
-    for row in prior + new_0112 + new_0113 + new_1128 + new_1129 + new_1130 + new_121 + new_122 + new_123:
-        en, pt, idn, tet = row
+    # Edukasaun Desktop Suite 1.2.7: the same for its texts.
+    have |= {r[0] for r in new_123}
+    new_127 = [r for r in ROWS_127 if r[0] not in have]
+    for row in prior + new_0112 + new_0113 + new_1128 + new_1129 + new_1130 + new_121 + new_122 + new_123 + new_127:
+        # 1.2.7: Eduka-Notch is called Eduka-Norra (in every language).
+        en, pt, idn, tet = (rename(x) for x in row)
         tet = TETUN_FIX.get(en, tet)
         for a, b in TETUN_WORDS:
             tet = tet.replace(a, b)
@@ -141,6 +151,7 @@ def main():
     for lang in LANGS: cats[lang] = {}
     seen = set()
     for row in CORE:
+        row = tuple(rename(x) for x in row)
         en, values = row[0], row[1:]
         if len(values) != len(LANGS): raise SystemExit(f'wrong column count: {en!r}')
         if en in seen: raise SystemExit(f'duplicate: {en!r}')

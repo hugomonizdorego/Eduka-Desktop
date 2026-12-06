@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """National holidays of the country this computer is in (1.2.2), for the
-calendar of Eduka-Notch: the days are marked, the day view names them, the
+calendar of Eduka-Norra: the days are marked, the day view names them, the
 dashboard counts down to the next one and the notch says so in the morning.
 
 Most countries: Nager.Date (date.nager.at, MIT License, no account), one

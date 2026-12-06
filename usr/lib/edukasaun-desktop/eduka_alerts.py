@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """Warnings for the place of this computer (1.2.2): earthquakes, tsunamis,
-tropical cyclones, floods, volcanoes and heavy weather. Eduka-Notch shows
-them; with Eduka-Notch off, the clock of the Action Center shows them and a
+tropical cyclones, floods, volcanoes and heavy weather. Eduka-Norra shows
+them; with Eduka-Norra off, the clock of the Action Center shows them and a
 notification stays until it is read.
 
 Sources (public, no account; only the position is sent to Open-Meteo):

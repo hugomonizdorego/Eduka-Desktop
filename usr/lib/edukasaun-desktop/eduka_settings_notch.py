@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Eduka-Settings → Eduka-Notch (Edukasaun Desktop Suite 1.1.29).
+"""Eduka-Settings → Eduka-Norra (Edukasaun Desktop Suite 1.1.29).
 
-Four tabs: Eduka-Notch (on or off, the look, opening and hiding, the closed
+Four tabs: Eduka-Norra (on or off, the look, opening and hiding, the closed
 notch, notifications, a backup), Modules (the 25 modules and the quick
 switches of the Dashboard), Features (the settings of each module) and
 Buddy & more (the Buddy, Snap Zones and the Dock). The controls are made
@@ -64,7 +64,7 @@ TEXT = {
               'and a greeting run inside the notch',
     'lyrics_closed': 'The line of the lyrics instead of the name of the song',
     'show_timer': 'The countdown of a running timer (instead of the right side)',
-    'notifications': 'Show new notifications in Eduka-Notch for a moment (instead of the corner)',
+    'notifications': 'Show new notifications in Eduka-Norra for a moment (instead of the corner)',
     'notify_seconds': 'Shown for', 'notify_stack': 'At most',
     'hud': 'Volume, microphone and touchpad changes show in the notch',
     'flag': 'A small flag of the country of the internet connection',
@@ -97,7 +97,7 @@ SLOT_SAMPLES = {'clock': '09:41', 'date': 'Mon 30', 'battery': '87%', 'weather':
 
 
 def notch_preview(cfg, accent='#3b87d4', w=300, h=170):
-    """A screen with Eduka-Notch at the top as `cfg` sets it."""
+    """A screen with Eduka-Norra at the top as `cfg` sets it."""
     pix = QPixmap(w, h); pix.fill(Qt.transparent)
     p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
     screen = QRectF(4, 4, w - 8, h - 8)
@@ -172,7 +172,7 @@ def buddy_preview(kind, color, size=92):
 
 
 class OnOffSwitch(QCheckBox):
-    """The On/Off switch of Eduka-Notch (1.2.1): a track with a knob and
+    """The On/Off switch of Eduka-Norra (1.2.1): a track with a knob and
     "On" or "Off" in it, the text beside it. It is a check box underneath
     (keyboard, screen readers, the toggled signal)."""
     TRACK_H = 32
@@ -233,7 +233,7 @@ class OnOffSwitch(QCheckBox):
 
 
 class NotchPages:
-    """Mixin of the Settings window: the four tabs of Eduka-Notch."""
+    """Mixin of the Settings window: the four tabs of Eduka-Norra."""
 
     # ------------------------------------------------------------ the controls
     def _nt_setup(self):
@@ -265,9 +265,9 @@ class NotchPages:
         return box
 
     def _nt_switch(self):
-        """The On/Off switch of Eduka-Notch at the top of each tab (1.2.1);
+        """The On/Off switch of Eduka-Norra at the top of each tab (1.2.1);
         every switch shows the same state."""
-        sw = OnOffSwitch(_('Show Eduka-Notch at the top of the screen')); sw.setProperty('eduka_no_live', True)
+        sw = OnOffSwitch(_('Show Eduka-Norra at the top of the screen')); sw.setProperty('eduka_no_live', True)
         switches = self._nt_refs.setdefault('switches', [])
         switches.append(sw)
         if 'enabled' not in self._nt_widgets:
@@ -356,7 +356,7 @@ class NotchPages:
         save_panel_config({'notch': cfg})
         self._nt_cfg = cfg
         self._nt_follow(cfg)
-        self.show_status(_('Saved: Eduka-Notch changes at once.') if cfg['enabled'] else _('Saved: Eduka-Notch is off.'))
+        self.show_status(_('Saved: Eduka-Norra changes at once.') if cfg['enabled'] else _('Saved: Eduka-Norra is off.'))
 
     def _nt_load(self, cfg):
         """Show these settings in every control made so far."""
@@ -422,10 +422,10 @@ class NotchPages:
         except Exception:
             return '#3b87d4'
 
-    # ------------------------------------------------------------ tab 1: Eduka-Notch
+    # ------------------------------------------------------------ tab 1: Eduka-Norra
     def page_notch(self):
         self._nt_setup()
-        p = UI.Page('Eduka-Notch', 'A small pill at the top of the screen: the time, a class timer, the music, '
+        p = UI.Page('Eduka-Norra', 'A small pill at the top of the screen: the time, a class timer, the music, '
                     'notifications and 25 modules at hand. Point at it or click it; Super+Alt+N opens it.')
         c = p.v
         # 1.2.1: the On/Off switch first, across the card.
@@ -436,10 +436,10 @@ class NotchPages:
         side.addWidget(UI.hint_label('It follows the theme of Eduka-Desktop and works with the Action Center '
                                      '(its button there shows or hides it), the agenda, Do Not Disturb, the sound, '
                                      'the brightness and the notifications of Eduka-Panel.'))
-        side.addWidget(UI.hint_label('Eduka-Notch starts switched off. Switch it on here when it is needed; '
-                                     'the Eduka-Notch button of the Action Center does the same.'))
+        side.addWidget(UI.hint_label('Eduka-Norra starts switched off. Switch it on here when it is needed; '
+                                     'the Eduka-Norra button of the Action Center does the same.'))
         buttons = QHBoxLayout()
-        try_btn = QPushButton(get_icon('eduka-notch', 'video-display'), ' ' + _('Open Eduka-Notch'))
+        try_btn = QPushButton(get_icon('eduka-norra', 'video-display'), ' ' + _('Open Eduka-Norra'))
         try_btn.clicked.connect(self._nt_open); self._nt_refs['try'] = try_btn
         reset = QPushButton(get_icon('edit-undo', 'view-refresh'), ' ' + _('Default settings'))
         reset.clicked.connect(self._nt_reset)
@@ -507,7 +507,7 @@ class NotchPages:
         keep.addWidget(UI.hint_label('One file with the settings, the to-dos, notes, bookmarks, radio stations and '
                                      'the shelf; the Claude key is never in it.'))
         keep.addWidget(UI.hint_label('The idea comes from Poni by Alim AJ (poni.web.id), a notch for Windows. '
-                                     'Eduka-Notch is written for Eduka-Desktop and runs inside Eduka-Panel.'))
+                                     'Eduka-Norra is written for Eduka-Desktop and runs inside Eduka-Panel.'))
         self._nt_follow(self._nt_cfg)
         return p.finish()
 
@@ -523,7 +523,7 @@ class NotchPages:
             pass
 
     def _nt_pick_color(self):
-        c = QColorDialog.getColor(QColor(self._nt_cfg.get('color', '#1f2937')), self, _('Color of Eduka-Notch'))
+        c = QColorDialog.getColor(QColor(self._nt_cfg.get('color', '#1f2937')), self, _('Color of Eduka-Norra'))
         if c.isValid():
             self._nt_cfg['color'] = c.name(); self._nt_paint_color(c.name()); self._nt_changed()
 
@@ -537,18 +537,18 @@ class NotchPages:
         cfg = self._en.notch_config({'enabled': bool(self._nt_cfg.get('enabled'))}, light=hardware_tier() == 'light')
         save_panel_config({'notch': cfg})
         self._nt_load(cfg)
-        self.show_status(_('Eduka-Notch has its default settings again.'))
+        self.show_status(_('Eduka-Norra has its default settings again.'))
 
     def _nt_backup(self):
-        path, _f = QFileDialog.getSaveFileName(self, _('Save a backup of Eduka-Notch'),
-                                               str(Path.home()/'Eduka-Notch-backup.json'), 'JSON (*.json)')
+        path, _f = QFileDialog.getSaveFileName(self, _('Save a backup of Eduka-Norra'),
+                                               str(Path.home()/'Eduka-Norra-backup.json'), 'JSON (*.json)')
         if not path:
             return
         ok = self._nd.write_json(path, self._nd.backup(self._nt_current()))
         self.show_status(_('Backup saved.') if ok else _('The backup could not be saved.'), error=not ok)
 
     def _nt_restore(self):
-        path, _f = QFileDialog.getOpenFileName(self, _('Restore a backup of Eduka-Notch'), str(Path.home()), 'JSON (*.json)')
+        path, _f = QFileDialog.getOpenFileName(self, _('Restore a backup of Eduka-Norra'), str(Path.home()), 'JSON (*.json)')
         if not path:
             return
         try:
@@ -557,7 +557,7 @@ class NotchPages:
             too_big = True
         settings = None if too_big else self._nd.restore(self._nd.read_json(path, {}))
         if settings is None:
-            self.show_status(_('This file is no backup of Eduka-Notch.'), error=True); return
+            self.show_status(_('This file is no backup of Eduka-Norra.'), error=True); return
         cfg = self._en.notch_config(settings, light=hardware_tier() == 'light')
         save_panel_config({'notch': cfg})
         self._nt_load(cfg)
@@ -736,7 +736,7 @@ class NotchPages:
         f.addRow('Every day at:', at_row)
         f.addRow('Then:', self._nt_combo('shutdown_action'))
         away.addLayout(f)
-        away.addWidget(UI.hint_label('Eduka-Notch shows a minute of warning first; a click on it stops the action. '
+        away.addWidget(UI.hint_label('Eduka-Norra shows a minute of warning first; a click on it stops the action. '
                                      'A film on the whole screen or music playing is no absence.'))
 
         self._nt_ai_card(p)
@@ -744,7 +744,7 @@ class NotchPages:
         files = p.new_card('Files from a phone and text from the screen')
         f = UI.form()
         folder_row = QHBoxLayout()
-        folder = self._nt_line('phone_folder', str(Path.home()/'Downloads'/'Eduka-Notch'))
+        folder = self._nt_line('phone_folder', str(Path.home()/'Downloads'/'Eduka-Norra'))
         browse = QPushButton(get_icon('folder-open'), ' ' + _('Browse…'))
 
         def choose():
@@ -892,7 +892,7 @@ class NotchPages:
         f.addRow('Dozes after:', _left(self._nt_spin('buddy_sleep')))
         side.addLayout(f)
         side.addWidget(UI.hint_label('Its eyes follow the pointer, it bobs to the music and dozes when the computer '
-                                     'is left alone. Drag it anywhere; a double-click opens Eduka-Notch.'))
+                                     'is left alone. Drag it anywhere; a double-click opens Eduka-Norra.'))
         top.addLayout(side, 1); c.addLayout(top)
 
         snap = p.new_card('Snap Zones')
@@ -913,7 +913,7 @@ class NotchPages:
 
         look = p.new_card('Animations and liquid glass')
         look.addWidget(UI.hint_label('The open notch grows out of the pill, notifications glow and to-dos end with '
-                                     'confetti (Eduka-Notch → Look → Animations). With the theme Liquid Glass and the '
+                                     'confetti (Eduka-Norra → Look → Animations). With the theme Liquid Glass and the '
                                      'compositor, the style "Liquid glass" is see-through.'))
         self._nt_follow(self._nt_cfg)
         return p.finish()

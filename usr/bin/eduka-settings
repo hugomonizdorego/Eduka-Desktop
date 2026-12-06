@@ -669,7 +669,7 @@ ext.UI.Page=Page; ext.UI.form=form; ext.UI.hint_label=hint_label
 # setting (network, Bluetooth, power, printers, default programs).
 import eduka_settings_gateway as gateway
 gateway.UI=ext.UI
-# 1.1.29: screens, projectors and TVs (Display page) and Eduka-Notch.
+# 1.1.29: screens, projectors and TVs (Display page) and Eduka-Norra.
 import eduka_settings_screens as screens
 screens.UI=ext.UI
 import eduka_settings_notch as notchpage
@@ -756,8 +756,8 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
                                 [('panel','Panel','preferences-desktop',self.page_icon_name),
                                  ('clock','Clock & Weather','preferences-system-time',self.page_clock),
                                  ('notifications','Notifications','preferences-system-notifications',self.page_notifications)]),
-                               ('notch','Eduka-Notch','eduka-notch',
-                                [('notch','Eduka-Notch','eduka-notch',self.page_notch),
+                               ('notch','Eduka-Norra','eduka-norra',
+                                [('notch','Eduka-Norra','eduka-norra',self.page_notch),
                                  ('notchmodules','Modules','view-app-grid',self.page_notch_modules),
                                  ('notchfeatures','Features','preferences-other',self.page_notch_features),
                                  ('notchbuddy','Buddy & more','face-smile',self.page_notch_buddy)]),
@@ -2031,7 +2031,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         # 1.2.2: warnings near this place or in this country.
         self.alerts_on=QCheckBox(_('Earthquake, tsunami, storm and heavy weather warnings (uses the internet)')); f.addRow('', self.alerts_on)
         f.addRow('', hint_label(_('Earthquakes from USGS and BMKG, disasters from GDACS and heavy weather from Open-Meteo, '
-                                  'near this place or in this country. They show in Eduka-Notch, or, with Eduka-Notch off, '
+                                  'near this place or in this country. They show in Eduka-Norra, or, with Eduka-Norra off, '
                                   'on the clock of the Action Center and as a notification that stays until it is read.')))
         swatches=QHBoxLayout(); swatches.setSpacing(8); self.led_swatches={}; lgroup=QButtonGroup(self)
         for value, name in [('', 'Theme color')]+LED_COLORS:

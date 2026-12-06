@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 """The animated weather and warnings of Eduka-Desktop (1.2.3), drawn the
 same way in the clock card of the Action Center (Eduka-Panel, since 0.11)
-and in Eduka-Notch: a small sky for the weather of today — a sun with
+and in Eduka-Norra: a small sky for the weather of today — a sun with
 turning rays, a moon and twinkling stars at night, drifting clouds with a
 friendly face, rain, drizzle, snow, fog or lightning — and, for an
 earthquake, disaster or heavy weather warning (1.2.2), a pulsing red or
@@ -58,7 +58,7 @@ class Sky:
         """The weather `w` (eduka_common.fetch_weather) and the warning
         `alert` in `rect`, at the time `t` (seconds). `chip` is drawn at the
         bottom right, `chip_left` at the bottom left (1.2.3: the flag and the
-        internet address in Eduka-Notch); the words of the warning at the
+        internet address in Eduka-Norra); the words of the warning at the
         top or the bottom (`label_at`)."""
         if not w and not alert and not chip_left and chip_left_pixmap is None:
             return
@@ -193,7 +193,7 @@ class Sky:
             p.drawEllipse(QPointF(cx, cy), r, r)
         if alert.get('kind') == 'earthquake':
             # Along the bottom (Action Center); with the words at the bottom,
-            # just above them on a tall card (Eduka-Notch's dashboard), else
+            # just above them on a tall card (Eduka-Norra's dashboard), else
             # under them (its weather page).
             if top:
                 base_y, most = H - 14, 16.0

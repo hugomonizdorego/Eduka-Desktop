@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Claude for Eduka-Notch's AI chat and translation (Edukasaun Desktop Suite 1.1.29).
+"""Claude for Eduka-Norra's AI chat and translation (Edukasaun Desktop Suite 1.1.29).
 
 Uses Anthropic's official Python SDK (`anthropic`). Debian has no package of
-it, so Eduka-Settings → Eduka-Notch installs it for the account into
+it, so Eduka-Settings → Eduka-Norra installs it for the account into
 ~/.local/share/eduka-desktop/claude-sdk (a Python virtual environment) when
 a teacher or an administrator switches Claude on; a copy installed for the
 whole computer is used first. Nothing is sent anywhere until a key is set
@@ -31,7 +31,7 @@ FALLBACK_MODELS = ('claude-opus-5-5', 'claude-sonnet-5-5')
 FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 LANGUAGES = (('tet', 'Tetun'), ('pt', 'Portuguese'), ('en', 'English'), ('id', 'Indonesian'), ('es', 'Spanish'),
              ('fr', 'French'), ('zh', 'Chinese'), ('ja', 'Japanese'), ('ko', 'Korean'), ('ar', 'Arabic'))
-CHAT_SYSTEM = ('You are Eduka, the assistant inside Eduka-Notch on Edukasaun OS, a computer system for schools in '
+CHAT_SYSTEM = ('You are Eduka, the assistant inside Eduka-Norra on Edukasaun OS, a computer system for schools in '
                'Timor-Leste. Students and teachers ask you about lessons, homework, writing and everyday questions. '
                'Answer in the language the person writes in (Tetun, Portuguese, Indonesian, English or another). '
                'Be kind, clear and suitable for school; explain step by step when it helps learning. Keep answers '
@@ -111,6 +111,14 @@ def ask(messages, system=CHAT_SYSTEM, model=DEFAULT_MODEL, api_key='', effort='m
         return '', ('server' if e.status_code >= 500 else 'request: ' + str(getattr(e, 'message', e))[:200])
     except anthropic.APIConnectionError:
         return '', 'offline'
+    try:
+        # 1.2.7: the tokens of the answer count in Eduka-Norra → AI usage.
+        import eduka_norra_ai
+        usage = getattr(final, 'usage', None)
+        eduka_norra_ai.record_usage('claude', model, getattr(usage, 'input_tokens', 0) or 0,
+                                    getattr(usage, 'output_tokens', 0) or 0)
+    except Exception:
+        pass
     if final.stop_reason == 'refusal':
         return '', 'refusal'
     answer = _text_after_fallbacks(final)

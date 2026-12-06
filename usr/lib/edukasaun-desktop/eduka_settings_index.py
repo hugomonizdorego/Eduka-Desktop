@@ -34,14 +34,14 @@ SETTINGS_SECTIONS = [
          'The round quick launcher (Super+Q)'),
         ('panel', 'Eduka-Panel', 'preferences-desktop', 'panel taskbar start button position',
          'Task bar, start button and where the panel is'),
-        ('notch', 'Eduka-Notch', 'eduka-notch', 'notch pill top island timer class pomodoro stopwatch todo to-do '
+        ('notch', 'Eduka-Norra', 'eduka-norra', 'norra notch pill top island timer class pomodoro stopwatch todo to-do '
          'shelf files music system poni', 'The pill at the top: class timer, music, to-dos and files'),
-        ('notchmodules', 'Eduka-Notch Modules', 'eduka-notch', 'notch modules tabs radio calendar notes world clock '
+        ('notchmodules', 'Eduka-Norra Modules', 'eduka-norra', 'notch modules tabs radio calendar notes world clock '
          'teleprompter currency day progress health screen time ai chat translate phone bookmarks weather dashboard',
-         'The 25 modules of Eduka-Notch: switch on what you need'),
-        ('notchfeatures', 'Eduka-Notch Features', 'eduka-notch', 'notch lyrics radio ics calendar reminder water break '
+         'The 25 modules of Eduka-Norra: switch on what you need'),
+        ('notchfeatures', 'Eduka-Norra Features', 'eduka-norra', 'notch lyrics radio ics calendar reminder water break '
          'eyes away lock shutdown claude ollama api key translate phone folder ocr', 'Lyrics, calendars, reminders, Away, AI and more'),
-        ('notchbuddy', 'Buddy, Snap Zones & Dock', 'eduka-notch', 'buddy pet cat dog owl snap zones layouts tile window '
+        ('notchbuddy', 'Buddy, Snap Zones & Dock', 'eduka-norra', 'buddy pet cat dog owl snap zones layouts tile window '
          'dock', 'The Buddy, Snap Zones and the Dock'),
         ('clock', 'Clock & Weather', 'preferences-system-time', 'clock weather action center calendar',
          'Clock style and the weather'),

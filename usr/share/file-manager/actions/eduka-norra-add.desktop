@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Action
+Name=Add app to Eduka-Norra
+Name[pt]=Adicionar a aplicação ao Eduka-Norra
+Name[pt_BR]=Adicionar o aplicativo ao Eduka-Norra
+Name[id]=Tambahkan aplikasi ke Eduka-Norra
+Name[tet]=Aumenta aplikasaun ba Eduka-Norra
+Tooltip=Show this program in the Apps tab of Eduka-Norra
+Icon=eduka-norra
+Profiles=desktop_file;
+
+[X-Action-Profile desktop_file]
+Name=Add app to Eduka-Norra
+MimeTypes=application/x-desktop;
+Exec=/usr/bin/eduka-norra-add %F
+SelectionCount=>0
