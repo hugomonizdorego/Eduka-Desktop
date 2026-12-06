@@ -45,7 +45,7 @@ import datetime as dt
 from pathlib import Path
 
 from PyQt5.QtCore import (Qt, QEasingCurve, QEvent, QLocale, QObject, QPointF, QRect, QRectF, QSize, QThread, QTimer,
-                          QVariantAnimation, pyqtSignal, pyqtSlot)
+                          QUrl, QVariantAnimation, pyqtSignal, pyqtSlot)
 from PyQt5.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QIcon, QImage, QLinearGradient,
                          QPainter, QPainterPath, QPen, QPixmap, QRegion)
 from PyQt5.QtWidgets import (QApplication, QButtonGroup, QHBoxLayout, QLineEdit, QMenu, QPlainTextEdit, QScrollArea,
@@ -136,7 +136,10 @@ OPTIONS = {
     'autohide_programs': ('vlc, libreoffice-impress', 'text', None), 'hide_fullscreen': (True, 'bool', None),
     'animations': (True, 'bool', None),
     'left': ('clock', 'choice', SLOTS), 'right': ('battery', 'choice', SLOTS), 'show_music': (True, 'bool', None),
+    # 1.2.3: 'song_under' (its old name is kept for saved settings) runs the
+    # song inside the pill; 'ticker' runs the news of the day when nothing plays.
     'song_under': (True, 'bool', None), 'lyrics_closed': (False, 'bool', None), 'show_timer': (True, 'bool', None),
+    'ticker': (True, 'bool', None),
     'notifications': (True, 'bool', None), 'notify_seconds': (5, 'int', (3, 15)), 'notify_stack': (3, 'int', (1, 3)),
     'hud': (True, 'bool', None),
     'modules': ([k for k, _n, _i, _g, on in MODULES if on], 'modules', None),
@@ -512,7 +515,7 @@ class NotchWindow(QWidget):
         self.panel = panel; self.helpers = helpers or {}
         self.cfg = notch_config({}); self.colors = {}; self.composited = False
         self.status = {}; self.covered = False; self.is_open = False; self.pinned = False
-        self.tucked = False; self.autohidden = False; self.active_class = ''
+        self.tucked = False; self.autohidden = False; self.active_class = ''; self._grow = False
         self.peeks = []; self.glow = 0.0
         self._anim_from = self._anim_to = QRect()
         self.todos = nd.read_todos()
@@ -528,6 +531,12 @@ class NotchWindow(QWidget):
         self.lyric_sync = QTimer(self); self.lyric_sync.setInterval(5000); self.lyric_sync.timeout.connect(self._lyric_sync)
         self.wave = 0
         self.wave_timer = QTimer(self); self.wave_timer.setInterval(140); self.wave_timer.timeout.connect(self._wave)
+        # 1.2.3: the running text inside the closed pill (the song, the line
+        # of the lyrics or the news of the day), 25 frames a second.
+        self._mq = {'item': None, 'old': None, 'x': 0.0, 'since': 0.0, 'rounds': 0, 'switch': 1.0,
+                    'round': set(), 'last': 0.0, 'shown': {}, 'box': 0.0}
+        self.marquee_timer = QTimer(self); self.marquee_timer.setInterval(40)
+        self.marquee_timer.timeout.connect(self._marquee_tick)
         self.clock = QTimer(self); self.clock.timeout.connect(self._clock); self.clock.start(15000)
         self.open_delay = QTimer(self); self.open_delay.setSingleShot(True); self.open_delay.timeout.connect(self.open)
         self.close_delay = QTimer(self); self.close_delay.setSingleShot(True); self.close_delay.timeout.connect(self._maybe_close)
@@ -817,17 +826,24 @@ class NotchWindow(QWidget):
         return self.s(32 if self.attached() else 34)
 
     def song_line(self):
+        """The song that plays ("Title — Artist") or, with "the line of the
+        lyrics", the line sung now. 1.2.3: it runs inside the pill (before,
+        it had its own line under the notch)."""
+        return self.song_item()[1]
+
+    def song_item(self):
+        """('lyric', the line sung now), ('song', "Title — Artist") or ('', '')."""
         if not self.cfg.get('song_under'):
-            return ''
+            return '', ''
         p = self.media.playing()
         if not p:
-            return ''
+            return '', ''
         if self.cfg.get('lyrics_closed') and self.cfg.get('lyrics') and self.lyrics['lines']:
             line = self.current_lyric(p)
             if line:
-                return '♪ ' + line
+                return 'lyric', line
         title = p.get('title') or ''
-        return ('♪ ' + title + (' — ' + p['artist'] if p.get('artist') else '')) if title else ''
+        return ('song', title + (' — ' + p['artist'] if p.get('artist') else '')) if title else ('', '')
 
     def closed_size(self):
         if self.handle_only():
@@ -837,8 +853,7 @@ class NotchWindow(QWidget):
             return QSize(self.s(400), self.pill_height() + rows * self.s(48) + self.s(6))
         h = self.pill_height()
         fm = QFontMetrics(self.pill_font())
-        w = self.s(40) + fm.horizontalAdvance(self.slot_text(self.cfg['left'])) + \
-            fm.horizontalAdvance(self.right_text()) + self.s(70)
+        w = self.s(40) + fm.horizontalAdvance(self.slot_text(self.cfg['left'])) + fm.horizontalAdvance(self.right_text())
         if self.music_shown():
             w += self.s(26)
         if self.timer_shown():
@@ -847,12 +862,359 @@ class NotchWindow(QWidget):
             w += self.s(28)
         if self.alert:
             w += self.s(24)
-        w = max(self.s(190), min(self.s(360), w))
-        song = self.song_line()
+        box = self.marquee_width()
+        if box:
+            # 1.2.3: the running text takes the middle (no second line).
+            return QSize(max(self.s(190), min(self.s(560), w + box + self.s(24))), h)
+        return QSize(max(self.s(190), min(self.s(360), w + self.s(70))), h)
+
+    # ------------------------------------------------------------ 1.2.3: the running text (marquee)
+    MARQUEE_SPEED = 40.0        # pixels a second (at size "normal")
+    MARQUEE_PAUSE = 1.4         # seconds still at the start of a round
+    MARQUEE_GAP = 48            # pixels between the end and the next start
+    TICKER_HOLD = 6.0           # seconds a text that fits stays
+
+    def marquee_font(self):
+        f = QFont(self.font()); f.setPixelSize(self.s(12)); f.setWeight(QFont.DemiBold)
+        return f
+
+    def marquee_width(self):
+        """The width of the running text in the middle of the closed pill:
+        fixed while it shows (the pill does not jump with every text)."""
+        item = self._mq.get('item')
+        if not item or not self.cfg.get('enabled'):
+            return 0
+        return self.s(200 if item['kind'] in ('song', 'lyric') else 176)
+
+    def ticker_items(self):
+        """The news of the day for the running text when nothing plays
+        (warning, new notifications, the next event, to-do and holiday, the
+        weather and a greeting), each (kind, text, icon)."""
+        items = []
+        if self.alert and self.alert_text:
+            items.append(('alert', self.alert_text, 'dialog-warning'))
+        now = time.time()
+        if not self.helpers.get('dnd', lambda: False)():
+            center = self.helpers.get('notifications')
+            notes = list(getattr(center, 'items', []) or [])[:max(0, min(3, int(getattr(center, 'unread', 0) or 0)))]
+            for n in notes:
+                key = f"{n.get('time', 0)}|{n.get('summary', '')}"
+                if now - float(n.get('time', 0) or 0) > 1800 or self._mq['shown'].get(key, 0) >= 2:
+                    continue
+                body = ' '.join(str(n.get('body', '')).split())[:160]
+                title = str(n.get('summary', '') or n.get('app', ''))
+                items.append(('note:' + key, title + (' — ' + body if body else ''),
+                              str(n.get('icon') or '') or 'preferences-system-notifications'))
+        nxt = self.next_event(1)
+        if nxt:
+            start, e = nxt
+            mins = int((start - dt.datetime.now()).total_seconds() // 60)
+            when = (_('in {n} min').replace('{n}', str(mins)) if mins < 90 else start.strftime('%H:%M'))
+            if start.date() != dt.date.today():
+                when = _('Tomorrow') + ' ' + start.strftime('%H:%M')
+            items.append(('event', when + ' · ' + str(e.get('title', '')), 'x-office-calendar'))
+        t = nd.next_todo(self.todos)
+        if t:
+            when = nd.due_datetime(t['due']) if t.get('due') else None
+            text = str(t.get('text', ''))
+            if when and when.date() == dt.date.today() and len(t['due']) > 10:
+                text = when.strftime('%H:%M') + ' · ' + text
+            items.append(('todo', text, 'view-task'))
+        if self.cfg.get('holidays'):
+            for h in self.holidays_on(dt.date.today()):
+                items.append(('holiday', _('Today: {name}').replace('{name}', self.holiday_name(h)), 'flag'))
+            nh = self.next_holiday()
+            if nh and 0 < nh[0] <= 7:
+                text = (_('Tomorrow: {name}') if nh[0] == 1 else _('In {n} days: {name}').replace('{n}', str(nh[0])))
+                items.append(('holiday', text.replace('{name}', nh[1]), 'flag'))
+        w = self.helpers.get('weather', lambda: None)()
+        if isinstance(w, dict) and w.get('temp') is not None:
+            try:
+                from eduka_common import WEATHER_TEXT
+                from eduka_notch_modules import WEATHER_ICONS
+                text = f"{round(float(w['temp']))} °C, " + _(WEATHER_TEXT.get(w.get('kind'), 'Cloudy')).lower()
+                if w.get('tmax') is not None and w.get('tmin') is not None:
+                    text += f" · {round(float(w['tmax']))}° / {round(float(w['tmin']))}°"
+                if w.get('city'):
+                    text = str(w['city']) + ': ' + text
+                items.append(('weather', text, WEATHER_ICONS.get(w.get('kind'), 'weather-overcast')))
+            except (TypeError, ValueError, ImportError):
+                pass
+        if self.cfg.get('greetings'):
+            key, text = self.day_period(dt.datetime.now().hour)
+            try:
+                from eduka_common import user_display_name
+                name = (user_display_name() or '').split()[0]
+            except Exception:
+                name = ''
+            items.append(('greeting', _(text) + (', ' + name if name else '') + ' · ' +
+                          QLocale().toString(dt.date.today(), QLocale.LongFormat),
+                          'weather-clear-night' if key == 'evening' else 'weather-clear'))
+        return items
+
+    def _marquee_pick(self, force_next=False):
+        """The text that runs now: the song (or its line of lyrics) while
+        music plays, else the next news of the day."""
+        kind, song = self.song_item()
         if song:
-            h += self.s(22)
-            w = max(w, min(self.s(420), QFontMetrics(self.small_font()).horizontalAdvance(song) + self.s(44)))
-        return QSize(w, h)
+            return {'kind': kind, 'text': self.one_line(song), 'icon': None if self.music_shown() else '♪'}
+        if not self.cfg.get('ticker') or not self.cfg.get('enabled'):
+            return None
+        cur = self._mq.get('item')
+        if cur and cur['kind'] not in ('song', 'lyric') and not force_next:
+            return cur
+        items = self.ticker_items()
+        if not items:
+            return None
+        # Every news once per round, in this order; a new one (a warning, a
+        # notification) comes next. Texts that change (the weather) are new.
+        m = self._mq
+        keys = [kind + '|' + text for kind, text, _i in items]
+        todo = [i for i, k in enumerate(keys) if k not in m['round']]
+        if not todo:
+            m['round'] = set()
+            last = (cur['kind'] + '|' + cur['text']) if cur else ''
+            todo = [i for i, k in enumerate(keys) if k != last] or [0]
+        kind, text, icon = items[todo[0]]
+        m['round'].add(keys[todo[0]])
+        return {'kind': kind, 'text': self.one_line(text), 'icon': icon}
+
+    @staticmethod
+    def one_line(text):
+        """Lines of a text joined with " · " (the running text is one line)."""
+        return ' · '.join(' '.join(line.split()) for line in str(text or '').splitlines() if line.strip())
+
+    def _marquee_follow(self, force_next=False):
+        """Take a new text (a new song, the next line of the lyrics, the
+        next news); it slides in from below, the old one leaves upwards."""
+        m = self._mq
+        item = self._marquee_pick(force_next)
+        cur = m.get('item')
+        if self._mq_key(item) == self._mq_key(cur):
+            return
+        width_before = self.marquee_width()
+        same_place = bool(cur and item)
+        m['old'] = dict(cur, x=m['x']) if (same_place and self.animations()) else None
+        m['item'] = item; m['x'] = 0.0; m['rounds'] = 0
+        m['since'] = time.monotonic(); m['switch'] = 0.0 if m['old'] else 1.0
+        if item and item['kind'] == 'lyric':
+            m['since'] -= self.MARQUEE_PAUSE * 0.6      # a sung line starts to run soon
+        if self.marquee_width() != width_before and not self.is_open and not self.peeks:
+            self.place()
+        self.update()
+
+    @staticmethod
+    def _mq_key(item):
+        return (item['kind'], item['text'], item['icon']) if item else None
+
+    def _marquee_text_width(self, item):
+        key = (item['text'], self.s(12))
+        cache = self._mq.setdefault('widths', {})
+        if key not in cache:
+            if len(cache) > 32:
+                cache.clear()
+            cache[key] = QFontMetrics(self.marquee_font()).horizontalAdvance(item['text'])
+        return cache[key]
+
+    def _marquee_text_pixmap(self, text, color, height):
+        """The text drawn once: a long text is moved 25 times a second, not
+        drawn again each time."""
+        dpr = self.devicePixelRatioF() if hasattr(self, 'devicePixelRatioF') else 1.0
+        key = (text, color.rgba(), self.s(12), int(height), dpr)
+        cache = self._mq.setdefault('pix', {})
+        pix = cache.get(key)
+        if pix is None:
+            w = QFontMetrics(self.marquee_font()).horizontalAdvance(text) + 4
+            pix = QPixmap(int(math.ceil(w * dpr)), int(math.ceil(height * dpr)))
+            pix.setDevicePixelRatio(dpr); pix.fill(Qt.transparent)
+            q = QPainter(pix); q.setRenderHint(QPainter.TextAntialiasing); q.setFont(self.marquee_font()); q.setPen(color)
+            q.drawText(QRectF(0, 0, w, height), Qt.AlignVCenter | Qt.AlignLeft, text); q.end()
+            if len(cache) > 6:
+                cache.clear()
+            cache[key] = pix
+        return pix
+
+    def _marquee_runs(self, item):
+        box = self._mq.get('box') or 0
+        return bool(item) and box > 0 and self._marquee_text_width(item) > box - self._marquee_icon_room(item)
+
+    def _marquee_icon_room(self, item):
+        return self.s(20) if item and item.get('icon') else 0
+
+    def _marquee_tick(self):
+        m = self._mq
+        now = time.monotonic()
+        step = max(0.0, min(0.25, now - (m['last'] or now))); m['last'] = now
+        before = m.get('item')
+        self._marquee_follow()                  # repaints by itself when the text changes
+        item = m.get('item')
+        if not item:
+            self._marquee_state(); return
+        moved = False
+        if m['switch'] < 1.0:
+            m['switch'] = min(1.0, m['switch'] + step / 0.38); moved = True
+            if m['switch'] >= 1.0:
+                m['old'] = None
+        news = item['kind'] not in ('song', 'lyric')
+        if self._marquee_runs(item):
+            over = self._marquee_text_width(item) - (m['box'] - self._marquee_icon_room(item))
+            speed = self.s(self.MARQUEE_SPEED)
+            x = m['x']
+            if item['kind'] == 'lyric':
+                # A long sung line runs to its end before the next line.
+                speed = max(speed, over / max(1.2, self._lyric_line_left() - 0.6))
+                if now - m['since'] > self.MARQUEE_PAUSE and m['switch'] >= 1.0:
+                    m['x'] = min(over, m['x'] + speed * step)
+            elif now - m['since'] > self.MARQUEE_PAUSE and m['switch'] >= 1.0:
+                m['x'] += speed * step
+                loop = self._marquee_text_width(item) + self.s(self.MARQUEE_GAP)
+                if m['x'] >= loop:
+                    m['x'] = 0.0; m['since'] = now; m['rounds'] += 1
+                    if news:
+                        self._marquee_done(item)
+            moved = moved or m['x'] != x
+        elif news and now - m['since'] > self.TICKER_HOLD:
+            m['since'] = now; m['rounds'] += 1
+            self._marquee_done(item)
+        if m.get('item') is not before:
+            return                              # the new text repainted the pill
+        if moved:
+            # Only the running text is painted again (not the whole pill).
+            rect = m.get('rect')
+            if rect is not None and self.anim.state() != QVariantAnimation.Running:
+                self.update(rect.toAlignedRect().adjusted(-2, -2, 2, 2))
+            else:
+                self.update()
+
+    def _marquee_done(self, item):
+        """A news text has run once: notifications twice at most, a warning
+        stays in the turn as long as it is not read, then the next one."""
+        if item['kind'].startswith('note:'):
+            key = item['kind'][5:]
+            self._mq['shown'][key] = self._mq['shown'].get(key, 0) + 1
+        if item['kind'] == 'alert' and self._mq['rounds'] < 2:
+            return
+        self._marquee_follow(force_next=True)
+
+    def _lyric_line_left(self):
+        """Seconds until the next line of the lyrics (for a long line)."""
+        p = self.media.playing()
+        lines = self.lyrics.get('lines') or []
+        if not p or not lines:
+            return 4.0
+        import eduka_lyrics
+        pos = self.lyric_position(p)
+        i = eduka_lyrics.line_at(lines, pos)
+        if 0 <= i < len(lines) - 1:
+            return max(0.5, lines[i + 1][0] - pos)
+        return 4.0
+
+    def _marquee_state(self):
+        """The running text moves only while it can be seen (closed pill on
+        the screen, no notification over it) and with animations on;
+        without, a text that is too long ends with "…" and the news change
+        every few seconds (by the clock of seconds)."""
+        if not self.is_open and not self.handle_only() and self.cfg.get('enabled'):
+            if not self.marquee_timer.isActive():
+                self._marquee_follow()
+        on = bool(self._mq.get('item')) and self.isVisible() and not self.is_open and not self.covered \
+            and not self.handle_only() and not self.peeks and self.animations() \
+            and (self.anim.state() != QVariantAnimation.Running or self._grow)
+        if on and not self.marquee_timer.isActive():
+            self._mq['last'] = time.monotonic(); self.marquee_timer.start()
+        elif not on and self.marquee_timer.isActive():
+            self.marquee_timer.stop()
+
+    def _marquee_still(self):
+        """Without animations: the news change every few seconds."""
+        m = self._mq
+        item = m.get('item')
+        self._marquee_follow()
+        if item and item is m.get('item') and item['kind'] not in ('song', 'lyric') and \
+                time.monotonic() - m['since'] > self.TICKER_HOLD:
+            m['since'] = time.monotonic(); m['rounds'] += 1
+            self._marquee_done(item)
+
+    def _marquee_icon(self, icon, size):
+        if not icon:
+            return None
+        if icon == 'flag':
+            return self.flag_pixmap(int(size * 0.8)) if (self.place_info or {}).get('cc') else \
+                self.themed_icon('x-office-calendar', 'office-calendar').pixmap(QSize(size, size))
+        if icon.startswith('/') or icon.startswith('file://'):
+            ic = QIcon(QUrl(icon).toLocalFile() if icon.startswith('file://') else icon)
+            return None if ic.isNull() else ic.pixmap(QSize(size, size))
+        fallbacks = {'view-task': 'checkbox', 'x-office-calendar': 'office-calendar',
+                     'dialog-warning': 'emblem-important'}
+        ic = self.themed_icon(icon, fallbacks.get(icon, 'dialog-information'))
+        return None if ic.isNull() else ic.pixmap(QSize(size, size))
+
+    def _paint_marquee(self, p, box, text, accent):
+        """The running text in `box`: the old text leaves upwards while the
+        new one comes in; soft edges where a long text is cut."""
+        m = self._mq
+        m['box'] = box.width(); m['rect'] = QRectF(box)
+        item = m.get('item')
+        if not item or box.width() < self.s(30):
+            return
+        t = m['switch']
+        e = t * t * (3 - 2 * t)
+        if m.get('old') is not None and t < 1.0:
+            self._paint_marquee_line(p, box, m['old'], m['old'].get('x', 0.0), -e * box.height() * 0.75, 1.0 - e,
+                                     text, accent)
+            self._paint_marquee_line(p, box, item, m['x'], (1.0 - e) * box.height() * 0.75, e, text, accent)
+        else:
+            self._paint_marquee_line(p, box, item, m['x'], 0.0, 1.0, text, accent)
+
+    def _paint_marquee_line(self, p, box, item, x, dy, alpha, text, accent):
+        tw = self._marquee_text_width(item)
+        icon = item.get('icon')
+        room = self._marquee_icon_room(item)
+        avail = box.width() - room
+        moving = self.marquee_timer.isActive()
+        start = box.x() + ((avail - tw) / 2 if tw <= avail else 0)   # short: in the middle, with its picture
+        p.save()
+        p.setClipRect(box)
+        p.setOpacity(max(0.0, min(1.0, alpha)))
+        size = self.s(14)
+        if icon == '♪':
+            p.setFont(self.marquee_font()); p.setPen(accent)
+            p.drawText(QRectF(start, box.y() + dy, room, box.height()), Qt.AlignVCenter | Qt.AlignLeft, '♪')
+        elif icon:
+            pix = self._marquee_icon(icon, size)
+            if pix is not None and not pix.isNull():
+                pw = pix.width() / pix.devicePixelRatio(); ph = pix.height() / pix.devicePixelRatio()
+                p.drawPixmap(QPointF(start + (size - pw) / 2, box.y() + dy + (box.height() - ph) / 2), pix)
+        if tw <= avail:
+            p.drawPixmap(QPointF(round(start + room), box.y() + dy), self._marquee_text_pixmap(item['text'], text, box.height()))
+        elif not moving:
+            p.setFont(self.marquee_font()); p.setPen(text)
+            p.drawText(QRectF(start + room, box.y() + dy, avail, box.height()), Qt.AlignVCenter | Qt.AlignLeft,
+                       QFontMetrics(self.marquee_font()).elidedText(item['text'], Qt.ElideRight, int(avail)))
+        else:
+            # The cached text moved to the left (twice, for the next round),
+            # with soft edges where it is cut.
+            dpr = self.devicePixelRatioF() if hasattr(self, 'devicePixelRatioF') else 1.0
+            w, h = max(1, int(math.ceil(avail))), max(1, int(math.ceil(box.height())))
+            buf = QPixmap(int(w * dpr), int(h * dpr)); buf.setDevicePixelRatio(dpr); buf.fill(Qt.transparent)
+            tp = self._marquee_text_pixmap(item['text'], text, box.height())
+            q = QPainter(buf)
+            q.drawPixmap(QPointF(-round(x), dy), tp)
+            gap = self.s(self.MARQUEE_GAP)
+            if item['kind'] != 'lyric' and tw - x + gap < w:
+                q.drawPixmap(QPointF(round(tw - x + gap), dy), tp)
+            q.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+            fade = min(self.s(16), w / 4)
+            g = QLinearGradient(0, 0, w, 0)
+            left = fade / w if x > 0.5 else 0.0
+            g.setColorAt(0.0, QColor(0, 0, 0, 0 if left else 255))
+            g.setColorAt(max(left, 0.0001), QColor(0, 0, 0, 255))
+            g.setColorAt(1.0 - fade / w, QColor(0, 0, 0, 255))
+            g.setColorAt(1.0, QColor(0, 0, 0, 0))
+            q.fillRect(QRectF(0, 0, w, h), g)
+            q.end()
+            p.drawPixmap(QPointF(start + room, box.y()), buf)
+        p.restore()
 
     def open_size(self):
         return QSize(self.s(680), self.s(310))
@@ -868,7 +1230,15 @@ class NotchWindow(QWidget):
         if not self.cfg.get('enabled') or self.anim.state() == QVariantAnimation.Running:
             return
         target = self.rect_for(self.open_size() if self.is_open else self.closed_size())
-        if self.geometry() != target:
+        cur = self.geometry()
+        if cur != target:
+            if not self.is_open and not self.peeks and self.isVisible() and self.animations() \
+                    and cur.height() == target.height() and cur.y() == target.y() \
+                    and abs(cur.width() - target.width()) > self.s(24):
+                # 1.2.3: the closed pill grows or shrinks smoothly when the
+                # running text comes or goes (its content moves along).
+                self._animate_between(cur, target); self._grow = True
+                return
             self.setGeometry(target)
         self._shape()
         if self.body is not None and self.is_open:
@@ -897,17 +1267,10 @@ class NotchWindow(QWidget):
         return path
 
     def shape_paths(self, r):
-        """The pill (or the open notch) and, below it, the song line."""
-        if self.is_open or self.peeks or self.handle_only() or not self.song_line() or \
-                self.anim.state() == QVariantAnimation.Running:
-            rad = r.height() / 2 if self.handle_only() else min(r.height() / 2, self.s(22 if (self.is_open or self.peeks) else 16))
-            return [self._rounded(r, rad, self.attached())]
-        ph = self.pill_height()
-        pill = QRectF(r.x(), r.y(), r.width(), ph)
-        fm = QFontMetrics(self.small_font())
-        sw = min(r.width() - self.s(8), fm.horizontalAdvance(self.song_line()) + self.s(30))
-        song = QRectF(r.x() + (r.width() - sw) / 2, r.y() + ph + self.s(2), sw, r.height() - ph - self.s(2))
-        return [self._rounded(pill, min(ph / 2, self.s(16)), self.attached()), self._rounded(song, song.height() / 2, False)]
+        """The pill (or the open notch). 1.2.3: the song runs inside the
+        pill, so there is no second shape under it any more."""
+        rad = r.height() / 2 if self.handle_only() else min(r.height() / 2, self.s(22 if (self.is_open or self.peeks) else 16))
+        return [self._rounded(r, rad, self.attached())]
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -1157,7 +1520,8 @@ class NotchWindow(QWidget):
             self.back_delay.start(900)
 
     def stop(self):
-        for t in (self.timer.tick, self.wave_timer, self.clock, self.second, self.services, self.peek_timer):
+        for t in (self.timer.tick, self.wave_timer, self.clock, self.second, self.services, self.peek_timer,
+                  self.marquee_timer):
             t.stop()
         for w in list(self.extras.values()):
             try:
@@ -1220,8 +1584,12 @@ class NotchWindow(QWidget):
             if self._outside >= 2 and getattr(self, '_by_hover', False) and not self.isActiveWindow() \
                     and self.cfg.get('open_on') == 'hover':
                 self._maybe_close()
-        elif self.cfg.get('lyrics_closed') and self.song_line():
-            self.place(); self.update()
+        elif not self.marquee_timer.isActive() and self.isVisible() and not self.handle_only():
+            # 1.2.3: still (no animations): a new line or the next news.
+            before = self._mq.get('item')
+            self._marquee_still()
+            if self._mq.get('item') != before:
+                self.update()
 
     # ------------------------------------------------------------ the closed pill
     def pill_font(self):
@@ -1335,7 +1703,7 @@ class NotchWindow(QWidget):
             pulse = 0.5 + 0.5 * math.sin(self.alert_t * speed) if self.alert_timer.isActive() else 0.75
             c = QColor(base); c.setAlpha(int(90 + 165 * pulse))
             p.setPen(QPen(c, self.s(1.6 + 1.4 * pulse))); p.setBrush(Qt.NoBrush); p.drawPath(paths[0])
-        if self.is_open or self.anim.state() == QVariantAnimation.Running or self.handle_only():
+        if self.is_open or (self.anim.state() == QVariantAnimation.Running and not self._grow) or self.handle_only():
             return
         if self.peeks:
             self._paint_peeks(p, r, text, sub, accent)
@@ -1364,6 +1732,7 @@ class NotchWindow(QWidget):
             x += d + self.s(9)
         if self.music_shown():
             self._paint_wave(p, QRectF(x, ph * 0.28, self.s(18), ph * 0.44), accent)
+            x += self.s(26)
         right = self.right_text()
         rx = r.width() - pad
         if self.timer_shown():
@@ -1379,12 +1748,10 @@ class NotchWindow(QWidget):
         if right:
             p.drawText(QRectF(r.width() / 2 - self.s(10), 0, rx - r.width() / 2 + self.s(10), ph),
                        Qt.AlignVCenter | Qt.AlignRight, right)
-        song = self.song_line()
-        if song and len(paths) > 1:
-            p.setFont(self.small_font()); p.setPen(sub)
-            sr = paths[1].boundingRect()
-            p.drawText(sr.adjusted(self.s(12), 0, -self.s(12), 0), Qt.AlignCenter,
-                       QFontMetrics(self.small_font()).elidedText(song, Qt.ElideRight, int(sr.width() - self.s(24))))
+            rx -= QFontMetrics(self.pill_font()).horizontalAdvance(right)
+        if self._mq.get('item'):
+            # 1.2.3: the song, its lyrics or the news run in the middle.
+            self._paint_marquee(p, QRectF(x + self.s(4), 0, rx - x - self.s(14), ph), text, accent)
 
     def _paint_battery(self, p, box, text):
         b = (self.status or {}).get('battery') or {}
@@ -1491,6 +1858,7 @@ class NotchWindow(QWidget):
             self.alert_timer.start()
         elif not on and self.alert_timer.isActive():
             self.alert_timer.stop()
+        self._marquee_state()                   # 1.2.3: and the running text
 
     def _alert_tick(self):
         self.alert_t += self.alert_timer.interval() / 1000.0
@@ -1603,7 +1971,8 @@ class NotchWindow(QWidget):
             if focus:
                 self.activateWindow()
             return
-        self.is_open = True; self.wave_timer.stop(); self.alert_timer.stop(); self.body.hide(); self.show(); self.come_forward()
+        self.is_open = True; self.wave_timer.stop(); self.alert_timer.stop(); self.marquee_timer.stop()
+        self.body.hide(); self.show(); self.come_forward()
         self._animate_between(self.geometry(), self.rect_for(self.open_size()))
         self._refresh_tab()
         self.refresh_addresses()
@@ -1638,6 +2007,7 @@ class NotchWindow(QWidget):
         self._lyric_sync_state()
 
     def _animate_between(self, start, end):
+        self._grow = False
         if not self.animations():
             self.setGeometry(end); self._animated(); return
         self._anim_from, self._anim_to = QRect(start), QRect(end)
@@ -1655,7 +2025,10 @@ class NotchWindow(QWidget):
         self.update()
 
     def _animated(self):
+        self._grow = False
         self.place()
+        if not self.is_open:
+            self._alert_state()                 # 1.2.3: the running text goes on
         if self.is_open and self.body is not None:
             self.body.setGeometry(self.rect().adjusted(self.s(14), self.s(8), -self.s(14), -self.s(12)))
             self.body.show()

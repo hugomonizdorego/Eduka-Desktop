@@ -59,7 +59,9 @@ TEXT = {
     'open_on': 'Opens', 'autohide': 'Hides by itself', 'autohide_programs': 'Hidden in front of',
     'hide_fullscreen': 'Step aside while a program fills the screen (videos, presentations)',
     'left': 'Left side', 'right': 'Right side', 'show_music': 'A small wave while music plays',
-    'song_under': 'The song playing, in a line under the notch',
+    'song_under': 'The song playing runs inside the notch',
+    'ticker': 'When nothing plays: warnings, new notifications, the next event, to-do and holiday, the weather '
+              'and a greeting run inside the notch',
     'lyrics_closed': 'The line of the lyrics instead of the name of the song',
     'show_timer': 'The countdown of a running timer (instead of the right side)',
     'notifications': 'Show new notifications in Eduka-Notch for a moment (instead of the corner)',
@@ -109,7 +111,8 @@ def notch_preview(cfg, accent='#3b87d4', w=300, h=170):
         p.end()
         return pix
     k = {'small': 0.86, 'normal': 1.0, 'large': 1.18}.get(cfg.get('size'), 1.0)
-    nw, nh = 124 * k, 21 * k
+    running = cfg.get('song_under') or cfg.get('ticker')
+    nw, nh = (196 if running else 124) * k, 21 * k          # 1.2.3: the running text is inside
     attached = cfg.get('position') == 'attached'
     x = screen.center().x() - nw / 2; y = screen.top() + (0 if attached else 5)
     style = cfg.get('style')
@@ -143,11 +146,14 @@ def notch_preview(cfg, accent='#3b87d4', w=300, h=170):
         for i, lv in enumerate((0.5, 0.9, 0.65, 0.35)):
             bh = nh * 0.45 * lv
             p.drawRoundedRect(QRectF(bx + i * 3.4 * k, y + nh * 0.72 - bh, 2.2 * k, bh), 1, 1)
-    if cfg.get('song_under'):
-        sw = nw * 0.86; sr = QRectF(screen.center().x() - sw / 2, y + nh + 2, sw, 12 * k)
-        song = QPainterPath(); song.addRoundedRect(sr, sr.height() / 2, sr.height() / 2); p.fillPath(song, bg)
-        f.setPixelSize(int(7 * k) + 1); f.setBold(False); p.setFont(f); p.setPen(text)
-        p.drawText(sr, Qt.AlignCenter, '♪ ' + ('Ita nia liras…' if cfg.get('lyrics_closed') else 'Kantiga — Lafa'))
+    if running:
+        # 1.2.3: the song (or the line of its lyrics) or the news of the day
+        # run between the left and the right side.
+        sample = ('Ita nia liras…' if cfg.get('lyrics_closed') else 'Kantiga — Lafa') if cfg.get('song_under') \
+            else 'Dili: 29 °C, ' + _('Partly cloudy').lower()
+        f.setPixelSize(int(8 * k) + 1); f.setBold(True); p.setFont(f); p.setPen(text)
+        mr = QRectF(x + nw * 0.30, y, nw * 0.44, nh)
+        p.drawText(mr, Qt.AlignCenter, p.fontMetrics().elidedText(sample, Qt.ElideRight, int(mr.width())))
     p.end()
     return pix
 
@@ -477,7 +483,7 @@ class NotchPages:
         f.addRow('Left side:', self._nt_combo('left'))
         f.addRow('Right side:', self._nt_combo('right'))
         closed.addLayout(f)
-        for key in ('show_music', 'song_under', 'lyrics_closed', 'show_timer'):
+        for key in ('show_music', 'song_under', 'lyrics_closed', 'ticker', 'show_timer'):
             closed.addWidget(self._nt_check(key))
 
         notes = p.new_card('Notifications and keys')
