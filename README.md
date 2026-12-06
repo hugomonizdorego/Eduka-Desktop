@@ -299,7 +299,8 @@ the whole program is GPL-3.0-or-later. The About window
   breaks, so a translated text never widens a page past the window.
   `eduka_norra_pages._Grid` takes the width of a tile and reflows its columns
   on resize; wide items (a message, a drive) go below the tiles;
-  `tile_label()` puts a name on two lines.
+  `tile_label()` puts a name on two lines. `NotchWindow.themed_icon()` swaps
+  the two tones of a dark badge with a light sign on the dark looks.
 - `eduka-norra-hook` is executable in the package (`tools/build-deb.sh`) and
   `eduka-norra-add` has a manual page.
 

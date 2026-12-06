@@ -46,7 +46,8 @@ edukasaun-desktop-menu (1.2.7) trixie; urgency=medium
   * Eduka-Settings: long check box texts are broken into lines, so a page
     is never wider than the window (Eduka-Norra and Appearance were cut off
     at the right). Eduka-Norra: the tiles of Apps, Folders and Edukasaun
-    fit the width of the notch, names on two lines, a star on favorites.
+    fit the width of the notch, names on two lines, a star on favorites;
+    on the dark looks the badges of Apps and Faith keep their sign.
   * Recommends zbar-tools. Translations, About and user guides.
 
  -- Edukasaun OS <dev@edukasaun.org>  Sun, 06 Dec 2026 18:00:00 +0000

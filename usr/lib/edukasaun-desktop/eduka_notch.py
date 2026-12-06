@@ -2466,7 +2466,7 @@ class NotchWindow(QWidget):
             return icon
         pix = icon.pixmap(QSize(self.s(16), self.s(16)))
         img = pix.toImage().convertToFormat(QImage.Format_ARGB32)
-        seen = dark = colored = 0
+        seen = dark = colored = light = 0
         step = max(1, img.width() // 16)
         for y in range(0, img.height(), step):
             for x in range(0, img.width(), step):
@@ -2478,8 +2478,30 @@ class NotchWindow(QWidget):
                     colored += 1                 # a vivid color (not the dark slate of Papirus)
                 if c.value() < 120:
                     dark += 1
+                elif c.value() > 200:
+                    light += 1
         if not seen or colored > seen * 0.2 or dark < seen * 0.55:
             return icon
+        if light > seen * 0.08:
+            # 1.2.7: a dark badge with a light sign on it (the dots of Apps,
+            # the heart of Faith): one flat color hid the sign, so the two
+            # tones change places: the badge light, the sign dark.
+            fg = QColor(self.palette_colors()[1])
+            back = QColor(self.palette_colors()[0].color())
+            if not back.isValid() or back.alpha() == 0 or back.lightness() > 128:
+                back = QColor('#1f2933')
+            out = QImage(img)
+            for y in range(out.height()):
+                for x in range(out.width()):
+                    c = out.pixelColor(x, y)
+                    if c.alpha() == 0:
+                        continue
+                    v = c.valueF()
+                    out.setPixelColor(x, y, QColor.fromRgbF(fg.redF() * (1 - v) + back.redF() * v,
+                                                            fg.greenF() * (1 - v) + back.greenF() * v,
+                                                            fg.blueF() * (1 - v) + back.blueF() * v, c.alphaF()))
+            swapped = QPixmap.fromImage(out); swapped.setDevicePixelRatio(pix.devicePixelRatio())
+            return QIcon(swapped)
         tinted = QPixmap(pix.size()); tinted.setDevicePixelRatio(pix.devicePixelRatio()); tinted.fill(Qt.transparent)
         p = QPainter(tinted); p.drawPixmap(0, 0, pix)
         p.setCompositionMode(QPainter.CompositionMode_SourceIn); p.fillRect(tinted.rect(), self.palette_colors()[1]); p.end()
