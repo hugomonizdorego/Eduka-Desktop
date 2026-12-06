@@ -374,12 +374,17 @@ class MediaWatch(QObject):
     player the controls act on can be chosen."""
     changed = pyqtSignal(object)
     position_changed = pyqtSignal()
+    # 1.2.3 (as LyricsMPRIS-Rust): after a song starts or plays on, the
+    # position is read again a few times (a browser buffers first), then
+    # every two seconds while lyrics show (the notch sets `precise`).
+    PROBES = (50, 150, 300, 500, 800, 1200, 2000)
 
     def __init__(self, fetch=None, parent=None):
         super().__init__(parent)
         self.fetch = fetch or _read_players; self.players = []; self.busy = False; self.again = False
-        self.chosen = ''; self._pos_busy = False
+        self.chosen = ''; self._pos_busy = False; self.precise = False; self._probes = []
         self.debounce = QTimer(self); self.debounce.setSingleShot(True); self.debounce.timeout.connect(self.refresh)
+        self.probe_timer = QTimer(self); self.probe_timer.setSingleShot(True); self.probe_timer.timeout.connect(self._probe)
         try:
             from PyQt5.QtDBus import QDBusConnection
             bus = QDBusConnection.sessionBus()
@@ -423,30 +428,83 @@ class MediaWatch(QObject):
 
     def _ready(self, players):
         self.busy = False
-        self.players = list(players) if isinstance(players, list) else []
+        new = list(players) if isinstance(players, list) else []
+        old = {p['name']: p for p in self.players}
+        start = False
+        for p in new:
+            o = old.get(p['name'])
+            same = o is not None and (o.get('trackid'), o.get('title'), o.get('artist')) == \
+                (p.get('trackid'), p.get('title'), p.get('artist'))
+            if same:
+                p['zeros'] = o.get('zeros', 0)
+                est = self.estimate(o, p['position_at'])
+                if not p.get('position_known', True):
+                    # No Position from this player: the time is counted here.
+                    p['position'] = est
+                elif self._stray_zero(p, p['position'], est):
+                    p['position'] = est
+            if p.get('status') == 'Playing' and (not same or o.get('status') != 'Playing'):
+                start = True                      # a new song, or it plays on
+        self.players = new
         self.changed.emit(self.players)
+        if start and self.precise:
+            self._probes = list(self.PROBES); self._next_probe(0)
         if self.again:
             self.again = False; QTimer.singleShot(0, self.refresh)
 
+    @staticmethod
+    def estimate(p, at=None):
+        """Where the song of player `p` is at time.monotonic() `at` (now)."""
+        at = time.monotonic() if at is None else at
+        pos = float(p.get('position', 0) or 0)
+        if p.get('status') == 'Playing':
+            pos += (at - float(p.get('position_at', at))) * float(p.get('rate') or 1.0)
+        length = float(p.get('length') or 0)
+        return max(0.0, min(pos, length) if length > 0 else pos)
+
+    def _stray_zero(self, p, pos, est):
+        """A 0 in the middle of a song (some players answer 0 while they
+        buffer or are asked too early) is not believed, unless it comes four
+        times (the song really started again)."""
+        length = float(p.get('length') or 0)
+        if pos < 0.5 and est > 1.0 and (length <= 0 or est < length - 3.0):
+            p['zeros'] = p.get('zeros', 0) + 1
+            return p['zeros'] < 4
+        p['zeros'] = 0
+        return False
+
+    def _next_probe(self, elapsed):
+        if not self._probes:
+            return
+        at = self._probes.pop(0)
+        self.probe_timer.start(max(10, at - elapsed))
+        self._probe_at = at
+
+    def _probe(self):
+        self.sync_position()
+        self._next_probe(getattr(self, '_probe_at', 0))
+
     def sync_position(self):
-        """Read the position of the current player again (beside the window)."""
+        """Read the position of the current player again (beside the window);
+        1.2.3: with the moment the player read it."""
         p = self.current()
-        if p is None or self._pos_busy:
+        if p is None or self._pos_busy or not p.get('position_known', True):
             return
         self._pos_busy = True
         name = p['name']
 
         def work():
             import eduka_mpris
-            return eduka_mpris.position(name)
+            return eduka_mpris.position_sample(name)
 
-        def done(pos):
+        def done(got):
             self._pos_busy = False
-            if pos is None:
+            if not got:
                 return
+            pos, sampled = got
             for q in self.players:
-                if q['name'] == name:
-                    q['position'] = float(pos); q['position_at'] = time.monotonic()
+                if q['name'] == name and not self._stray_zero(q, pos, self.estimate(q, sampled)):
+                    q['position'] = float(pos); q['position_at'] = float(sampled)
             self.position_changed.emit()
         run_in_thread(self, work, done)
 
@@ -528,7 +586,10 @@ class NotchWindow(QWidget):
                        'song': ('', ''), 'pending': None}
         # 1.2.2: while lyrics show, the position is read again every few
         # seconds (players report it only when asked; the lyrics drifted).
-        self.lyric_sync = QTimer(self); self.lyric_sync.setInterval(5000); self.lyric_sync.timeout.connect(self._lyric_sync)
+        # 1.2.3: every two seconds, and a timer for the moment the next line
+        # starts (the music page looked once a second: up to a second late).
+        self.lyric_sync = QTimer(self); self.lyric_sync.setInterval(2000); self.lyric_sync.timeout.connect(self._lyric_sync)
+        self.lyric_line = QTimer(self); self.lyric_line.setSingleShot(True); self.lyric_line.timeout.connect(self._lyric_line_due)
         self.wave = 0
         self.wave_timer = QTimer(self); self.wave_timer.setInterval(140); self.wave_timer.timeout.connect(self._wave)
         # 1.2.3: the running text inside the closed pill (the song, the line
@@ -1521,7 +1582,7 @@ class NotchWindow(QWidget):
 
     def stop(self):
         for t in (self.timer.tick, self.wave_timer, self.clock, self.second, self.services, self.peek_timer,
-                  self.marquee_timer):
+                  self.marquee_timer, self.lyric_sync, self.lyric_line, self.media.probe_timer):
             t.stop()
         for w in list(self.extras.values()):
             try:
@@ -1573,6 +1634,8 @@ class NotchWindow(QWidget):
             self.place(); self.update()
 
     def _second(self):
+        if self.cfg.get('lyrics'):
+            self._lyric_sync_state()            # 1.2.3: the lyrics keep going
         if self.is_open:
             page = self.pages.get(self.current_tab())
             if page is not None and hasattr(page, 'tick'):
@@ -2332,10 +2395,39 @@ class NotchWindow(QWidget):
 
     def _lyric_sync_state(self):
         on = self._lyrics_shown() and self.media.playing() is not None
+        self.media.precise = on
         if on and not self.lyric_sync.isActive():
             self.lyric_sync.start(); self.media.sync_position()
         elif not on and self.lyric_sync.isActive():
             self.lyric_sync.stop()
+        if on and not self.lyric_line.isActive():
+            self._schedule_lyric_line()
+        elif not on:
+            self.lyric_line.stop()
+
+    def _schedule_lyric_line(self):
+        """Wake up when the next line of the lyrics starts."""
+        self.lyric_line.stop()
+        p = self.media.playing()
+        lines = self.lyrics.get('lines') or []
+        if p is None or not lines or not self._lyrics_shown():
+            return
+        import eduka_lyrics
+        pos = self.lyric_position(p)
+        i = eduka_lyrics.line_at(lines, pos)
+        if i + 1 >= len(lines):
+            return
+        wait = (lines[i + 1][0] - eduka_lyrics.LEAD - pos) / max(0.25, float(p.get('rate') or 1.0))
+        self.lyric_line.start(int(max(0.0, min(wait, 30.0)) * 1000) + 6)
+
+    def _lyric_line_due(self):
+        if self.is_open:
+            page = self.pages.get('music')
+            if page is not None and self.current_tab() == 'music':
+                page.tick()
+        elif not self.handle_only():
+            self._marquee_follow()
+        self._schedule_lyric_line()
 
     def _lyric_sync(self):
         if self._lyrics_shown() and self.media.playing() is not None:
@@ -2347,6 +2439,8 @@ class NotchWindow(QWidget):
         page = self.pages.get('music')
         if page is not None and self.is_open and self.current_tab() == 'music':
             page.tick()
+        if self.media.precise:
+            self._schedule_lyric_line()
 
     def fetch_lyrics(self, player):
         """The synced lyrics of the song that plays (eduka_lyrics: Lyrica,
@@ -2372,6 +2466,8 @@ class NotchWindow(QWidget):
                 self.lyrics['plain'] = str(res.get('plain') or '')
                 self.lyrics['offset'] = float(res.get('offset') or 0.0)
                 self.lyrics['source'] = str(res.get('source') or '')
+                if res.get('retry'):
+                    self._lyrics_retry(key)
             pending = self.lyrics.pop('pending', None); self.lyrics['pending'] = None
             if pending is not None:
                 self.fetch_lyrics(pending)
@@ -2382,6 +2478,24 @@ class NotchWindow(QWidget):
             if not self.is_open:
                 self.place(); self.update()
         run_in_thread(self, work, done)
+
+    def _lyrics_retry(self, key):
+        """No lyrics server answered (no internet yet, a slow network): ask
+        again after 20, 40 and 80 seconds while the same song plays (1.2.3;
+        before, the song stayed without lyrics)."""
+        tries = self.lyrics.get('tries', {})
+        n = tries.get(key, 0)
+        if n >= 3:
+            return
+        tries = {key: n + 1}; self.lyrics['tries'] = tries
+
+        def again():
+            p = self.media.playing() or self.media.current()
+            if p and self.lyrics['key'] == key and not self.lyrics['lines'] and not self.lyrics['busy'] \
+                    and f"{p.get('artist', '')}|{p.get('title', '')}" == key:
+                self.lyrics['key'] = ''
+                self.fetch_lyrics(p)
+        QTimer.singleShot(20000 * (2 ** n), again)
 
     def move_lyrics(self, seconds):
         """Lines earlier (negative) or later, remembered for the song."""
@@ -2394,13 +2508,10 @@ class NotchWindow(QWidget):
             eduka_lyrics.set_offset(artist, title, self.lyrics['offset'])
         except Exception:
             pass
+        self._schedule_lyric_line()
 
     def position_of(self, player):
-        pos = float(player.get('position', 0) or 0)
-        if player.get('status') == 'Playing':
-            pos += (time.monotonic() - float(player.get('position_at', time.monotonic()))) * float(player.get('rate') or 1.0)
-        length = float(player.get('length') or 0)
-        return min(pos, length) if length > 0 else pos
+        return MediaWatch.estimate(player)
 
     def lyric_position(self, player):
         """Where the song is for its lyrics (with the chosen shift)."""

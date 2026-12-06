@@ -24,16 +24,29 @@ plays, songs without lyrics are remembered for twelve hours, and the lines
 can be moved earlier or later by half seconds (videos often start with an
 intro), remembered per song.
 
+1.2.3 (ideas of LyricsMPRIS-Rust by BEST8OY, MIT License): more songs are
+found. LRCLIB is asked without the album first (players and browsers often
+name another album, or none), then with it, then searched by title and
+artist, then by words; every answer is scored by its title, its artist and
+its length (within 2 s best, up to 15 s good, a music video with a long
+intro up to two minutes when the title is the same). File names ("03 -
+Artist - Title.mp3"), "Lirik"/"Lyrics" and "| channel" parts are cleaned
+and the first of several artists is tried alone. When no server answers
+(no internet yet), Eduka-Notch asks again later; songs that were not found
+before 1.2.3 are looked up again.
+
 Only the standard library is used. Every request has a short time limit
 and runs beside the window (Eduka-Notch calls this in a thread).
 """
-import hashlib, json, os, re, time, unicodedata, urllib.parse, urllib.request
+import difflib, hashlib, json, os, re, time, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 
 LRCLIB = 'https://lrclib.net/api'
 LYRICA_LOCAL = ('http://127.0.0.1:9999', 'http://127.0.0.1:7860')
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'lyrics'
 NOT_FOUND_HOURS = 12
+CACHE_VERSION = 2          # 1.2.3: "not found" of older versions is looked up again
+LEAD = 0.15                # a line shows this much earlier (seconds)
 USER_AGENT = 'Eduka-Notch/1.2.3 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 _PROBE = {}            # Lyrica address → (until, answers)
 
@@ -43,9 +56,16 @@ _NOISE_WORDS = re.compile(r'official|video|audio|lyric|lyrics|letra|lirik|visual
                           r'\b4k\b|remaster|live|explicit|clean|version|\bedit\b|\bmix\b|karaoke|cover|full song|'
                           r'with lyrics|subtitulado|legendado|terjemahan|tradução|traducao|official audio|color coded',
                           re.I)
-_CHANNEL = re.compile(r'(\s*-\s*topic$|vevo$|\bofficial\b|\brecords?\b|\bmusic\b|\btv\b|\bchannel\b|\bentertainment\b)', re.I)
+_CHANNEL = re.compile(r'(\s*-\s*topic$|vevo$|\bofficial\b|\brecords?\b|\bmusic\b|\btv\b|\bchannel\b|\bentertainment\b|'
+                      r'\blirik\b|\blagu\b|\blyrics?\b|\bletras?\b|\bkaraoke\b)', re.I)
 _FEAT = re.compile(r'\s+(?:ft\.?|feat\.?|featuring|with)\s+.*$', re.I)
 _SEPARATORS = (' - ', ' – ', ' — ', ' | ', ' ~ ')
+# 1.2.3: a file name as title ("03 - Title.mp3", "03. Title"), words around
+# the title of a lyrics video, and the separators between several artists.
+_TRACK_NO = re.compile(r'^\s*(?:\d{1,3}|[A-D]\d{1,2})\s*(?:[-._)]|\s)\s*(?=\D)')
+_EXTENSION = re.compile(r'\.(?:mp3|m4a|aac|ogg|oga|opus|flac|wav|wma|mp4|mkv|webm|avi)$', re.I)
+_LYRIC_WORDS = re.compile(r'^(?:lirik(?:\s+lagu)?|letra(?:\s+de)?|lyrics?(?:\s+of)?)\s+|\s+(?:lirik|lyrics?|letra)$', re.I)
+_ARTISTS = re.compile(r'\s*(?:,|&|\+|/|×|\bx\b|\band\b|\be\b|\bdan\b|\bho\b|\bfeat\.?|\bft\.?)\s*', re.I)
 
 
 def _fold(text):
@@ -70,6 +90,27 @@ def clean_artist(artist):
     return artist
 
 
+def first_artist(artist):
+    """The first of several artists ("A & B", "A, B", "A x B", "A feat. B")."""
+    parts = [x for x in _ARTISTS.split(clean_artist(artist)) if x.strip()]
+    return parts[0].strip() if parts else clean_artist(artist)
+
+
+def clean_title(title):
+    """A title without a file name's number and extension, "Lirik"/"Lyrics"
+    words and a "| channel" tail (1.2.3)."""
+    title = _EXTENSION.sub('', str(title or '').strip()).replace('_', ' ')
+    title = _TRACK_NO.sub('', title).strip()
+    title = _strip_noise(title)
+    if ' | ' in title:
+        title = title.split(' | ')[0].strip()
+    before = None
+    while before != title:
+        before = title
+        title = _LYRIC_WORDS.sub('', title).strip()
+    return title or str(title).strip()
+
+
 def readings(artist, title):
     """The ways to look the song up, the likeliest first: [(artist, title)]."""
     artist = str(artist or '').strip(); title = str(title or '').strip()
@@ -80,7 +121,7 @@ def readings(artist, title):
         if t and (a, t) not in out:
             out.append((a, t))
 
-    cleaned = _strip_noise(title)
+    cleaned = clean_title(title) or _strip_noise(title)
     for sep in _SEPARATORS:
         if sep in cleaned:
             left, right = (x.strip() for x in cleaned.split(sep, 1))
@@ -96,9 +137,11 @@ def readings(artist, title):
             break
     add(artist, cleaned)
     add(artist, _FEAT.sub('', cleaned))
+    if first_artist(artist) != clean_artist(artist):
+        add(first_artist(artist), _FEAT.sub('', cleaned))     # "A & B": A alone
     if title != cleaned:
         add(artist, title)
-    return out[:5]
+    return out[:6]
 
 
 def _http_json(url, timeout=6):
@@ -123,7 +166,7 @@ def line_at(lines, position):
     lo, hi = 0, len(lines)
     while lo < hi:                        # binary search: the line list can be long
         mid = (lo + hi) // 2
-        if lines[mid][0] <= position + 0.15:
+        if lines[mid][0] <= position + LEAD:
             lo = mid + 1
         else:
             hi = mid
@@ -173,40 +216,89 @@ def from_lyrica(base, artist, title):
 
 
 # ---------------------------------------------------------------- LRCLIB
-def _lrclib_pick(found, duration):
-    """The best search result: synced lyrics, a length that fits."""
-    best, score = None, None
+def _similar(a, b):
+    a, b = _fold(a), _fold(b)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    if a in b or b in a:
+        return 0.9
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def _score(item, artist, title, duration):
+    """How well an answer of LRCLIB fits the song (None: it does not).
+    The length decides most (as LyricsMPRIS-Rust): within 2 s best, 5 s
+    good, 15 s still; a music video with an intro up to 120 s only when the
+    title is the same."""
+    if not isinstance(item, dict) or item.get('instrumental'):
+        return None
+    if not (item.get('syncedLyrics') or item.get('plainLyrics')):
+        return None
+    t = _similar(item.get('trackName'), title)
+    if t < 0.6:
+        return None
+    a = _similar(item.get('artistName'), artist) if artist else 0.5
+    score = t * 2 + a + (2 if item.get('syncedLyrics') else 0)
+    if duration:
+        off = abs(float(item.get('duration') or 0) - duration)
+        if off <= 2:
+            score += 2
+        elif off <= 5:
+            score += 1
+        elif off > 15 and not (t >= 0.9 and off <= 120 and item.get('syncedLyrics')):
+            return None
+        elif off > 15:
+            score -= 1                        # a video: probably an intro
+    return score
+
+
+def _lrclib_pick(found, artist, title, duration):
+    """The best search result, or None."""
+    best, best_score = None, None
     for item in found if isinstance(found, list) else []:
-        if not isinstance(item, dict) or item.get('instrumental'):
-            continue
-        synced = bool(item.get('syncedLyrics'))
-        off = abs(float(item.get('duration') or 0) - duration) if duration else 0.0
-        if duration and off > 8:
-            continue
-        s = (0 if synced else 1, off)
-        if score is None or s < score:
-            best, score = item, s
+        sc = _score(item, artist, title, duration)
+        if sc is not None and (best_score is None or sc > best_score):
+            best, best_score = item, sc
     return best
 
 
+def _answer(url):
+    """The JSON answer of LRCLIB; None for an error answer (404: not
+    found); without any answer (offline) the error goes up."""
+    try:
+        return _http_json(url, timeout=6)
+    except Exception as e:
+        if getattr(e, 'code', None) is None:
+            raise
+        return None
+
+
 def from_lrclib(artist, title, album='', duration=0.0):
+    """The exact song (without the album first: players and browsers often
+    name another one), then a search by title and artist, then by words."""
     item = None
+    tries = []
     if artist:
-        params = {'artist_name': artist, 'track_name': title}
-        if album:
-            params['album_name'] = album
+        base = {'artist_name': artist, 'track_name': title}
         if duration:
-            params['duration'] = int(round(duration))
-        try:
-            item = _http_json(f'{LRCLIB}/get?' + urllib.parse.urlencode(params), timeout=6)
-        except Exception:
-            item = None
-    if not isinstance(item, dict) or not (item.get('syncedLyrics') or item.get('plainLyrics')):
-        query = {'track_name': title, 'artist_name': artist} if artist else {'q': title}
-        try:
-            item = _lrclib_pick(_http_json(f'{LRCLIB}/search?' + urllib.parse.urlencode(query), timeout=6), duration)
-        except Exception:
-            item = None
+            base['duration'] = int(round(duration))
+        tries.append(dict(base))
+        if album:
+            tries.append(dict(base, album_name=album))
+    for params in tries:
+        got = _answer(f'{LRCLIB}/get?' + urllib.parse.urlencode(params))
+        if _score(got, artist, title, duration) is not None:
+            item = got
+            break
+    if item is None:
+        queries = ([{'track_name': title, 'artist_name': artist}] if artist else []) + \
+            [{'q': (artist + ' ' + title).strip()}]
+        for query in queries:
+            item = _lrclib_pick(_answer(f'{LRCLIB}/search?' + urllib.parse.urlencode(query)), artist, title, duration)
+            if item:
+                break
     if not item:
         return None
     lines = parse_lrc(item.get('syncedLyrics') or '')
@@ -250,7 +342,7 @@ def cached(artist, title):
     if not data:
         return None
     if data.get('none'):
-        if time.time() - float(data.get('time', 0)) < NOT_FOUND_HOURS * 3600:
+        if int(data.get('v', 0) or 0) >= CACHE_VERSION and time.time() - float(data.get('time', 0)) < NOT_FOUND_HOURS * 3600:
             return data
         return None
     data['lines'] = [(float(t), str(w)) for t, w in data.get('lines', []) if isinstance(t, (int, float))]
@@ -259,7 +351,8 @@ def cached(artist, title):
 
 def fetch(artist, title, album='', duration=0.0, server=''):
     """{'lines': [(seconds, text)], 'plain', 'source', 'offset'} of the song,
-    {} when nothing was found (also offline). Cached per song."""
+    {} when nothing was found, {'retry': True} when no server answered
+    (offline: Eduka-Notch asks again later). Cached per song."""
     if not str(title or '').strip():
         return {}
     have = cached(artist, title)
@@ -289,8 +382,9 @@ def fetch(artist, title, album='', duration=0.0, server=''):
     path = _cache_file(artist, title)
     if not found:
         if reached:
-            _write(path, {'none': True, 'time': time.time()})
-        return {}
+            _write(path, {'none': True, 'time': time.time(), 'v': CACHE_VERSION})
+            return {}
+        return {'retry': True}
     found['offset'] = offset
     found['time'] = time.time()
     _write(path, found)

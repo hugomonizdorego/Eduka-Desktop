@@ -12,6 +12,11 @@ player, and the position was read only when the song changed, so the
 lyrics ran away from the music. The name, program and icon of a player do
 not change while it runs and are kept for a minute.
 
+1.2.3: the moment a position was read is the middle of the D-Bus call
+(before, the time after reading the player's name and program as well, so
+the lyrics came late), and a player that does not say where it is (no
+Position) is marked, so Eduka-Notch counts the time itself.
+
 Only dbus-send (dbus, always installed) is used, in the caller's thread;
 Eduka-Panel calls this beside its window.
 """
@@ -101,7 +106,9 @@ def forget(name=None):
 
 def read(name):
     """One player, or None when it does not answer."""
+    t0 = time.monotonic()
     props = _send(name, PATH, 'org.freedesktop.DBus.Properties.GetAll', f'string:{PLAYER}')
+    sampled = (t0 + time.monotonic()) / 2          # when the player read its position
     if not props:
         return None
     identity, desktop, pid = _info(name)
@@ -115,7 +122,8 @@ def read(name):
             'album': _string(props, 'xesam:album'), 'art': _string(props, 'mpris:artUrl'),
             'url': _string(props, 'xesam:url'),
             'trackid': (re.search(r'string "mpris:trackid"\s+variant\s+(?:object path|string) "([^"]*)"', props) or [None, ''])[1],
-            'length': (length or 0) / 1e6, 'position': max(0.0, (position or 0) / 1e6), 'position_at': time.monotonic(),
+            'length': (length or 0) / 1e6, 'position': max(0.0, (position or 0) / 1e6), 'position_at': sampled,
+            'position_known': position is not None,
             'rate': rate if rate and rate > 0 else 1.0, 'volume': _number(props, 'Volume'),
             'can_seek': bool(_boolean(props, 'CanSeek')), 'can_next': _boolean(props, 'CanGoNext') is not False,
             'can_prev': _boolean(props, 'CanGoPrevious') is not False,
@@ -135,9 +143,18 @@ def players(limit=8):
 
 def position(name):
     """The position in seconds right now (for the lyrics), or None."""
+    got = position_sample(name)
+    return got[0] if got else None
+
+
+def position_sample(name):
+    """(position in seconds, time.monotonic() when the player read it) or
+    None; the time is the middle of the call (1.2.3)."""
+    t0 = time.monotonic()
     out = _send(name, PATH, 'org.freedesktop.DBus.Properties.Get', f'string:{PLAYER}', 'string:Position', timeout=0.6)
+    sampled = (t0 + time.monotonic()) / 2
     m = re.search(r'variant\s+(?:u?int(?:32|64)|double)\s+(-?[\d.]+)', out)
-    return max(0.0, float(m.group(1)) / 1e6) if m else None
+    return (max(0.0, float(m.group(1)) / 1e6), sampled) if m else None
 
 
 def command(name, method):
