@@ -297,6 +297,102 @@ class GatewayPages:
         self.net_timer.start()
         return p.finish()
 
+    # ============================================================ 1.2.7: connection
+    def page_connection(self):
+        """The connection right now (signal, speed, internet) and Wi-Fi with
+        a QR code (eduka_wifi_qr, after wifi-qr by Kokoye)."""
+        import eduka_network as en
+        p = UI.Page('Connection', 'How good the connection is right now, and Wi-Fi with a QR code: scan the code '
+                                  'of a router or a phone, or show the code of this Wi-Fi to a phone.')
+        c = p.v                                    # the first card of the page
+        head = QLabel(_('Right now')); head.setObjectName('cardTitle'); c.addWidget(head)
+        top = QHBoxLayout(); top.setSpacing(12)
+        self.cn_icon = QLabel(); top.addWidget(self.cn_icon)
+        col = QVBoxLayout(); col.setSpacing(2)
+        self.cn_state = QLabel(_('Looking…')); self.cn_state.setObjectName('cardTitle'); col.addWidget(self.cn_state)
+        self.cn_where = QLabel(''); self.cn_where.setObjectName('fieldHint'); col.addWidget(self.cn_where)
+        top.addLayout(col, 1); c.addLayout(top)
+        form = QFormLayout(); form.setSpacing(6)
+        self.cn_signal = QLabel('—'); self.cn_bar = QProgressBar(); self.cn_bar.setRange(0, 4); self.cn_bar.setTextVisible(False)
+        self.cn_bar.setMaximumWidth(220); self.cn_bar.setMaximumHeight(10)
+        sig = QHBoxLayout(); sig.setSpacing(10); sig.addWidget(self.cn_signal); sig.addWidget(self.cn_bar); sig.addStretch(1)
+        self.cn_down = QLabel('—'); self.cn_up = QLabel('—')
+        form.addRow(_('Signal'), sig); form.addRow(_('Download'), self.cn_down); form.addRow(_('Upload'), self.cn_up)
+        c.addLayout(form)
+        c.addWidget(UI.hint_label('The signal is shown in dBm: −50 is very good, −70 is fair, below −80 the '
+                                  'connection gets slow. The speed is what this computer uses right now.'))
+        q = p.new_card(_('Wi-Fi with a QR code'))
+        row = QHBoxLayout(); row.setSpacing(8)
+        for text, icon, mode in ((_('Scan a code'), 'camera-web', 'scan'), (_('Type it in…'), 'input-keyboard', 'manual'),
+                                 (_('Show the code of this Wi-Fi'), 'view-barcode-qr', 'share')):
+            b = QPushButton(get_icon(icon, ['network-wireless']), ' ' + text)
+            b.clicked.connect(lambda _c=False, m=mode: self.cn_qr(m)); row.addWidget(b)
+        row.addStretch(1); q.addLayout(row)
+        import eduka_wifi_qr as wq
+        q.addWidget(UI.hint_label(
+            'Scanning uses the camera; the code is read by itself and you choose whether the network is remembered. '
+            'A picture of a code works too. The idea comes from wifi-qr by Kokoye (GPL-3.0).'
+            + ('' if wq.scanner_ready() else ' ' + 'Scanning with the camera needs the package zbar-tools.')))
+        e = p.new_card(_('Eduka-Panel and Eduka-Norra'))
+        e.addWidget(UI.hint_label('While Eduka-Norra is on, Wi-Fi and Bluetooth are in its Wi-Fi & Bluetooth tab and '
+                                  'Eduka-Panel leaves out their icons. The settings of Eduka-Norra can keep them in '
+                                  'the panel too.'))
+        go = QPushButton(get_icon('eduka-norra', ['preferences-desktop']), ' ' + _('Eduka-Norra settings'))
+        go.clicked.connect(lambda: self.open_page('notch'))
+        r2 = QHBoxLayout(); r2.addWidget(go); r2.addStretch(1); e.addLayout(r2)
+        self.cn_meter = en.Meter(); self.cn_jobs = []; self.cn_asked = 0.0
+        self.cn_timer = QTimer(self); self.cn_timer.setInterval(1000); self.cn_timer.timeout.connect(self.cn_tick)
+        self.cn_timer.start(); QTimer.singleShot(0, self.cn_tick)
+        return p.finish()
+
+    def cn_qr(self, mode):
+        import eduka_wifi_qr as wq
+        dlg = wq.open_dialog(self, 'scan' if mode == 'scan' else mode)
+        dlg.finished.connect(lambda _r: QTimer.singleShot(500, self.cn_tick))
+
+    def cn_tick(self):
+        import time
+        import eduka_network as en
+        if not self.isVisible() or self.current_page_key() != 'connection':
+            return
+        info = self.cn_meter.read(ask=False)
+        if time.monotonic() - self.cn_asked > 15 and shutil.which('nmcli'):
+            self.cn_asked = time.monotonic()
+
+            def answer(code, out):
+                f = nm_split((out or '').splitlines()[0]) if code == 0 and out else []
+                conn, state = (f + ['', ''])[:2]
+                value = {'full': 'connected', 'limited': 'limited', 'portal': 'limited', 'none': 'offline'}.get(conn, '')
+                if not value and state:
+                    value = 'limited' if ('local' in state or 'site' in state) else \
+                        'connected' if state.startswith('connected') else 'offline'
+                self.cn_meter.state = (value, time.monotonic())
+            keep(self.cn_jobs, Job(self, ['nmcli', '-t', '-f', 'CONNECTIVITY,STATE', 'general'], answer, timeout=8))
+        status = info['status']
+        words = {'connected': _('Connected to the internet'), 'limited': _('Connected, but without the internet'),
+                 'offline': _('Offline')}
+        self.cn_state.setText(words.get(status, words['offline']))
+        icon = {'connected': 'network-wireless' if info['wifi'] else 'network-wired',
+                'limited': 'network-wireless-acquiring' if info['wifi'] else 'network-wired-acquiring'}.get(status, 'network-offline')
+        self.cn_icon.setPixmap(get_icon(icon, ['network-wireless', 'network-workgroup']).pixmap(36, 36))
+        if info['iface']:
+            kind = _('Wi-Fi') if info['wifi'] else _('Cable')
+            name = (getattr(self, '_cn_ssid', ('', ''))[1] if getattr(self, '_cn_ssid', ('', ''))[0] == info['iface'] else '')
+            self.cn_where.setText(f"{kind}{(': ' + name) if name else ''}  ·  {info['iface']}")
+            if info['wifi'] and not name:
+                out = run_text(['iw', 'dev', info['iface'], 'link'], timeout=2) or ''
+                m = re.search(r'^\s*SSID:\s*(.+)$', out, re.M)
+                self._cn_ssid = (info['iface'], m.group(1).strip() if m else '')
+        else:
+            self.cn_where.setText(_('No network connection'))
+        if info['dbm'] is not None:
+            self.cn_signal.setText(f"{info['dbm']} dBm  ·  " + _('{n} of 4 bars').replace('{n}', str(info['bars'])))
+            self.cn_bar.setValue(info['bars']); self.cn_bar.setVisible(True)
+        else:
+            self.cn_signal.setText(_('Cable') if info['iface'] and not info['wifi'] else '—'); self.cn_bar.setVisible(False)
+        self.cn_down.setText(en.speed_text(info['down']) if info['iface'] else '—')
+        self.cn_up.setText(en.speed_text(info['up']) if info['iface'] else '—')
+
     def net_refresh_if_shown(self):
         if self.isVisible() and self.current_page_key() == 'network' and not self._net.get('busy'):
             self.net_refresh()

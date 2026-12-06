@@ -767,6 +767,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
                                  ('capture','Screenshots & Recording','camera-photo',self.page_capture)])]),
             ('NETWORK & DEVICES', [('network','Network & Bluetooth','preferences-system-network',
                                     [('network','Wi-Fi & Network','preferences-system-network',self.page_network),
+                                     ('connection','Connection','network-wireless-signal-excellent',self.page_connection),
                                      ('bluetooth','Bluetooth','preferences-system-bluetooth',self.page_bluetooth)]),
                                    ('display','Display & Power','video-display',
                                     [('display','Display','video-display',self.page_display),
@@ -862,7 +863,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
                  'notchfeatures', 'notchbuddy', 'keyboard', 'shortcuts', 'memory', 'mouse', 'touchpad',
                  'sound', 'soundfx', 'soundfix', 'windows', 'workspaces', 'capture',
                  'touchscreen', 'fingerprint', 'users', 'fonts', 'datetime', 'quick', 'overview', 'privacy',
-                 'network', 'bluetooth', 'power', 'printers', 'apps')
+                 'network', 'connection', 'bluetooth', 'power', 'printers', 'apps')
     # Built when first shown: every page that saves itself, except the login
     # screen (collect() reads it) and the overview (the first page).
     LAZY = tuple(k for k in LIVE_SKIP if k not in ('login', 'overview'))
@@ -2669,7 +2670,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         if not safe_popen(['orca','--setup']):
             QMessageBox.warning(self, 'Orca settings', 'Orca Voice Settings could not be opened in this desktop session.')
 
-    PAGE_ALIASES = {'wifi': 'network', 'wi-fi': 'network', 'bt': 'bluetooth', 'battery': 'power', 'printer': 'printers',
+    PAGE_ALIASES = {'wifi': 'network', 'wi-fi': 'network', 'bt': 'bluetooth', 'wifi-qr': 'connection', 'qr': 'connection', 'battery': 'power', 'printer': 'printers',
                     'defaults': 'apps', 'default-apps': 'apps', 'programs': 'apps', 'lightdm': 'login', 'performance': 'memory',
                     'theme': 'appearance', 'touch': 'touchscreen', 'touch-screen': 'touchscreen', 'fprint': 'fingerprint',
                     'behavior': 'desktop', 'menu': 'desktop', 'language': 'general', 'sddm': 'login',

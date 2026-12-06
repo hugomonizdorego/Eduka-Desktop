@@ -1051,6 +1051,7 @@ class NotificationServer(QObject):
             if not self.retry.isActive(): self.retry.start()
 
     def notify(self, app, replaces_id, app_icon, summary, body, actions, hints, timeout):
+        asked=timeout
         nid=replaces_id if replaces_id > 0 else self.next_id
         if replaces_id <= 0: self.next_id+=1
         icon=app_icon or str(hints.get('image-path') or hints.get('image_path') or '') or str(hints.get('desktop-entry') or '')
@@ -1070,16 +1071,24 @@ class NotificationServer(QObject):
         if nid in self.bubbles:
             self.close_bubble(nid, None)
         # 1.1.29: Eduka-Norra shows it for a moment at the top instead of the
-        # bubble in the corner (not urgent ones, not ones with buttons).
+        # bubble in the corner. 1.2.7: every notification, urgent ones and
+        # ones with buttons too (never both), in the color of its program.
         notch=getattr(self.panel, '_notch', None)
-        keys=[str(k) for k in actions[0::2]]
-        if notch is not None and urgency < 2 and all(k == 'default' for k in keys):
-            click=(lambda n=nid: self.invoke(n, 'default')) if 'default' in keys else self.panel.notification_popup
+        if notch is not None:
+            pairs=list(zip([str(k) for k in actions[0::2]], [str(t) for t in actions[1::2]]))
+            keys=[k for k, _t in pairs]
+            click=(lambda n=nid: self.invoke(n, 'default')) if 'default' in keys else (lambda n=nid: (self.close_bubble(n, 2), self.panel.notification_popup()))
+            buttons=[(label or key, (lambda n=nid, k=key: self.invoke(n, k))) for key, label in pairs if key != 'default'][:2]
             peek_icon=str(item.get('icon') or icon or '')
             if peek_icon.startswith('file://'):
                 peek_icon=QUrl(peek_icon).toLocalFile()
+            # Eduka-Norra's own "Shown for" unless the program asks for a time.
+            own=float(notch.cfg.get('notify_seconds', 5))
+            seconds=15.0 if urgency >= 2 else own if asked < 0 else 10.0 if asked == 0 else max(3.0, min(10.0, asked / 1000))
+            if buttons: seconds=max(8.0, seconds)
             if notch.take_notification(item['summary'] or item['app'], item['body'], peek_icon or 'dialog-information', click,
-                                       max(3.0, min(8.0, (timeout or 5000) / 1000))):
+                                       seconds, app=f"{app} {hints.get('desktop-entry') or ''}", actions=buttons,
+                                       on_close=lambda n=nid: self.close_bubble(n, 1)):
                 return nid
         bubble=NotificationBubble(self, nid, item['app'], item, item['summary'], item['body'], actions, timeout, urgency >= 2)
         self.bubbles[nid]=bubble; self.order.append(nid)
@@ -2143,13 +2152,9 @@ class ActionCenter(PopupFrame):
         self.vol_slider.valueChanged.connect(lambda v: (self.vol_value.setText(f'{v}%'), self.update_sound_icon(), self._vol_timer.start(70)))
         self.bri_slider.valueChanged.connect(lambda v: (self.bri_value.setText(f'{v}%'), self._bri_timer.start(90)))
 
-        # Latest notification (the full history opens with "All").
-        self.notif_card=QFrame(); self.notif_card.setObjectName('acCard'); nl=QHBoxLayout(self.notif_card); nl.setContentsMargins(10,8,8,8); nl.setSpacing(8)
-        self.notif_icon=QLabel(); self.notif_icon.setFixedSize(26,26); nl.addWidget(self.notif_icon)
-        self.notif_text=QLabel(''); self.notif_text.setWordWrap(True); self.notif_text.setTextFormat(Qt.PlainText); nl.addWidget(self.notif_text, 1)
-        self.notif_open=QPushButton('All'); self.notif_open.setObjectName('linkButton'); self.notif_open.clicked.connect(lambda: (self.close(), panel.notification_popup())); nl.addWidget(self.notif_open)
-        self.bv.addWidget(self.notif_card)
-        panel.notifications.changed.connect(self.update_notifications); self.update_notifications()
+        # 1.2.7: the latest notification is no longer in the Action Center:
+        # the notifications are behind the bell of Eduka-Panel, and they show
+        # in Eduka-Norra while it is on.
 
         # Month calendar in a holder whose height follows the grip.
         self.cal_holder=QWidget(); hl=QVBoxLayout(self.cal_holder); hl.setContentsMargins(0,0,0,0)
@@ -2312,24 +2317,15 @@ class ActionCenter(PopupFrame):
         not fit, it is made smaller first; only on very small screens the
         Action Center switches to the compact view."""
         if check_room:
-            self.notif_card.setVisible(True)
             self.set_tight(False)
         if check_room and not self.compact:
-            free=self.room()-self.base_height()
-            if free < self.CAL_MIN:
-                # Make room for the calendar the user asked for: the latest
-                # notification is still behind the bell on the panel.
-                self.notif_card.setVisible(False); free=self.room()-self.base_height()
             # The calendar the user asked for always stays, whole (a squeezed
             # month grid loses its first rows).
             self.set_calendar_height(self.cal_full); self.cal_holder.setVisible(True)
-        # 1.1.28: no scroll bar while everything can fit. First the cards
-        # move a little closer together, then the latest notification leaves
-        # (it is still behind the bell); only a small screen scrolls.
+        # 1.1.28: no scroll bar while everything can fit: the cards move a
+        # little closer together; only a small screen scrolls.
         if check_room and self.fixed_height()+self.body_height() > self.room():
             self.set_tight(True)
-        if self.fixed_height()+self.body_height() > self.room() and self.notif_card.isVisible():
-            self.notif_card.setVisible(False)
         # The body takes the room that is left; it scrolls when that is less.
         avail=max(90, self.room()-self.fixed_height())
         scrolls=self.body_height() > avail
@@ -2591,17 +2587,6 @@ class ActionCenter(PopupFrame):
         had=self.media_box.isVisible(); self.media_box.setVisible(bool(rows))
         if had != bool(rows) and self.isVisible():
             QTimer.singleShot(0, self.place)
-
-    def update_notifications(self):
-        items=self.panel.notifications.items
-        if items:
-            n=items[0]; text=n.get('summary') or n.get('body') or ''
-            self.notif_text.setText(f"{n.get('app','')}: {text}"[:90] + (f"   (+{len(items)-1})" if len(items) > 1 else ''))
-            self.notif_icon.setPixmap(notification_icon(n, 22))
-        else:
-            self.notif_text.setText(tr('no_notif', self.lang))
-            self.notif_icon.setPixmap(get_icon('preferences-system-notifications','dialog-information').pixmap(22,22))
-        self.notif_open.setVisible(bool(items))
 
     def launch(self, cmd):
         self.close(); launch_app(cmd)
@@ -6391,6 +6376,7 @@ class EdukaPanel(QWidget):
         ink=panel_ink()
         size=self.net.iconSize().width() if self.net.iconSize().width() > 0 else 22
         self.net.setIcon(QIcon(network_pixmap(kind, True, size, ink, st.get('signal')))); self.net.setToolTip(tip); self.net.setAccessibleName(tip)
+        in_norra=self.norra_network(); self.net.setVisible(not in_norra)
         self.net.setText((' '+(st.get('connection') if net == 'wifi' else 'LAN' if net == 'ethernet' else tr('offline'))) if self.hearing_accessibility else '')
         info=st.get('battery'); self.battery.setVisible(info is not None)
         if info:
@@ -6404,7 +6390,7 @@ class EdukaPanel(QWidget):
             extra=''
             if left: extra=' • '+(_('{t} until full') if 'charg' in status and 'dis' not in status else _('{t} left')).replace('{t}', left)
             self.battery.setToolTip(f"Battery {info['capacity']}% ({info['status']})"+extra)
-        self.bt.setVisible(bool(st.get('bt_hw'))); self.bt.setIcon(tray_icon('bluetooth','preferences-system-bluetooth', size))
+        self.bt.setVisible(bool(st.get('bt_hw')) and not in_norra); self.bt.setIcon(tray_icon('bluetooth','preferences-system-bluetooth', size))
         self.bt.setToolTip('Bluetooth on' if st.get('bt_on') else 'Bluetooth off')
         self.printer.setVisible(bool(st.get('printers'))); self.printer.setIcon(tray_icon('printer','printer', size))
         muted=bool(st.get('muted')); vol=st.get('volume')
@@ -6422,6 +6408,15 @@ class EdukaPanel(QWidget):
 
     def tray_status_widgets(self):
         return [self.net,self.bt,self.printer,self.battery,self.vol,self.eus,self.notif,self.lang]
+
+    def norra_network(self):
+        """1.2.7: while Eduka-Norra runs with its Wi-Fi & Bluetooth tab, these
+        two leave the tray (Eduka-Settings → Eduka-Norra → Notifications can
+        keep them here too)."""
+        notch=getattr(self, '_notch', None)
+        if notch is None or not notch.cfg.get('enabled') or not notch.second.isActive():
+            return False
+        return notch.tab_visible('network') and not notch.cfg.get('panel_network')
 
     def set_tray_compact(self, compact):
         """While the Action Center is open its tiles show network, sound,

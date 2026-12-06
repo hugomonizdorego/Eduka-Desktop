@@ -140,6 +140,20 @@ PROVIDERS = (('claude', 'Claude (Anthropic, internet)'), ('openai', 'ChatGPT (Op
              ('gemini', 'Gemini (Google, internet)'), ('compatible', 'A server that speaks the OpenAI API'),
              ('ollama', 'Ollama (on this computer or a school server)'))
 SCALES = {'small': 0.86, 'normal': 1.0, 'large': 1.18}
+# 1.2.7: notifications in the color of the program or site they come from
+# (the words are looked for in the program, its icon, the title and the
+# text; a browser names the site, e.g. web.whatsapp.com).
+SOURCE_COLORS = (('whatsapp', '#25D366'), ('gmail', '#EA4335'), ('mail.google', '#EA4335'),
+                 ('telegram', '#0088CC'), ('slack', '#4A154B'), ('discord', '#5865F2'), ('signal', '#3A76F0'),
+                 ('outlook', '#0078D4'), ('office.com', '#0078D4'), ('live.com', '#0078D4'),
+                 ('claude code', '#d97757'), ('github', '#24292f'), ('calendar', '#f08c2e'), ('agenda', '#f08c2e'),
+                 ('kalender', '#f08c2e'))
+NEUTRAL_COLOR = '#9aa5b1'                  # the system and Eduka themselves
+
+
+def source_color(*texts):
+    blob = ' '.join(str(t or '') for t in texts).casefold()
+    return next((c for word, c in SOURCE_COLORS if word in blob), NEUTRAL_COLOR)
 
 # The options of Eduka-Norra: key → (default, kind, extra). Eduka-Settings
 # builds its pages from this list; notch_config() checks every value.
@@ -967,8 +981,8 @@ class NotchWindow(QWidget):
         if self.handle_only():
             return QSize(self.s(96), self.s(6))
         if self.peeks:
-            rows = min(len(self.peeks), self.cfg['notify_stack'])
-            return QSize(self.s(400), self.pill_height() + rows * self.s(48) + self.s(6))
+            rows = sum(self.peek_height(x) for x in self.peeks[:self.cfg['notify_stack']])
+            return QSize(self.s(400), self.pill_height() + rows + self.s(6))
         h = self.pill_height()
         fm = QFontMetrics(self.pill_font())
         w = self.s(40) + fm.horizontalAdvance(self.slot_text(self.cfg['left'])) + fm.horizontalAdvance(self.right_text())
@@ -1893,6 +1907,10 @@ class NotchWindow(QWidget):
             h = box.height() * level
             p.drawRoundedRect(QRectF(box.left() + i * w * 1.7, box.bottom() - h, w, h), w / 2, w / 2)
 
+    def peek_height(self, item):
+        """One notification row; 1.2.7: a row with buttons is higher."""
+        return self.s(76 if item.get('actions') else 48)
+
     def _paint_peeks(self, p, r, text, sub, accent):
         """The pill row, then up to three notifications below each other."""
         ph = self.pill_height()
@@ -1902,8 +1920,16 @@ class NotchWindow(QWidget):
         y = ph
         for item in self.peeks[:self.cfg['notify_stack']]:
             row = QRectF(self.s(12), y + self.s(2), r.width() - self.s(24), self.s(44))
-            item['rect'] = row
-            ir = QRectF(row.left(), row.top() + (row.height() - self.s(30)) / 2, self.s(30), self.s(30))
+            item['rect'] = QRectF(row.left(), row.top(), row.width(), self.peek_height(item) - self.s(4))
+            ir = QRectF(row.left() + self.s(6), row.top() + (row.height() - self.s(30)) / 2, self.s(30), self.s(30))
+            if item.get('color'):
+                # 1.2.7: the color of the program: a stripe and a ring.
+                tone = QColor(item['color'])
+                p.setPen(Qt.NoPen); p.setBrush(tone)
+                p.drawRoundedRect(QRectF(row.left() - self.s(2), row.top() + self.s(5), self.s(4),
+                                         item['rect'].height() - self.s(10)), self.s(2), self.s(2))
+                halo = QColor(tone); halo.setAlpha(70)
+                p.setBrush(halo); p.drawEllipse(ir.adjusted(-self.s(3), -self.s(3), self.s(3), self.s(3)))
             if item.get('alert'):
                 # 1.2.3: waves around the picture of a warning.
                 import eduka_weather_fx as wfx
@@ -1916,7 +1942,7 @@ class NotchWindow(QWidget):
             if icon is not None and not icon.isNull():
                 p.drawPixmap(ir.toRect(), icon)
             else:
-                p.setPen(Qt.NoPen); p.setBrush(accent); p.drawEllipse(ir)
+                p.setPen(Qt.NoPen); p.setBrush(QColor(item['color']) if item.get('color') else accent); p.drawEllipse(ir)
             x = ir.right() + self.s(10); width = row.right() - x
             f = QFont(self.font()); f.setPixelSize(self.s(13)); f.setBold(True); p.setFont(f); p.setPen(text)
             p.drawText(QRectF(x, row.top() + self.s(3), width, self.s(18)), Qt.AlignLeft | Qt.AlignVCenter,
@@ -1942,7 +1968,22 @@ class NotchWindow(QWidget):
                 body = ' '.join(str(item.get('body', '')).split())
                 p.drawText(QRectF(x, row.top() + self.s(21), width, self.s(18)), Qt.AlignLeft | Qt.AlignVCenter,
                            QFontMetrics(f).elidedText(body, Qt.ElideRight, int(width)))
-            y += self.s(48)
+            item['buttons'] = []
+            if item.get('actions'):
+                # 1.2.7: the buttons of the notification (Reply, Open …).
+                f.setPixelSize(self.s(12)); f.setBold(True); p.setFont(f)
+                fm = QFontMetrics(f); bx = x
+                tone = QColor(item.get('color') or accent.name())
+                for label, callback in item['actions']:
+                    bw = min(fm.horizontalAdvance(label) + self.s(22), (row.right() - x) / 2 - self.s(4))
+                    br = QRectF(bx, row.top() + self.s(44), bw, self.s(24))
+                    fill = QColor(tone); fill.setAlpha(60)
+                    p.setPen(QPen(tone, 1)); p.setBrush(fill); p.drawRoundedRect(br, br.height() / 2, br.height() / 2)
+                    p.setPen(text)
+                    p.drawText(br, Qt.AlignCenter, fm.elidedText(label, Qt.ElideRight, int(bw - self.s(12))))
+                    item['buttons'].append((br, callback))
+                    bx += bw + self.s(8)
+            y += self.peek_height(item)
 
     def _wave(self):
         self.wave = (self.wave + 1) % 8
@@ -2039,19 +2080,39 @@ class NotchWindow(QWidget):
         ic = icon if isinstance(icon, QIcon) else QIcon(icon) if str(icon).startswith('/') else QIcon.fromTheme(str(icon))
         return None if ic.isNull() else ic.pixmap(QSize(self.s(30), self.s(30)))
 
-    def take_notification(self, title, body, icon='', on_click=None, seconds=None, force=False, alert=None):
+    def take_notification(self, title, body, icon='', on_click=None, seconds=None, force=False, alert=None,
+                          color=None, app='', actions=None, on_close=None):
         """Show a notification in the notch for a moment. False when it can
         not (off, hidden, open): the bubble in the corner shows it. 1.2.3:
-        a warning (`alert`) gets waves around its picture."""
+        a warning (`alert`) gets waves around its picture. 1.2.7: in the
+        color of its program (`app`; Eduka-Settings: "Notifications in the
+        color of their program"), with up to two buttons (`actions`:
+        [(text, callback)]); `on_close` is called when it leaves without a
+        click (the program that sent it is told it was closed)."""
         if not self.cfg.get('enabled') or (not force and (not self.cfg.get('notifications') or self.covered or self.is_open)):
             return False
         secs = float(seconds or self.cfg['notify_seconds'])
+        if color is None and self.cfg.get('notify_colors', True):
+            color = source_color(app, icon if isinstance(icon, str) else '', title, body)
         self.peeks.append({'title': str(title), 'body': str(body or ''), 'pixmap': self._pixmap(icon),
                            'on_click': on_click, 'until': time.monotonic() + secs,
-                           'alert': alert if isinstance(alert, dict) else None})
+                           'alert': alert if isinstance(alert, dict) else None,
+                           'color': color if self.cfg.get('notify_colors', True) else None,
+                           'actions': [(str(t)[:24], cb) for t, cb in (actions or [])][:2], 'on_close': on_close})
+        self._drop_peeks(self.peeks[:-self.cfg['notify_stack']])
         self.peeks = self.peeks[-self.cfg['notify_stack']:]
         self._show_peeks()
         return True
+
+    @staticmethod
+    def _drop_peeks(items):
+        """Notifications that leave without a click (1.2.7)."""
+        for item in items:
+            if item.get('on_close'):
+                try:
+                    item['on_close']()
+                except Exception:
+                    pass
 
     def hud(self, icon, title, level=None, top=100):
         """Volume, brightness or a key state, for a short moment. 1.2.3: a
@@ -2061,6 +2122,7 @@ class NotchWindow(QWidget):
         self.peeks = [x for x in self.peeks if not x.get('hud')]
         self.peeks.insert(0, {'title': str(title), 'body': '', 'pixmap': self._pixmap(icon), 'level': level, 'hud': True,
                               'top': max(100, int(top or 100)), 'until': time.monotonic() + 1.6})
+        self._drop_peeks(self.peeks[self.cfg['notify_stack']:])
         self.peeks = self.peeks[:self.cfg['notify_stack']]
         self._show_peeks(glow=False)
         return True
@@ -2077,6 +2139,7 @@ class NotchWindow(QWidget):
     def _peeks_tick(self):
         now = time.monotonic()
         before = len(self.peeks)
+        self._drop_peeks([x for x in self.peeks if x['until'] <= now])
         self.peeks = [x for x in self.peeks if x['until'] > now]
         if len(self.peeks) != before:
             if not self.peeks:
@@ -2094,7 +2157,7 @@ class NotchWindow(QWidget):
         if not self.cfg.get('enabled') or not self.cfg['modules']:
             return
         self.covered = False
-        self.peeks = []; self.peek_timer.stop()
+        self._drop_peeks(self.peeks); self.peeks = []; self.peek_timer.stop()
         self._build()
         if tab and tab in self.cfg['modules']:
             self.show_tab(tab)
@@ -2212,6 +2275,14 @@ class NotchWindow(QWidget):
             if self.handle_only():
                 self.tucked = False; self.autohidden = False; self.place(); self.update(); return
             for item in list(self.peeks):
+                for rect, callback in item.get('buttons') or []:
+                    if rect.contains(QPointF(e.pos())):
+                        self.peeks.remove(item); self.place(); self.update()
+                        try:
+                            callback()
+                        except Exception:
+                            pass
+                        return
                 if item.get('rect') is not None and item['rect'].contains(QPointF(e.pos())):
                     self.peeks.remove(item); self.place(); self.update()
                     if item.get('on_click'):
@@ -2234,7 +2305,7 @@ class NotchWindow(QWidget):
 
     def tuck(self):
         """A thin handle only, until it is clicked (double right-click)."""
-        self.tucked = True; self.peeks = []; self.place(); self.update()
+        self.tucked = True; self._drop_peeks(self.peeks); self.peeks = []; self.place(); self.update()
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape:
@@ -2747,7 +2818,80 @@ class NotchWindow(QWidget):
             rates = nd.read_rates()
             if not rates or time.time() - float(rates.get('fetched', 0)) > 20 * 3600:
                 run_in_thread(self, nd.fetch_rates, lambda _r: None)
+        self._norra_services(now, idle)
         self._away(idle, now)
+
+    # ------------------------------------------------------------ 1.2.7: reminders of Eduka-Norra
+    def remind(self, title, text, icon, tab=None, seconds=10, color=None):
+        """A reminder of the calendar, a holiday or a religion: in Eduka-Norra,
+        or (Eduka-Settings: "Reminders also as notifications of the desktop")
+        as a notification of the desktop, which also stays in the history of
+        Eduka-Panel (and shows in Eduka-Norra from there, once)."""
+        if self.cfg.get('calendar_desktop'):
+            try:
+                import eduka_ipc
+                if eduka_ipc.notify(title, text, icon, 'Eduka-Norra'):
+                    return True
+            except Exception:
+                pass
+        on_click = (lambda t=tab: self.open(focus=True, tab=t)) if tab and self.module_on(tab) else None
+        return self.take_notification(title, text, icon, on_click, seconds, force=True, color=color)
+
+    def _norra_services(self, now, idle):
+        st = self._service_state
+        today = now.strftime('%Y-%m-%d')
+        # Bedtime: half an hour before, once a day.
+        bed = self.cfg.get('bedtime') or ''
+        if bed:
+            try:
+                at = dt.datetime.combine(now.date(), dt.time(int(bed[:2]), int(bed[3:5])))
+            except ValueError:
+                at = None
+            if at is not None and dt.timedelta(0) <= at - now <= dt.timedelta(minutes=30) and st.get('bedtime') != today:
+                st['bedtime'] = today
+                self.remind(_('Bedtime in half an hour'), _('Save your work and put the screen away soon. Sleep well!'),
+                            'weather-clear-night', 'progress')
+        # A holiday (or holy day) tomorrow: in the evening before, once.
+        if self.cfg.get('holiday_remind') and now.hour >= 17 and st.get('holiday_eve') != today:
+            tomorrow = now.date() + dt.timedelta(days=1)
+            names = [self.holiday_name(h) for h in self.holidays_on(tomorrow)] if self.cfg.get('holidays') else []
+            try:
+                import eduka_religion
+                names += [d['name'] for d in eduka_religion.days_on(self.cfg, tomorrow) if d.get('remind', True)]
+            except Exception:
+                pass
+            st['holiday_eve'] = today
+            if names:
+                self.remind(_('Tomorrow: {name}').replace('{name}', ', '.join(dict.fromkeys(names))), '',
+                            'x-office-calendar', 'calendar', 12, color='#f08c2e')
+        # GitHub: pull requests that wait for a review (every ten minutes).
+        if self.module_on('github') and self.cfg.get('github_remind') and time.time() - st.get('github', 0) > 600 \
+                and (idle is None or idle < 1800) and not st.get('github_busy'):
+            import eduka_norra_ai as nai
+            key = nai.read_key('github')
+            if key:
+                st['github'] = time.time(); st['github_busy'] = True
+
+                def work():
+                    import eduka_norra_dev as dev
+                    return dev.github_reviews(key)
+
+                def done(res):
+                    st['github_busy'] = False
+                    items, err = res if isinstance(res, tuple) else ([], 'offline')
+                    if err:
+                        return
+                    seen = st.setdefault('github_seen', None)
+                    keys = {f"{i['repo']}#{i['number']}" for i in items}
+                    if seen is not None:
+                        for i in items:
+                            if f"{i['repo']}#{i['number']}" not in seen:
+                                self.take_notification(_('Review requested: {repo}').replace('{repo}', f"{i['repo']}#{i['number']}"),
+                                                       i['title'], 'vcs-pull-request',
+                                                       lambda: self.open(focus=True, tab='github'), 10, force=True,
+                                                       color='#24292f')
+                    st['github_seen'] = keys
+                run_in_thread(self, work, done)
 
     def _away(self, idle, now):
         st = self._service_state

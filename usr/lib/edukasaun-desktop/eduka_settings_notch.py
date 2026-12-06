@@ -43,14 +43,24 @@ MODULE_HINTS = {
     'ai': 'Ask Claude or a model of the school (Ollama)',
     'translate': 'Translate texts into Tetun and other languages',
     'shelf': 'Files dropped on the notch; smaller photos, videos and PDFs',
-    'phone': 'Files and text from a phone in the same Wi-Fi',
+    'phone': 'Files and text from a phone in the same Wi-Fi (a QR code)',
     'grab': 'Copy the text of anything on the screen',
     'bookmarks': 'Web links in groups',
-    'control': 'Volume, sound output, brightness and night light',
+    'control': 'Opens Eduka-Settings',
     'network': 'Wi-Fi networks and Bluetooth devices',
     'notifications': 'The notifications and Do Not Disturb',
     'system': 'Processor, temperature, memory, disk and battery',
     'weather': 'The weather now and the next days',
+    # 1.2.7 (Eduka-Norra)
+    'apps': 'Your programs and the favorites of Eduka-Desktop',
+    'folder': 'The home folder, its folders and USB drives',
+    'faith': 'The religion chosen in the Religion tab',
+    'aiusage': 'What Claude Code, Codex and the AI chat used',
+    'claudecode': 'Permission requests and finished work of Claude Code',
+    'github': 'Pull requests that wait for your review',
+    'edukasaun': 'The learning programs, by class level',
+    'buddy': 'Talk with the Buddy',
+    'settings': 'Opens Eduka-Settings → Eduka-Norra',
 }
 
 TEXT = {
@@ -89,6 +99,17 @@ TEXT = {
     'snap': 'Snap Zones: drag a window to the notch to arrange it',
     'buddy': 'Show the Buddy near the notch', 'buddy_kind': 'Animal', 'buddy_color': 'Color', 'buddy_size': 'Size',
     'buddy_sleep': 'Dozes after',
+    # 1.2.7
+    'lyrics_netease': 'Also NetEase Cloud Music when Lyrica and LRCLIB have no lyrics (many Asian songs)',
+    'panel_network': 'Wi-Fi and Bluetooth also in Eduka-Panel (they are in Eduka-Norra)',
+    'notify_colors': 'Notifications in the color of their program (WhatsApp green, Gmail red …)',
+    'calendar_desktop': 'Reminders also as notifications of the desktop',
+    'holiday_remind': 'Remind a day before a holiday or holy day',
+    'github_remind': 'Tell me when a pull request waits for my review',
+    'claude_notify': 'Show what Claude Code asks or finished',
+    'bedtime': 'Bedtime',
+    'openai_model': 'ChatGPT model', 'gemini_model': 'Gemini model', 'compatible_url': 'Server address',
+    'compatible_model': 'Model',
 }
 
 SLOT_SAMPLES = {'clock': '09:41', 'date': 'Mon 30', 'battery': '87%', 'weather': '29°', 'event': '08:00',
@@ -323,6 +344,25 @@ class NotchPages:
         self._nt_refs['opacity'] = s
         return wrap
 
+    def _nt_time(self, key):
+        """A time of day that can be off (1.2.7: bedtime)."""
+        row = QWidget(); lay = QHBoxLayout(row); lay.setContentsMargins(0, 0, 0, 0)
+        on = QCheckBox(_('On')); at = QTimeEdit(); at.setDisplayFormat('HH:mm'); at.setFixedWidth(100)
+        for w in (on, at):
+            w.setProperty('eduka_no_live', True)
+
+        def get():
+            return at.time().toString('HH:mm') if on.isChecked() else ''
+
+        def put(value):
+            on.setChecked(bool(value)); at.setEnabled(bool(value))
+            if value:
+                at.setTime(QTime.fromString(value, 'HH:mm'))
+        self._nt_register(key, get, put, _Many([on], 'toggled'))
+        at.timeChanged.connect(self._nt_changed); on.toggled.connect(at.setEnabled)
+        lay.addWidget(on); lay.addWidget(at); lay.addStretch(1)
+        return row
+
     def _nt_line(self, key, placeholder=''):
         e = QLineEdit(); e.setProperty('eduka_no_live', True)
         if placeholder:
@@ -398,12 +438,9 @@ class NotchPages:
             w = alive(key)
             if w is not None:
                 w.setEnabled(cfg['notifications'])
-        claude = cfg['ai_provider'] == 'claude'
-        for key in ('claude_rows',):
-            for w in self._nt_refs.get(key, []):
-                w.setVisible(claude)
-        for w in self._nt_refs.get('ollama_rows', []):
-            w.setVisible(not claude)
+        for service in ('claude', 'ollama', 'openai', 'gemini', 'compatible'):
+            for w in self._nt_refs.get(service + '_rows', []):
+                w.setVisible(cfg['ai_provider'] == service)
         for key in ('buddy_kind', 'buddy_color', 'buddy_size', 'buddy_sleep'):
             w = alive(key)
             if w is not None:
@@ -491,10 +528,15 @@ class NotchPages:
         f = UI.form()
         f.addRow('Shown for:', _left(self._nt_spin('notify_seconds', 's')))
         f.addRow('At most:', _left(self._nt_spin('notify_stack', '')))
-        f.addRow('', UI.hint_label('Notifications below each other. Urgent ones and ones with buttons still show '
-                                   'in the corner; all of them stay in the history of Eduka-Panel.'))
+        f.addRow('', UI.hint_label('Notifications below each other. While Eduka-Norra shows them, the corner of '
+                                   'Eduka-Panel stays empty (never twice); all of them stay in the history of '
+                                   'Eduka-Panel.'))
         notes.addLayout(f)
+        notes.addWidget(self._nt_check('notify_colors'))
         notes.addWidget(self._nt_check('hud'))
+        notes.addWidget(self._nt_check('panel_network'))
+        notes.addWidget(UI.hint_label('While Eduka-Norra is on, Wi-Fi and Bluetooth are in its Wi-Fi & Bluetooth tab and '
+                                      'Eduka-Panel leaves out their icons (unless this is on).'))
 
         keep = p.new_card('Backup')
         row = QHBoxLayout()
@@ -620,7 +662,7 @@ class NotchPages:
         c = p.v
         c.addWidget(self._nt_switch())
         t = QLabel(_('Music')); t.setObjectName('cardTitle'); c.addWidget(t)
-        for key in ('lyrics', 'visualizer', 'art_glow'):
+        for key in ('lyrics', 'lyrics_netease', 'visualizer', 'art_glow'):
             c.addWidget(self._nt_check(key))
         f = UI.form()
         f.addRow('Lyrica server:', self._nt_line('lyrics_server', 'http://127.0.0.1:9999'))
@@ -644,6 +686,7 @@ class NotchPages:
         f.addRow('Remind before an event:', _left(self._nt_spin('event_remind', 'min', off=True)))
         cal.addLayout(f)
         cal.addWidget(self._nt_check('todo_remind')); cal.addWidget(self._nt_check('todo_autotick'))
+        cal.addWidget(self._nt_check('holiday_remind')); cal.addWidget(self._nt_check('calendar_desktop'))
 
         # 1.2.2: the day, the country and warnings.
         day = p.new_card('Day, country and warnings')
@@ -713,6 +756,8 @@ class NotchPages:
         f.addRow('Stand up every:', _left(self._nt_spin('break_every', 'min', off=True)))
         focus.addLayout(f)
         focus.addWidget(self._nt_check('chime')); focus.addWidget(self._nt_check('eyes'))
+        bed = UI.form(); bed.addRow('Bedtime:', self._nt_time('bedtime')); focus.addLayout(bed)
+        focus.addWidget(UI.hint_label('Day progress shows the time left until bedtime and reminds half an hour before.'))
 
         away = p.new_card('When the computer is left alone')
         f = UI.form()
@@ -740,6 +785,22 @@ class NotchPages:
                                      'A film on the whole screen or music playing is no absence.'))
 
         self._nt_ai_card(p)
+        # 1.2.7: GitHub and Claude Code.
+        dev = p.new_card('GitHub and Claude Code')
+        import eduka_norra_ai as nai
+        gh = QLineEdit(); gh.setEchoMode(QLineEdit.Password); gh.setProperty('eduka_no_live', True)
+        gh.setPlaceholderText('github_pat_…'); gh.setText(nai.read_key('github'))
+
+        def save_gh():
+            ok = nai.write_key('github', gh.text())
+            self.show_status(_('The key is kept in a file only this account can read.') if ok else
+                             _('The key could not be saved.'), error=not ok)
+        gh.editingFinished.connect(save_gh)
+        f = UI.form(); f.addRow('GitHub token:', gh); dev.addLayout(f)
+        dev.addWidget(UI.hint_label('A fine-grained token of github.com that may only read pull requests. Eduka-Norra '
+                                    'asks GitHub every ten minutes which pull requests wait for your review.'))
+        dev.addWidget(self._nt_check('github_remind')); dev.addWidget(self._nt_check('claude_notify'))
+        dev.addWidget(UI.hint_label('Claude Code: the Claude Code tab of Eduka-Norra connects it (its hooks).'))
 
         files = p.new_card('Files from a phone and text from the screen')
         f = UI.form()
@@ -833,12 +894,39 @@ class NotchPages:
         for label, field in (('Ollama address:', ol_url), ('Ollama model:', model_row)):
             f.addRow(label, field)
             ollama_rows.extend(_last_row(f))
+        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API.
+        import eduka_norra_ai as nai
+        rows = {'openai': [], 'gemini': [], 'compatible': []}
+
+        def key_field(service, placeholder):
+            field = QLineEdit(); field.setEchoMode(QLineEdit.Password); field.setPlaceholderText(placeholder)
+            field.setProperty('eduka_no_live', True); field.setText(nai.read_key(service))
+
+            def save():
+                ok = nai.write_key(service, field.text())
+                self.show_status(_('The key is kept in a file only this account can read.') if ok else
+                                 _('The key could not be saved.'), error=not ok)
+            field.editingFinished.connect(save)
+            return field
+        for service, items in (('openai', (('ChatGPT model:', self._nt_line('openai_model', 'gpt-4o-mini')),
+                                            ('API key:', key_field('openai', 'sk-…')))),
+                               ('gemini', (('Gemini model:', self._nt_line('gemini_model', 'gemini-2.0-flash')),
+                                           ('API key:', key_field('gemini', 'AIza…')))),
+                               ('compatible', (('Server address:', self._nt_line('compatible_url', 'http://server:8000/v1')),
+                                               ('Model:', self._nt_line('compatible_model', '')),
+                                               ('API key:', key_field('compatible', _('(when the server wants one)')))))):
+            for label, field in items:
+                f.addRow(label, field)
+                rows[service].extend(_last_row(f))
+        for service, widgets in rows.items():
+            self._nt_refs[service + '_rows'] = widgets
         f.addRow('Translate into:', self._nt_combo('translate_to', cl.LANGUAGES))
         ai.addLayout(f)
         ai.addWidget(UI.hint_label('Claude needs the internet and an API key of the school (console.anthropic.com); '
-                                   'Claude Opus 5.5 gives the best answers. Ollama runs models on this computer or '
-                                   'a school server, without the internet. Only what is typed in the AI chat or the '
-                                   'translation is sent.'))
+                                   'Claude Opus 5.5 gives the best answers. ChatGPT (platform.openai.com) and Gemini '
+                                   '(aistudio.google.com) need their own key. Ollama, or a server that speaks the '
+                                   'OpenAI API, runs models on this computer or a school server, without the internet. '
+                                   'Only what is typed in the AI chat, the translation or to the Buddy is sent.'))
         self._nt_refs['claude_rows'] = claude_rows; self._nt_refs['ollama_rows'] = ollama_rows
         self._nt_sdk_status()
 

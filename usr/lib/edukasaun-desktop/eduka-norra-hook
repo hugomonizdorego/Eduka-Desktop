@@ -44,9 +44,12 @@ def main():
         eduka_norra_dev.log_event(kind, project, text)
     except Exception:
         pass
-    quiet = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'eduka-norra',
-                         'claude-code-quiet')
-    if not os.path.exists(quiet):
+    try:
+        from eduka_common import read_panel_config
+        quiet = (read_panel_config().get('notch') or {}).get('claude_notify') is False
+    except Exception:
+        quiet = False
+    if not quiet:
         try:
             import eduka_ipc
             eduka_ipc.notify(title, text, 'utilities-terminal', 'Claude Code')

@@ -340,6 +340,20 @@ def add_gpu_action(menu, app, before_launch=None):
     menu.addAction(get_icon('video-display', 'preferences-desktop-display'), _('Run with the dedicated graphics card'), run)
 
 
+def add_norra_action(m, app):
+    """1.2.7: "Add app to Eduka-Norra" (its Apps tab), or remove it again."""
+    key = str((app or {}).get('desktop_id') or '')
+    if not key:
+        return
+    try:
+        import eduka_norra_apps as norra
+    except Exception:
+        return
+    if norra.has_app(key):
+        m.addAction(get_icon('list-remove'), 'Remove from Eduka-Norra', lambda k=key: norra.remove_app(k))
+    else:
+        m.addAction(get_icon('eduka-norra', 'list-add'), 'Add app to Eduka-Norra', lambda k=key: norra.add_app(k))
+
 def add_quick_actions(menu, app):
     """Right-click → Add to / Remove from Eduka-Quick (0.11 RC3)."""
     try:
@@ -592,6 +606,7 @@ class AppButton(QToolButton):
         else:
             m.addAction(get_icon('emblem-favorite'), 'Add to Favorites', lambda: self.window().add_favorite(self.app))
         m.addAction(get_icon('user-desktop'), 'Add to Desktop', lambda: self.window().add_to_desktop(self.app))
+        add_norra_action(m, self.app)
         if is_app_pinned(self.app):
             m.addAction(get_icon('list-remove'), 'Unpin from Taskbar', lambda: unpin_app(self.app))
         else:
@@ -701,6 +716,7 @@ class AppListItem(QFrame):
         else:
             m.addAction(get_icon('emblem-favorite'), 'Add to Favorites', lambda: self.window().add_favorite(self.app))
         m.addAction(get_icon('user-desktop'), 'Add to Desktop', lambda: self.window().add_to_desktop(self.app))
+        add_norra_action(m, self.app)
         if is_app_pinned(self.app):
             m.addAction(get_icon('list-remove'), 'Unpin from Taskbar', lambda: (unpin_app(self.app), self.window().refresh_apps()))
         else:
@@ -1379,6 +1395,7 @@ class EdukaMenu(QWidget):
         m=RoundedMenu(self)
         m.addAction(get_icon('system-run'), 'Open', lambda a=app: (self.hide_menu(force=True), launch_entry(a)))
         m.addAction(get_icon('list-remove'), 'Remove from Favorites', lambda a=app: self.remove_favorite(a))
+        add_norra_action(m, app)
         if is_app_pinned(app):
             m.addAction(get_icon('list-remove'), 'Unpin from Taskbar', lambda a=app: unpin_app(a))
         else:

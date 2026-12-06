@@ -2210,6 +2210,24 @@ def bt_list():
     return devs
 
 
+STATUS_WORDS = {'connected': 'Connected', 'limited': 'Limited (no internet)', 'offline': 'Offline'}
+
+
+def link_text(info):
+    """Wi-Fi −56 dBm ▂▄▆█ · ↓ 1.2 MB/s · ↑ 85 kB/s · Connected (1.2.7)."""
+    import eduka_network as en
+    parts = []
+    if info.get('wifi'):
+        bars = '▂▄▆█'[:info['bars']] + '·' * (4 - info['bars'])
+        parts.append(_('Wi-Fi') + (f" {info['dbm']} dBm {bars}" if info.get('dbm') is not None else ''))
+    elif info.get('iface'):
+        parts.append(_('Cable') if info['iface'].startswith(('en', 'eth')) else info['iface'])
+    if info.get('iface'):
+        parts.append(f"↓ {en.speed_text(info.get('down'))}  ↑ {en.speed_text(info.get('up'))}")
+    parts.append(_(STATUS_WORDS.get(info.get('status'), 'Offline')))
+    return '  ·  '.join(parts)
+
+
 class NetworkPage(Page):
     def build(self):
         page = QVBoxLayout(self); page.setContentsMargins(0, 0, 0, 0); page.setSpacing(self.s(8))
@@ -2220,7 +2238,10 @@ class NetworkPage(Page):
         words = QVBoxLayout(); words.setSpacing(0)
         self.place_name = QLabel(); self.place_name.setObjectName('notchTitle')
         self.place_ips = self.sub(); self.place_ips.setWordWrap(False); self.place_ips.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        words.addWidget(self.place_name); words.addWidget(self.place_ips)
+        # 1.2.7: the connection right now (signal, speed, internet).
+        self.link_line = self.sub(); self.link_line.setWordWrap(False)
+        self.meter = None; self.asked = 0.0
+        words.addWidget(self.place_name); words.addWidget(self.place_ips); words.addWidget(self.link_line)
         self.copy_ip = QToolButton(); self.copy_ip.setObjectName('notchIcon'); self.copy_ip.setIcon(icon('edit-copy'))
         self.copy_ip.setIconSize(QSize(self.s(16), self.s(16))); self.copy_ip.setFixedSize(self.s(30), self.s(30))
         self.copy_ip.setToolTip(_('Copy the internet address')); self.copy_ip.setAccessibleName(_('Copy the internet address'))
@@ -2236,7 +2257,11 @@ class NetworkPage(Page):
         wifi, wl = self.card(_('Wi-Fi'))
         self.wifi_on = QPushButton(_('Wi-Fi on')); self.wifi_on.setCheckable(True)
         self.wifi_on.clicked.connect(lambda on: (run_detached(['nmcli', 'radio', 'wifi', 'on' if on else 'off']), QTimer.singleShot(1500, self.refresh)))
-        wl.addLayout(self.row(self.wifi_on, None, self.button('', 'view-refresh', self.refresh)))
+        scan = self.button('', 'camera-web', lambda: self.wifi_qr('scan'))
+        scan.setToolTip(_('Scan the QR code of a Wi-Fi')); scan.setAccessibleName(_('Scan the QR code of a Wi-Fi'))
+        share = self.button('', 'view-barcode-qr', lambda: self.wifi_qr('share'))
+        share.setToolTip(_('Share this Wi-Fi with a phone')); share.setAccessibleName(_('Share this Wi-Fi with a phone'))
+        wl.addLayout(self.row(self.wifi_on, None, scan, share, self.button('', 'view-refresh', self.refresh)))
         self.nets = QListWidget(); self.nets.itemDoubleClicked.connect(self.connect_wifi); wl.addWidget(self.nets, 1)
         self.password = QLineEdit(); self.password.setEchoMode(QLineEdit.Password); self.password.setPlaceholderText(_('Password of the network'))
         self.password.returnPressed.connect(lambda: self.connect_wifi(self.nets.currentItem())); self.password.hide()
@@ -2277,6 +2302,27 @@ class NetworkPage(Page):
         self.place_ips.setToolTip('\n'.join(parts)); self.place_ips.setVisible(bool(parts))
         self.copy_ip.setVisible(bool(n.address_text()))
 
+    def wifi_qr(self, mode):
+        """1.2.7: Wi-Fi with a QR code (eduka_wifi_qr, after wifi-qr by Kokoye)."""
+        self.notch.close_notch()
+        try:
+            import eduka_wifi_qr
+            self._qr = eduka_wifi_qr.open_dialog(None, mode)
+        except Exception:
+            self.notch.settings_requested.emit('connection')
+
+    def tick(self):
+        """Every second while the page is open: the connection right now."""
+        import eduka_network as en
+        if self.meter is None:
+            self.meter = en.Meter()
+        info = self.meter.read(ask=False)
+        if time.monotonic() - self.asked > 15:
+            self.asked = time.monotonic()
+            run_in_thread(self, en.connectivity,
+                          lambda c: setattr(self.meter, 'state', (c if isinstance(c, str) else '', time.monotonic())))
+        self.link_line.setText(link_text(info))
+
     def copy_address(self):
         ip = self.notch.address_text()
         if ip:
@@ -2284,7 +2330,7 @@ class NetworkPage(Page):
             self.status_line.setText(_('Copied: {ip}').replace('{ip}', ip))
 
     def refresh(self):
-        self.show_place()
+        self.show_place(); self.tick()
         st = self.notch.status or {}
         self.wifi_on.setChecked(bool(st.get('wifi_on'))); self.bt_on.setChecked(bool(st.get('bt_on')))
         self.bt_on.setEnabled(bool(st.get('bt_hw'))); self.status_line.setText(_('Searching…'))
@@ -2384,7 +2430,7 @@ class SystemPage(Page):
         stats, sl = self.card()
         self.rows = {}
         for key, title in (('cpu', _('Processor')), ('temp', _('Temperature')), ('mem', _('Memory')), ('disk', _('Disk')),
-                           ('battery', _('Battery'))):
+                           ('battery', _('Battery')), ('net', _('Network'))):
             name = QLabel(title); name.setMinimumWidth(self.s(92))
             bar = QProgressBar(); bar.setRange(0, 100); bar.setTextVisible(False)
             value = self.sub(); value.setMinimumWidth(self.s(120)); value.setWordWrap(False)
@@ -2423,6 +2469,14 @@ class SystemPage(Page):
             self.set_row('disk', disk[0] * 100, _('{n} GB free').replace('{n}', f'{disk[1]:.0f}'))
         b = (self.notch.status or {}).get('battery')
         self.set_row('battery', b['capacity'] if b else 0, f"{b['capacity']} %" if b else '', b is not None)
+        # 1.2.7: the speed of the connection, the bar is the Wi-Fi signal.
+        import eduka_network as en
+        if getattr(self, 'meter', None) is None:
+            self.meter = en.Meter()
+        info = self.meter.read(ask=False)
+        self.set_row('net', info['bars'] * 25 if info['wifi'] else (100 if info['iface'] else 0),
+                     f"↓ {en.speed_text(info['down'])}  ↑ {en.speed_text(info['up'])}" if info['iface'] else _('Offline'))
+        self.rows['net'][1].setToolTip(link_text(info))
         up = nd.uptime_seconds()
         day = nd.screen_time().get(dt.date.today().isoformat(), {})
         self.extra.setText(_('On for {t}').replace('{t}', nd.duration_text(up, _))

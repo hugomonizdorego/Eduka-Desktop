@@ -18,12 +18,16 @@ problem()  why no Wi-Fi network can be shown: no adapter, an adapter
            without driver or firmware, switched off by a key or a switch,
            switched off in software, not managed by NetworkManager, or
            wpa_supplicant missing; fix() repairs what a user may repair.
+Meter      (1.2.7) the connection right now: the signal of the Wi-Fi in
+           dBm and bars, the speed down and up, and whether the internet
+           is reached (connected, limited or offline), for Eduka-Norra and
+           Eduka-Settings → Connection.
 
 Only the standard library is used. nmcli answers in English here
 (LC_ALL=C.UTF-8) so that its messages can be read. Network names are
 passed as single arguments, never through a shell.
 """
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, time
 from pathlib import Path
 
 _ENV = {}
@@ -116,23 +120,44 @@ def _last(output):
     return re.sub(r'^Error:\s*', '', lines[-1]) if lines else ''
 
 
-def connect(ssid, password='', security='', hidden=False):
+def _security_args(security, password):
+    """The nmcli settings of a password: WPA2 or WPA3 Personal, or WEP
+    (1.2.7, for a QR code of an old router)."""
+    if not password:
+        return []
+    if (security or '').upper() == 'WEP':
+        key = len(password) in (5, 13) or re.fullmatch(r'[0-9A-Fa-f]{10}|[0-9A-Fa-f]{26}', password)
+        return ['wifi-sec.key-mgmt', 'none', 'wifi-sec.wep-key0', password, 'wifi-sec.wep-key-type', '1' if key else '2']
+    return ['wifi-sec.key-mgmt', _key_mgmt(security), 'wifi-sec.psk', password]
+
+
+def connect(ssid, password='', security='', hidden=False, remember=True):
     """Connect to a Wi-Fi network: (ok, kind, message). kind is '' when it
     worked, else one of kind_of(). A saved network without a password is
     started with its saved profile. Runs for up to a minute: call it from a
-    thread."""
+    thread. 1.2.7: remember=False keeps a new network only until the
+    computer restarts (NetworkManager does not write it to the disk)."""
     ssid = str(ssid or '')[:32]
     if not ssid:
         return False, 'not-found', ''
     before = saved_wifi()
+    if not remember and ssid not in before:
+        args = ['connection', 'add', 'save', 'no', 'type', 'wifi', 'con-name', ssid, 'ifname', '*', 'ssid', ssid] + \
+            _security_args(security, password) + (['802-11-wireless.hidden', 'yes'] if hidden else [])
+        added, out = nm(args, timeout=20)
+        if added:
+            ok, out = nm(['connection', 'up', 'id', ssid], timeout=90)
+            if ok:
+                return True, '', _last(out)
+        _forget_new(before)
+        return False, kind_of(out), _last(out)
     if ssid in before and not password:
         ok, out = nm(['connection', 'up', 'id', ssid], timeout=90)
         return ok, ('' if ok else kind_of(out)), _last(out)
     if ssid in before and password:
         # A saved network with a new password: the profile keeps its other
         # settings (address, automatic connection).
-        ok, out = nm(['connection', 'modify', 'id', ssid, 'wifi-sec.key-mgmt', _key_mgmt(security),
-                      'wifi-sec.psk', password], timeout=20)
+        ok, out = nm(['connection', 'modify', 'id', ssid] + _security_args(security, password), timeout=20)
         if ok:
             ok, out = nm(['connection', 'up', 'id', ssid], timeout=90)
             return ok, ('' if ok else kind_of(out)), _last(out)
@@ -146,8 +171,8 @@ def connect(ssid, password='', security='', hidden=False):
     first = out
     if password and re.search(r'key-mgmt|property is missing|802-11-wireless-security', out, re.I):
         _forget_new(before)
-        args = ['connection', 'add', 'type', 'wifi', 'con-name', ssid, 'ifname', '*', 'ssid', ssid,
-                'wifi-sec.key-mgmt', _key_mgmt(security), 'wifi-sec.psk', password]
+        args = ['connection', 'add', 'type', 'wifi', 'con-name', ssid, 'ifname', '*', 'ssid', ssid] + \
+            _security_args(security, password)
         if hidden:
             args += ['802-11-wireless.hidden', 'yes']
         added, out = nm(args, timeout=20)
@@ -255,6 +280,135 @@ def fix(key, detail=''):
     if key == 'unmanaged' and re.fullmatch(r'[A-Za-z0-9._-]{1,15}', detail or ''):
         return nm(['device', 'set', detail, 'managed', 'yes'], timeout=15)
     return False, ''
+
+
+# ---------------------------------------------------------------- 1.2.7: the connection right now
+def default_interface():
+    """The interface of the default route (/proc/net/route), or ''."""
+    try:
+        lines = Path('/proc/net/route').read_text().splitlines()[1:]
+    except OSError:
+        return ''
+    best = None
+    for line in lines:
+        f = line.split()
+        try:
+            if len(f) > 6 and f[1] == '00000000' and int(f[3], 16) & 1 and (best is None or int(f[6]) < best[1]):
+                best = (f[0], int(f[6]))
+        except ValueError:
+            continue
+    return best[0] if best else ''
+
+
+def is_wireless(iface):
+    base = Path('/sys/class/net')/iface
+    return bool(iface) and ((base/'wireless').exists() or (base/'phy80211').exists())
+
+
+def byte_counts(iface):
+    """(received, sent) bytes of an interface, or None."""
+    if not re.fullmatch(r'[A-Za-z0-9._@-]{1,15}', iface or ''):
+        return None
+    base = Path('/sys/class/net')/iface/'statistics'
+    try:
+        return int(_read(base/'rx_bytes')), int(_read(base/'tx_bytes'))
+    except ValueError:
+        return None
+
+
+def wifi_signal(iface):
+    """The signal of a Wi-Fi interface in dBm: /proc/net/wireless, else
+    `iw dev IFACE link`; None when it is not known."""
+    if not re.fullmatch(r'[A-Za-z0-9._@-]{1,15}', iface or ''):
+        return None
+    try:
+        for line in Path('/proc/net/wireless').read_text().splitlines()[2:]:
+            name, _sep, rest = line.partition(':')
+            if name.strip() == iface:
+                level = float(rest.split()[2].rstrip('.'))
+                level = level - 256 if level > 0 else level      # old drivers: an unsigned byte
+                if -120 < level < 0:
+                    return int(level)
+    except (OSError, ValueError, IndexError):
+        pass
+    if shutil.which('iw'):
+        try:
+            out = subprocess.run(['iw', 'dev', iface, 'link'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 text=True, timeout=3, env=_env()).stdout
+            m = re.search(r'signal:\s*(-\d+)\s*dBm', out)
+            if m:
+                return int(m.group(1))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+def signal_bars(dbm):
+    """0 to 4 bars for a signal in dBm (4: −55 dBm or better)."""
+    if dbm is None:
+        return 0
+    return 4 if dbm >= -55 else 3 if dbm >= -67 else 2 if dbm >= -75 else 1 if dbm >= -85 else 0
+
+
+def connectivity():
+    """'connected' (the internet answers), 'limited' (a network without the
+    internet, or a sign-in page first), 'offline', or '' when
+    NetworkManager does not say."""
+    ok, out = nm(['-t', '-f', 'CONNECTIVITY,STATE', 'general'], timeout=6)
+    if not ok or not out:
+        return ''
+    f = split(out.splitlines()[0])
+    conn, state = (f + ['', ''])[:2]
+    if conn == 'full':
+        return 'connected'
+    if conn in ('limited', 'portal'):
+        return 'limited'
+    if conn == 'none':
+        return 'offline'
+    if 'local' in state or 'site' in state:
+        return 'limited'
+    return 'connected' if state.startswith('connected') else 'offline' if state else ''
+
+
+def speed_text(rate):
+    """1.2 MB/s, 85 kB/s, 0 B/s (bytes a second, in steps of 1000)."""
+    if rate is None:
+        return '—'
+    for unit, size in (('GB/s', 1e9), ('MB/s', 1e6), ('kB/s', 1e3)):
+        if rate >= size:
+            value = rate / size
+            return f"{value:.1f} {unit}" if value < 100 else f"{value:.0f} {unit}"
+    return f"{rate:.0f} B/s"
+
+
+class Meter:
+    """The connection right now; read() about once a second (it only reads
+    files; NetworkManager is asked about the internet every 15 seconds)."""
+
+    def __init__(self):
+        self.last = None              # (time, interface, received, sent)
+        self.state = ('', 0.0)        # (connectivity, when it was asked)
+
+    def read(self, ask=True):
+        iface = default_interface()
+        counts = byte_counts(iface) if iface else None
+        now = time.monotonic()
+        down = up = None
+        if counts and self.last and self.last[1] == iface and now - self.last[0] > 0.2:
+            span = now - self.last[0]
+            down = max(0, counts[0] - self.last[2]) / span
+            up = max(0, counts[1] - self.last[3]) / span
+        if counts and (down is not None or not self.last or self.last[1] != iface):
+            self.last = (now, iface) + counts
+        if ask and now - self.state[1] > 15:
+            self.state = (connectivity(), now)
+        wireless = is_wireless(iface)
+        dbm = wifi_signal(iface) if wireless else None
+        status = self.state[0] or ('connected' if iface else 'offline')
+        if not iface:
+            status = 'offline'
+        return {'iface': iface, 'wifi': wireless, 'dbm': dbm, 'bars': max(1, signal_bars(dbm)) if dbm is not None else 0,
+                'down': down, 'up': up, 'status': status}
 
 
 if __name__ == '__main__':
