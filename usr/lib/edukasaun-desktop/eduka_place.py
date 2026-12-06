@@ -21,7 +21,7 @@ from pathlib import Path
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'place.json'
 ZONEINFO = Path('/usr/share/zoneinfo')
 MAX_AGE = 6 * 3600
-USER_AGENT = 'Eduka-Desktop/1.2.3 (Edukasaun OS)'
+USER_AGENT = 'Eduka-Desktop/1.2.7 (Edukasaun OS)'
 _CC = re.compile(r'^[A-Z]{2}$')
 
 

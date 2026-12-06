@@ -19,7 +19,7 @@ from pathlib import Path
 NAGER = 'https://date.nager.at/api/v3'
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'holidays'
 MAX_AGE = 30 * 86400
-USER_AGENT = 'Eduka-Desktop/1.2.3 (Edukasaun OS)'
+USER_AGENT = 'Eduka-Desktop/1.2.7 (Edukasaun OS)'
 
 # Timor-Leste: (month, day, English, Portuguese, Tetum, kind)
 TL_FIXED = (

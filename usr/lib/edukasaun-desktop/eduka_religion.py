@@ -562,9 +562,11 @@ def _taoist(year):
                                 (7, 15, 'Zhongyuan (Ghost Festival)', True), (8, 15, 'Mid-Autumn Festival', True),
                                 (9, 9, 'Double Ninth Festival', True), (10, 15, 'Xiayuan Festival', False),
                                 (12, 8, 'Laba Festival', False)):
-        g = astro.chinese_date(year, m, d)
-        if g is not None and g.year == year:
-            out.append(_day(g, label, 'feast', remind))
+        # The last lunar months reach into January of the next year.
+        for lunar_year in (year - 1, year):
+            g = astro.chinese_date(lunar_year, m, d)
+            if g is not None and g.year == year:
+                out.append(_day(g, label, 'feast', remind))
     out.append(_day(astro.datetime_from_jd(astro.solar_term(year, 15), astro.CHINA_TZ).date(), 'Qingming', 'feast', True))
     out.append(_day(astro.datetime_from_jd(astro.solar_term(year, 270), astro.CHINA_TZ).date(), 'Dongzhi (winter solstice)',
                     'feast', False))

@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.3** (package 1.2.3). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.7** (package 1.2.7). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.3_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.7_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.3_all.deb
+   rm ./edukasaun-desktop-menu_1.2.7_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.3.txt` (release notes of 1.2.3; those of 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.7.txt` (release notes of 1.2.7; those of 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -134,6 +134,10 @@ and other greeters.
   `python3 tools/i18n/build-catalogs.py`.
 - Tetun has no system language pack: Eduka-Settings → Language & Startup →
   Tetun (or Tetun on the login screen) sets `LANGUAGE=tet:pt:...` at login.
+- From 1.2.7 on Eduka-Settings → Language & Startup lists every UTF-8 locale of
+  `locale -a` (generate them in the ISO with the `locales` package) and Tetun.
+  The login screen offers only the languages ticked there (`languages=` in
+  `theme.conf.user`, written by `eduka-sddm-apply --languages`).
 
 ## Window manager and transparency
 
@@ -223,6 +227,73 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.7: Eduka-Norra, its tabs, Faith, colored notifications, connection, Wi-Fi QR, NetEase, languages
+
+- Eduka-Notch is called Eduka-Norra in every text; `tools/i18n/build-catalogs.py`
+  renames the keys of the older catalogs (`rename()`, texts that already name
+  Eduka-Norra stay). The modules keep their file names (`eduka_notch*.py`,
+  `NotchWindow`) and settings files; icon `eduka-norra`. Notes are Markdown
+  files in `~/.config/eduka-norra/notes` (`eduka_notch_data.NOTES_DIR`; the
+  old `notes.json` moves once).
+- `eduka_notch.MODULES` holds the order of the tabs with `GROUPS`; the
+  `ACTION_TABS` Control and Settings open Eduka-Settings; `NEW_127` switches the
+  new modules on once for a saved choice. The tab strip scrolls with arrows
+  (`_scroll_tabs()`), the chosen tab is made visible.
+- `eduka_norra_pages.PAGES` (new): Apps, Folders, Edukasaun, AI usage, Claude
+  Code, GitHub, Buddy. `eduka_norra_apps`: `~/.config/eduka-norra/apps.json`,
+  the favorites of Eduka-Desktop both ways, `eduka-norra-add` and the file
+  manager action `eduka-norra-add.desktop`. `eduka_norra_ai`: ChatGPT, Gemini
+  and OpenAI-API servers beside Claude and Ollama, keys in
+  `~/.config/eduka-norra/keys/<service>` (0600). `eduka_norra_dev`: tokens of
+  Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`), hooks of
+  `eduka-norra-hook` in `~/.claude/settings.json` (backup
+  `settings.json.before-eduka-norra`, log `~/.cache/eduka-norra/claude-code.jsonl`),
+  GitHub REST search `is:open is:pr review-requested:@me`.
+- Faith: `eduka_astro` (new; Meeus: sun, moon phases, equinoxes and solstices;
+  the Hebrew calendar after Reingold and Dershowitz; tabular Hijri with a
+  correction; the Chinese lunisolar calendar with leap months at UTC+8; Hindu
+  months from sidereal sankranti with the Lahiri ayanamsa; Pawukon; Badí'),
+  `eduka_religion` (new; `IDS`, colors, `holy_days()`, `schedule()`,
+  `prayer_times()` with nine methods, `qibla()`, `prayers()`, verses) and
+  `eduka_faith_page` (new). Options `religions` (empty), `prayer_method`
+  (`kemenag`), `asr_school`, `hijri_adjust`, `faith_remind`,
+  `faith_remind_minutes`, `faith_sound`, `faith_audio`, `faith_service`,
+  `faith_custom`, `faith_ical`, `faith_online`; `NotchWindow._faith_services()`
+  sends the reminders.
+- Notifications: while Eduka-Norra is on, `NotificationServer.notify()` of
+  Eduka-Panel hands every notification to `NotchWindow.take_notification()`
+  with its color (`eduka_notch.source_color()` from the app name, the
+  `desktop-entry` hint and the title; option `notify_colors`), up to two
+  actions as buttons (`ActionInvoked`) and `on_close` (`NotificationClosed` 1
+  or 2); urgent ones 15 s, with buttons at least 8 s. The latest notification
+  card of the Action Center is gone.
+- Connection: `eduka_network.Meter` (bytes of `/sys/class/net/<if>/statistics`,
+  `/proc/net/wireless` or `iw dev <if> link`, `nmcli networking
+  connectivity`), `link_text()`; Eduka-Settings page `connection`
+  (`eduka_settings_gateway.page_connection`). `EdukaPanel.norra_network()`
+  hides the Wi-Fi and Bluetooth icons while Eduka-Norra shows them (option
+  `panel_network`).
+- `eduka_wifi_qr` (new): `parse()` and `qr_text()` of `WIFI:` codes with the
+  escapes `\ ; , : "`, `zbarcam --raw` / `zbarimg --raw`, `qrencode` through
+  its standard input, `eduka_network.connect()` with `save no` when the
+  network is not remembered (`_security_args()`: wpa-psk, sae, WEP, open,
+  hidden). Recommends `zbar-tools`.
+- Lyrics: `eduka_lyrics.from_netease()` (`music.163.com/api` search and lyric,
+  `_netease_score()`, credit and pure-music lines dropped; option
+  `lyrics_netease`); `_fold()` keeps the letters of every script,
+  `CACHE_VERSION` 3.
+- Weather: `fetch_forecast()` returns `{'days', 'hours'}` (Open-Meteo hourly,
+  cached), `HourStrip`; world clock day and night icons (`weather_icon(kind,
+  day)`); radio `radio_last`; `DayLine` in Day progress.
+- Languages: `eduka_common.installed_languages()`, `language_name()` and
+  `ui_language()` (the choice of Eduka-Settings during the session, else the
+  login language, else the system); `eduka-desktop-session` `use_language()`
+  reads `/var/lib/edukasaun-desktop/login/language`; Eduka-Settings
+  `language_changed()` restarts Eduka-Panel and the Eduka-Desktop daemon and
+  offers to log out. `eduka-sddm-apply --languages` (polkit action
+  `org.edukasaun.desktop.sddm-languages`, `auth_admin_keep`) checks every
+  code; `Main.qml` filters with `chosenLanguages`.
 
 ## 1.2.3: whole desktop after login, user folders, notch calendar, moving weather, flag and address, marquee, louder sound, lyrics on time
 

@@ -6,6 +6,10 @@ Name[pt_BR]=Adicionar o aplicativo ao Eduka-Norra
 Name[id]=Tambahkan aplikasi ke Eduka-Norra
 Name[tet]=Aumenta aplikasaun ba Eduka-Norra
 Tooltip=Show this program in the Apps tab of Eduka-Norra
+Tooltip[pt]=Mostrar este programa no separador Aplicações do Eduka-Norra
+Tooltip[pt_BR]=Mostrar este programa na aba Aplicativos do Eduka-Norra
+Tooltip[id]=Tampilkan program ini di tab Aplikasi Eduka-Norra
+Tooltip[tet]=Hatudu programa ida-ne'e iha tab Aplikasaun Eduka-Norra nian
 Icon=eduka-norra
 Profiles=desktop_file;
 

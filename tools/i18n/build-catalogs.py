@@ -95,8 +95,10 @@ def write(name, data):
 
 def rename(text):
     """1.2.7: Eduka-Notch is now Eduka-Norra (the older catalogs keep the old
-    name; the texts of the programs use the new one)."""
-    return str(text).replace('Eduka-Notch', 'Eduka-Norra')
+    name; the texts of the programs use the new one). A text that names
+    Eduka-Norra already ("Eduka-Notch is now Eduka-Norra") stays as it is."""
+    text = str(text)
+    return text if 'Eduka-Norra' in text else text.replace('Eduka-Notch', 'Eduka-Norra')
 
 def check(lang, key, value):
     want = set(re.findall(r'\{\w+\}', key))
@@ -131,9 +133,11 @@ def main():
     # Edukasaun Desktop Suite 1.2.3: the same for its texts.
     have |= {r[0] for r in new_122}
     new_123 = [r for r in ROWS_123 if r[0] not in have]
-    # Edukasaun Desktop Suite 1.2.7: the same for its texts.
+    # Edukasaun Desktop Suite 1.2.7: the same for its texts (compared after
+    # the rename: an older "Eduka-Notch" text counts as the "Eduka-Norra" one).
     have |= {r[0] for r in new_123}
-    new_127 = [r for r in ROWS_127 if r[0] not in have]
+    renamed = {rename(k) for k in have}
+    new_127 = [r for r in ROWS_127 if r[0] not in have and rename(r[0]) not in renamed]
     for row in prior + new_0112 + new_0113 + new_1128 + new_1129 + new_1130 + new_121 + new_122 + new_123 + new_127:
         # 1.2.7: Eduka-Notch is called Eduka-Norra (in every language).
         en, pt, idn, tet = (rename(x) for x in row)

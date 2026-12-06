@@ -1,3 +1,52 @@
+edukasaun-desktop-menu (1.2.7) trixie; urgency=medium
+
+  * Eduka-Notch is now Eduka-Norra (Notch Overlay for Responsive Regions &
+    Activities) in every program, setting and translation; settings, notes
+    and choices of modules are kept. Notes are Markdown files in
+    ~/.config/eduka-norra/notes.
+  * Eduka-Norra tabs in a new order: Dashboard, Calendar, Apps, Folders,
+    Notes, Pomodoro & timer (off), Shelf & drop (off), Wi-Fi & Bluetooth,
+    Music & lyrics, Faith, the other modules, Control and Settings (both
+    open Eduka-Settings). The important modules are on, the others off.
+    New: Apps (with "Add app to Eduka-Norra" in Eduka-Desktop and the file
+    manager; the favorites of Eduka-Desktop both ways), Folders,
+    Edukasaun, AI usage, Claude Code (hooks), GitHub (read-only token) and
+    Buddy; the AI chat also speaks with ChatGPT, Gemini and OpenAI-API
+    servers. Arrows scroll a long row of tabs.
+  * Faith (religion), off until chosen in Eduka-Settings -> Eduka-Norra ->
+    Religion: Catholic, Protestant, Islam, Hindu, Buddhist, Jewish, Sikh,
+    Bahá'í, Jain, Shinto, Taoism, local customs and non-religious. Each
+    chosen one has its calendar computed on this computer (eduka_astro,
+    eduka_religion), the worship of the day (prayer times with Kemenag and
+    eight other methods, qibla), a daily verse and prayers, reminders, and
+    days of one's own or an iCalendar of the community.
+  * Notifications: every one goes to Eduka-Norra while it is on (no second
+    bubble in the corner), in the color of its program (WhatsApp, Gmail,
+    Telegram, Slack, Discord, Signal, Outlook, calendar, religions) with up
+    to two buttons; NotificationClosed and ActionInvoked are sent. The
+    Action Center no longer shows the latest one.
+  * Connection now: signal (dBm and bars), speed down and up, connected,
+    limited or offline in Eduka-Norra and in Eduka-Settings -> Network ->
+    Connection; Eduka-Panel leaves out Wi-Fi and Bluetooth while
+    Eduka-Norra shows them.
+  * Wi-Fi QR codes (eduka_wifi_qr, idea of wifi-qr by Kokoye): scan with
+    the camera (zbarcam), read a picture (zbarimg), type the network in or
+    show this Wi-Fi as a code (qrencode); WPA/WPA2, WPA3, WEP, open and
+    hidden networks; remembered only when the person says so.
+  * Lyrics from NetEase Cloud Music when Lyrica and LRCLIB have none (can
+    be switched off); titles in Asian scripts are compared by their own
+    letters (they never matched before).
+  * Eduka-Norra: weather of the next hours, day or night on the world
+    clock, the last radio station again, Ctrl+Enter translates, a timeline
+    of the day with the bedtime.
+  * Eduka-Settings -> Language & Startup: every installed language with its
+    own name; Eduka-Desktop, Eduka-Panel and Eduka-Norra follow at once,
+    logging out is offered for the rest. The login screen offers only the
+    languages ticked there (eduka-sddm-apply --languages, polkit).
+  * Recommends zbar-tools. Translations, About and user guides.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Sun, 06 Dec 2026 18:00:00 +0000
+
 edukasaun-desktop-menu (1.2.3) trixie; urgency=medium
 
   * Display scale below 100 % no longer offered: Qt 5 makes the windows of
