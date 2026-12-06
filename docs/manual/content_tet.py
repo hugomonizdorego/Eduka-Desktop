@@ -4,11 +4,11 @@
 HTML_LANG = 'tet'
 FILE_SUFFIX = 'Tetun'
 TITLE = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór'
-SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Notch no Eduka-Settings'
+SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-Norra no Eduka-Settings'
 COVER_META = ('Desktop husi **Edukasaun OS**, halo ba eskola sira, iha sesaun LXQt Debian nian. '
               'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Dezembru 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór (Tetun)'
-TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.30, 1.2.1, 1.2.2 no 1.2.3. '
+TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.30, 1.2.1, 1.2.2, 1.2.3 no 1.2.7. '
              'Imajen sira hatudu interface iha lian inglés; naran inglés hakerek iha parénteze.')
 LABELS = {'contents': 'Konteúdu', 'tip': 'Sujestaun', 'note': 'Nota', 'warn': 'Importante'}
 
@@ -24,10 +24,26 @@ SECTIONS = [
         ['**Eduka-Panel**', 'Barra iha okos: butaun MENU, barra tarefa, área servisu, ikone estadu, notifikasaun no relójiu.'],
         ['**Sentru Asaun**', 'Loke husi relójiu: kalendáriu no ajenda, interruptór lais, volume, brillu no butaun sesaun.'],
         ['**Eduka-Quick**', 'Lansadór lais kabuar no transparente ba programa ne\'ebé ita uza barak liu ([[Super+Q]]).'],
-        ['**Eduka-Notch**', 'Pílula ki\'ik ida iha ekran nia leten ho oras, kronómetru klase, múzika no módulu 25 ([[Super+Alt+N]]).'],
+        ['**Eduka-Norra**', 'Pílula ki\'ik ida iha ekran nia leten ho oras, múzika, notifikasaun ho kór, Wi-Fi no tab liu 30 '
+                            '([[Super+Alt+N]]); naran Eduka-Notch molok versaun 1.2.7.'],
         ['**Eduka-Settings**', 'Fatin ida de\'it ba konfigurasaun hotu: aparénsia, panel, janela, rede, Bluetooth, enerjia, impresora, ekran, son, tekladu, mouse, utilizadór no seluk tan.'],
     ]),
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
+    ('h3', 'Buat foun iha 1.2.7'),
+    ('ul', [
+        '**Eduka-Notch agora naran Eduka-Norra**: pílula hanesan iha ekran nia leten, ho naran foun; nia konfigurasaun no nota '
+        'sira hela.',
+        '**Tab sira ho orden foun**: Dashboard, Kalendáriu, Aplikasaun, Pasta sira, Nota, Wi-Fi no Bluetooth, Múzika no liriku … '
+        'Kontrolu no Konfigurasaun. Sira ne\'ebé importante moris; sira seluk bele liga.',
+        '**Aplikasaun no Pasta sira**: ita-nia programa sira (mós ho "Aumenta aplikasaun ba Eduka-Norra" iha Eduka-Desktop no '
+        'jestór arkivu) no ita-nia pasta sira, ho klik ida.',
+        '**Fiar**: relijiaun no fiar sanulu-resin-tolu atu hili (iha hahú la iha ida), ida-idak ho nia kalendáriu, oras '
+        'orasaun, versíkulu loron nian, orasaun no hanoin-fali.',
+        '**Notifikasaun ho nia programa nia kór** (WhatsApp, Gmail, Telegram …) ho nia butaun sira, nunka dala rua.',
+        '**Koneksaun agora** (sinál, velosidade, liga ka limitadu) no **Wi-Fi ho kódigu QR**: lee nia, ka hatudu ba telemóvel.',
+        '**Liriku husi NetEase Cloud Music** mós; kantiga ho títulu iha letra Ázia nian hetan ona.',
+        '**Lian hotu ne\'ebé instaladu** iha Eduka-Settings, uza kedas; ekran tama oferese lian sira ne\'ebé ita marka.',
+    ]),
     ('h3', 'Buat foun iha 1.2.3'),
     ('ul', [
         '**Desktop tomak hafoin tama**: eskala ekran ki\'ik liu 100 % fila fali ba 100 %. Eskala ne\'e koa menu hahú, panel no '
@@ -233,11 +249,11 @@ SECTIONS = [
         '**Volume no brillu** ho **−** no **+**; seta iha volume nia sorin hili ekipamentu saída.',
         '**Xave, Sai, Hahú fali, Hamate** iha okos.',
         '**Avizu**: rai-nakdoko, tsunami, siklone, inundasaun, vulkaun ka tempu aat besik komputadór mosu iha kartaun relójiu ho '
-        'animasaun ne\'ebé mamuk-nakonu, nia fonte no nia oras; klik nia atu marka lee ona. Bainhira Eduka-Notch mate, notifikasaun '
+        'animasaun ne\'ebé mamuk-nakonu, nia fonte no nia oras; klik nia atu marka lee ona. Bainhira Eduka-Norra mate, notifikasaun '
         'ida hela to\'o ema lee no relójiu iha panel lakan-lakan.',
         'Kabun iha leten halo Sentru Asaun boot liu ka ki\'ik liu; seta iha leten loos liga modu kompaktu.',
-        'Buat hotu tama la ho barra rola; iha ekran ki\'ik kartaun sira besik malu no notifikasaun ikus hein iha ikone '
-        'notifikasaun nia kotuk.',
+        'Buat hotu tama la ho barra rola; iha ekran ki\'ik kartaun sira besik malu. Notifikasaun sira hein iha panel nia '
+        'ikone notifikasaun kotuk (Sentru Asaun la hatudu tan notifikasaun ikus).',
     ]),
 ]),
 ('quick', 'Eduka-Quick', [
@@ -254,92 +270,166 @@ SECTIONS = [
     ]),
     ('img', 'quick-edukasaun', 'Pedasuk Edukasaun iha Eduka-Quick: programa aprende hotu.', 'third'),
 ]),
-('notch', 'Eduka-Notch', [
-    ('p', '**Eduka-Notch** mak pílula ki\'ik iha ekran nia leten, iha klaran. Bainhira taka, nia hatudu oras iha karuk no bateria '
-          '(ka data) iha loos, onda ki\'ik bainhira múzika toka, kantiga (ka nia liña liriku nian) ne\'ebé la\'o iha klaran no '
-          'konta tun kronómetru ne\'ebé la\'o hela. Bainhira buat ida la toka, notísia loron nian la\'o iha ne\'ebá ida-idak: '
-          'avizu, notifikasaun foun, eventu, servisu no feriadu tuir mai, tempu no kumprimentu. Notifikasaun foun no tekla '
-          'volume no mikrofone sai iha nia laran ba momentu ida.'),
-    ('img', 'notch-closed', 'Eduka-Notch taka: kantiga la\'o iha pílula nia laran (leten) no, bainhira buat ida la toka, '
+('notch', 'Eduka-Norra', [
+    ('p', '**Eduka-Norra** (Notch Overlay for Responsive Regions & Activities; naran Eduka-Notch molok versaun 1.2.7) mak pílula '
+          'ki\'ik iha ekran nia leten, iha klaran. Bainhira taka, nia hatudu oras iha karuk no bateria (ka data) iha loos, onda '
+          'ki\'ik bainhira múzika toka, kantiga (ka nia liña liriku nian) ne\'ebé la\'o iha klaran no konta tun kronómetru '
+          'ne\'ebé la\'o hela. Bainhira buat ida la toka, notísia loron nian la\'o iha ne\'ebá ida-idak: avizu, notifikasaun '
+          'foun, eventu, servisu no feriadu tuir mai, tempu no kumprimentu. Tekla volume no mikrofone sai iha nia laran ba '
+          'momentu ida.'),
+    ('img', 'notch-closed', 'Eduka-Norra taka: kantiga la\'o iha pílula nia laran (leten) no, bainhira buat ida la toka, '
                             'tempu husi notísia loron nian (okos).'),
-    ('p', 'Eduka-Notch hela **iha programa sira nia kotuk**: programa ida ne\'ebé loke, ka janela boot ida, taka nia. Tau kursór '
+    ('p', 'Eduka-Norra hela **iha programa sira nia kotuk**: programa ida ne\'ebé loke, ka janela boot ida, taka nia. Tau kursór '
           'iha ninin leten, nia leten, no nia mai oin; notifikasaun ida mós lori nia ba oin ba momentu ida. Eduka-Settings → '
-          'Eduka-Notch → **Programa** (Programs) bele husik nia iha oin nafatin. Nia tuir Eduka-Desktop nia tema no bele **haree '
+          'Eduka-Norra → **Programa** (Programs) bele husik nia iha oin nafatin. Nia tuir Eduka-Desktop nia tema no bele **haree '
           'liu** (Look → See-through).'),
-    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Notch → Look: Haree liu, animasaun, bandeira no enderesu internet.'),
+    ('img', 'settings-notch-look', 'Eduka-Settings → Eduka-Norra → Aparénsia: Haree liu, animasaun, bandeira no enderesu internet.'),
     ('p', 'Tau kursór iha pílula, klik nia ka hanehan [[Super+Alt+N]] atu loke. Tab sira iha leten mak módulu; klik tab ida atu '
-          'hatudu. Pin husik notch loke, roda loke nia konfigurasaun, [[Esc]] ka klik iha fatin seluk taka nia. Klik liman-loos dala '
-          'rua subar nia sai kaer-fatin ki\'ik; klik ida lori fali. Nia hakat ba sorin bainhira vídeo ka aprezentasaun nakonu ekran.'),
-    ('img', 'notch-open', 'Eduka-Notch loke ho Dashboard: tempu ne\'ebé book iha relójiu nia kotuk, bandeira ho enderesu '
-                          'internet, botaun lalais no programa favoritu.'),
+          'hatudu, no bainhira tab barak liu fatin, seta iha rohan rua muda liña tab nian. Pin husik nia loke, roda loke nia '
+          'konfigurasaun, [[Esc]] ka klik iha fatin seluk taka nia. Klik liman-loos dala rua subar nia sai kaer-fatin ki\'ik; klik '
+          'ida lori fali. Nia hakat ba sorin bainhira vídeo ka aprezentasaun nakonu ekran.'),
+    ('img', 'notch-open', 'Eduka-Norra loke ho Dashboard: tempu ne\'ebé book iha relójiu nia kotuk, bandeira ho enderesu '
+                          'internet, botaun lalais no Eduka-Desktop nia favoritu sira.'),
     ('p', 'Iha **Dashboard** nia relójiu kotuk, tempu ohin nian book hanesan iha Sentru Asaun: loro ho nia raiu ne\'ebé dulas, '
-          'fulan no fitun iha kalan, kalohan, udan, salju, mahu ka rai-lakan; pájina **Tempu** (Weather) mós hatudu. Iha relójiu '
-          'nia okos iha temperatura no, iha karuk, nasaun nia **bandeira** ho koneksaun nia **enderesu internet**. Pájina '
-          '**Wi-Fi no Bluetooth** hahú ho nasaun, sidade, enderesu internet no komputadór ida-ne\'e nia enderesu iha rede eskola '
-          'nian; butaun kopia tau enderesu iha clipboard. Klik liman-loos iha notch taka mós hatudu sira. Eduka-Settings → '
-          'Eduka-Notch → Look → **Enderesu internet iha bandeira nia sorin** hamate enderesu.'),
-    ('img', 'notch-network', 'Wi-Fi no Bluetooth: nasaun ho nia bandeira, enderesu internet no komputadór ida-ne\'e nia enderesu.'),
-    ('h3', 'Múzika, liriku, kumprimentu no feriadu'),
+          'fulan no fitun iha kalan, kalohan, udan, salju, mahu ka rai-lakan. Iha relójiu nia okos iha temperatura no, iha '
+          'karuk, nasaun nia **bandeira** ho koneksaun nia **enderesu internet** (Eduka-Settings → Eduka-Norra → Aparénsia → '
+          '**Enderesu internet iha bandeira nia sorin** hamate enderesu). **Favoritu** mak Eduka-Desktop nia favoritu sira: '
+          '**+** aumenta ida no klik liman-loos hasai nia, iha Eduka-Desktop mós.'),
+    ('h3', 'Tab sira'),
+    ('p', 'Tab sira mai tuir orden ida-ne\'e: **Dashboard**, **Kalendáriu**, **Aplikasaun** (Apps), **Pasta sira** (Folders), '
+          '**Nota**, **Pomodoro no kronómetru**, **Prateleira** (Shelf & drop), **Wi-Fi no Bluetooth**, **Múzika no liriku** no '
+          '**Fiar** (Faith), depois tab informasaun, IA no seluk tan nian, no iha rohan **Kontrolu** no **Konfigurasaun** '
+          '(Settings), ne\'ebé loke Eduka-Settings. Tab importante sira moris husi hahú. Pomodoro no kronómetru, Prateleira, '
+          'Tarefa, Teleprompter, Rádiu, Buddy, Tempu ekran, Bainhira husik PC mesak, Testu husi ekran no Notifikasaun mate: liga '
+          'sira iha Eduka-Settings → Eduka-Norra → **Módulu** bainhira presiza.'),
+    ('table', ['Grupu', 'Tab'], [
+        ['Prinsipál', '**Dashboard**, **Kalendáriu** (ajenda Sentru Asaun no kalendáriu eskola), **Aplikasaun**, **Pasta sira**, '
+                      '**Nota** ho kartaun, **Pomodoro no kronómetru** (kronómetru klase, Pomodoro), **Prateleira** (soe file '
+                      'ba notch; zip, foto, vídeo no PDF ki\'ik liu), **Wi-Fi no Bluetooth**, **Múzika no liriku**, **Kontrolu** '
+                      'no **Konfigurasaun**.'],
+        ['Fiar', '**Fiar**: relijiaun sira ne\'ebé hili iha Eduka-Settings (iha hahú la iha ida).'],
+        ['Informasaun', '**Sistema** (prosesadór, memória, diskú, rede), **Tempu** (oras tuir mai ka loron hitu), **Relójiu '
+                        'mundu** ho planu enkontru, **Osan**, **Progresu loron** ho oras atu toba.'],
+        ['IA no kódigu', '**Tradusaun** no **Koalia ho IA** (Claude, ChatGPT, Gemini, servidór API OpenAI ka Ollama), **Uzu IA** '
+                         '(AI usage), **Claude Code**, **GitHub**.'],
+        ['Seluk tan', '**Marka**, **Saúde** (bee, deskansa, matan, dada iis), **Simu husi telemóvel**, **Edukasaun** (programa '
+                      'aprendizajen tuir nivel klase), **Tarefa**, **Teleprompter**, **Rádiu**, **Buddy**, **Tempu ekran**, '
+                      '**Bainhira husik PC mesak**, **Testu husi ekran**, **Notifikasaun**.'],
+    ]),
+    ('img', 'notch-modules', 'Tab balun: Kalendáriu, Relójiu mundu (loro ka fulan: loron ka kalan iha ne\'ebá), Nota, Progresu '
+                             'loron, Sistema no Tradusaun.'),
+    ('tip', 'Tarefa komprende liafuan loroloron iha Inglés, Tetun, Portugés no Indonézia: "aban tuku 10", "Maths homework '
+            'tomorrow 2pm", "besok jam 2 siang" ka "lee kada loron". Iha Nota, liña hanesan "pergunta :: resposta" sai kartaun. '
+            'Nota ida-idak mak file ida rasik iha pasta .config/eduka-norra/notes iha ita-nia pasta uma.'),
+    ('h3', 'Aplikasaun no Pasta sira'),
+    ('p', '**Aplikasaun** (Apps) hatudu Eduka-Desktop nia favoritu sira (ho fitun) no programa sira ne\'ebé aumenta ba '
+          'Eduka-Norra. **Aumenta aplikasaun ida** (Add an app) hili ida husi lista; iha Eduka-Desktop klik liman-loos iha '
+          'programa ida, no iha jestór arkivu iha file programa (.desktop): **Aumenta aplikasaun ba Eduka-Norra**. Klik ida loke '
+          'programa; klik liman-loos hasai nia ka halo nia favoritu iha Eduka-Desktop. **Pasta sira** (Folders) loke pasta uma, '
+          'Desktop, Documents, Downloads, Pictures, Music, Videos, Lixu no USB ne\'ebé tau hela, ida-idak ho klik ida.'),
+    ('img2', [('notch-apps', 'Aplikasaun: Eduka-Desktop nia favoritu sira (★) no programa sira ne\'ebé aumenta ba Eduka-Norra.'),
+              ('notch-folders', 'Pasta sira: konta nia pasta sira no Lixu.')]),
+    ('h3', 'Notifikasaun ho kór'),
+    ('p', 'Bainhira Eduka-Norra moris, notifikasaun hotu mosu iha nia laran, iha pílula nia okos, no nunka dala rua iha ekran nia '
+          'kantu. Ida-idak iha nia programa nia kór hanesan liña ida ho naroman maman: WhatsApp verde, Gmail mean, Telegram azul, '
+          'Slack beringela, Discord violeta, Signal no Outlook azul, kalendáriu laranja, relijiaun ida nia kór rasik no sistema '
+          'sinzentu naroman. Mensajen nia butaun sira (**Responde**, **Marka lee ona** …) mós iha ne\'ebá. Klik ida loke programa '
+          'ka lista notifikasaun; sira hotu hela iha Eduka-Panel nia sinu kotuk. Eduka-Settings → Eduka-Norra → **Notifikasaun no '
+          'tekla** hili tempu hira sira hela no hamate kór sira.'),
+    ('img', 'notch-notifications', 'Notifikasaun tolu iha Eduka-Norra: WhatsApp ho nia butaun sira, Gmail no Telegram.', 'half'),
+    ('h3', 'Wi-Fi, koneksaun no kódigu QR'),
+    ('p', 'Tab **Wi-Fi no Bluetooth** hahú ho nasaun, sidade, enderesu internet no komputadór ida-ne\'e nia enderesu iha rede '
+          'eskola nian; butaun kopia tau enderesu iha clipboard. Iha sira-nia okos iha koneksaun agora: sinál iha dBm no iha barra '
+          '(−50 di\'ak tebes, −70 naton, okos −80 neineik), velosidade download no upload, no se komputadór **liga**, '
+          '**limitadu** (rede ida la ho internet) ka **la liga**. Bainhira Eduka-Norra hatudu Wi-Fi no Bluetooth, Eduka-Panel la '
+          'hatudu nia ikone rua rasik; Eduka-Settings → Eduka-Norra → Notifikasaun no tekla → **Wi-Fi no Bluetooth mós iha '
+          'Eduka-Panel** husik sira iha ne\'ebá.'),
+    ('img', 'notch-network', 'Wi-Fi no Bluetooth: bandeira, enderesu sira, sinál no velosidade, rede sira no Bluetooth.'),
+    ('p', 'Butaun kámara lee **kódigu QR Wi-Fi nian** (iha router, iha poster ka iha telemóvel ne\'ebé fahe nia Wi-Fi); bele mós '
+          'loke imajen kódigu ida, no **Hakerek…** (Type it in…) simu ho liman naran, seguransa (WPA/WPA2, WPA3, WEP ka nakloke) '
+          'no liafuan-xave, mós ba rede subar ida. Molok liga, ita hili se rai rede ne\'e ka lae. Butaun QR hatudu kódigu Wi-Fi '
+          'ne\'ebé komputadór ida-ne\'e uza, no telemóvel ida tama ho nia kámara haree ba kódigu ne\'e. Butaun hanesan iha '
+          'Eduka-Settings → Rede no Bluetooth → **Koneksaun** (Connection).'),
+    ('img', 'wifi-qr', 'Fahe Wi-Fi ida-ne\'e ho telemóvel: rede nia kódigu QR.', 'half'),
+    ('h3', 'Tempu, múzika, liriku, kumprimentu no feriadu'),
+    ('p', '**Tempu** hatudu oras tuir mai (lalehan, temperatura no posibilidade udan) ka, ho **Loron sira** (Days), to\'o loron '
+          'hitu; iha kalan ne\'ebé moos fulan mosu. **Relójiu mundu** hatudu loro ka fulan ba fatin ida-idak: loron ka kalan iha '
+          'ne\'ebá.'),
+    ('img', 'notch-weather', 'Tempu: oras tuir mai ho posibilidade udan.'),
     ('p', '**Múzika no liriku** hatudu kantiga husi leitór saida de\'it (VLC, Rhythmbox, Audacious, Spotify, Firefox ka Chromium '
           'ho YouTube …); ho leitór rua, lista ida hili ida ne\'ebé butaun sira kontrola, no se la iha leitór, bele hahú leitór '
-          'sira ne\'ebé instaladu husi iha ne\'e. Bainhira **Liriku sinkronizadu** moris (Eduka-Settings → Eduka-Notch → Features), '
+          'sira ne\'ebé instaladu husi iha ne\'e. Bainhira **Liriku sinkronizadu** moris (Eduka-Settings → Eduka-Norra → Features), '
           'liña sira tuir kantiga; **−0.5 s** no **+0.5 s** muda sira bainhira vídeo hahú ho introdusaun. Liriku mai husi servidór '
-          'Lyrica eskola nian (nia enderesu iha Features) ka husi LRCLIB. Liña ida-idak mai bainhira kanta, mós hafoin pauza ka '
-          'salta iha kantiga; se la iha internet, buka fali liriku uitoan tan.'),
+          'Lyrica eskola nian (nia enderesu iha Features), husi LRCLIB ka, bainhira sira la iha, husi **NetEase Cloud Music**, '
+          'ne\'ebé hatene kantiga Ázia nian barak (Features bele hamate nia). Liña ida-idak mai bainhira kanta, mós hafoin pauza '
+          'ka salta iha kantiga; se la iha internet, buka fali liriku uitoan tan.'),
     ('img', 'notch-music', 'Múzika no liriku: leitór, kantiga no liña ne\'ebé kanta hela.'),
-    ('p', 'Iha dadeer, loraik, lokraik no kalan Eduka-Notch **kumprimenta** ho data no tempu, iha Eduka-Desktop nia lian. Nia '
+    ('p', 'Iha dadeer, loraik, lokraik no kalan Eduka-Norra **kumprimenta** ho data no tempu, iha Eduka-Desktop nia lian. Nia '
           '**kalendáriu** marka nasaun nia feriadu nasionál ho kór mean (Timor-Leste tama ona, nasaun seluk mai husi internet) '
           'no konta loron to\'o feriadu tuir mai. Ohin iha marka kabuar, loron ne\'ebé ita klik hetan sírkulu ida no loron ho '
-          'eventu iha pontu ida; kalendáriu tuir Eduka-Notch nia aparénsia no haree liu.'),
-    ('img', 'notch-calendar', 'Eduka-Notch nia kalendáriu ho feriadu Timor-Leste nian.'),
-    ('p', '**Avizu** ba rai-nakdoko, tsunami, anin-boot no tempu aat besik komputadór mosu iha Eduka-Notch, ho sira-nia fonte no '
+          'eventu iha pontu ida; kalendáriu tuir Eduka-Norra nia aparénsia no haree liu.'),
+    ('img', 'notch-calendar', 'Eduka-Norra nia kalendáriu ho feriadu Timor-Leste nian.'),
+    ('p', '**Avizu** ba rai-nakdoko, tsunami, anin-boot no tempu aat besik komputadór mosu iha Eduka-Norra, ho sira-nia fonte no '
           'oras (liga ka hamate iha Eduka-Settings → Relójiu no tempu). Avizu nia notifikasaun iha onda iha nia imajen nia '
           'sorin; to\'o ita lee, notch taka nia ninin pulsa mean ka laranja ho **!**, no dashboard hatudu avizu iha relójiu nia '
           'kotuk. Klik iha nia marka katak lee ona.'),
-    ('img', 'notch-alert', 'Avizu nia notifikasaun iha Eduka-Notch: rai-nakdoko ida km 60 husi ne\'e.', 'half'),
+    ('img', 'notch-alert', 'Avizu nia notifikasaun iha Eduka-Norra: rai-nakdoko ida km 60 husi ne\'e.', 'half'),
     ('img', 'notch-dashboard-alert', 'Avizu iha dashboard nia relójiu kotuk to\'o ita lee.'),
-    ('h3', 'Módulu sira'),
-    ('table', ['Grupu', 'Módulu'], [
-        ['Múzika', '**Múzika no liriku** (kanta ne\'ebé toka, nia imajen, liriku sinkronizadu), **Rádiu** (estasaun rádiu internet).'],
-        ['Orariu no nota', '**Kalendáriu** (ajenda Sentru Asaun no kalendáriu eskola), **Tarefa**, **Nota** ho kartaun, '
-                           '**Relójiu mundu** ho planu enkontru, **Teleprompter**, **Osan**, **Progresu loron**.'],
-        ['Fokus no isin', '**Pomodoro no kronómetru** (kronómetru klase, Pomodoro), **Saúde** (bee, deskansa, matan, dada iis), '
-                          '**Tempu ekran**, **Bainhira husik PC mesak** (xave, toba ka hamate).'],
-        ['IA', '**Koalia ho IA** no **Tradusaun** ho Claude (xave eskola nian) ka Ollama (servidór eskola, la ho internet).'],
-        ['File no ekran', '**Prateleira** (soe file ba notch; zip, foto, vídeo no PDF ki\'ik liu), **File husi telemóvel**, '
-                          '**Testu husi ekran**, **Marka**.'],
-        ['Kontrolu PC', '**Dashboard**, **Kontrolu** (volume, saída son, naroman, naroman kalan), **Wi-Fi no Bluetooth**, '
-                        '**Notifikasaun**, **Sistema**, **Tempu**.'],
+    ('h3', 'Fiar'),
+    ('p', 'Iha hahú Eduka-Norra la hatudu relijiaun ida. Iha Eduka-Settings → Eduka-Norra → **Relijiaun** (Religion), marka ida '
+          'ka barak: Katólika, Protestante, Islaun, Hindu, Budista, Judaika, Sikh, Bahá\'í, Jainista, Xintoizmu, Taoizmu, Kostume '
+          'lokál (Adat) ka La iha relijiaun. Tab **Fiar** (Faith) iha depois butaun ida ba ida-idak, ho nia kór rasik, ho parte '
+          'tolu:'),
+    ('ul', [
+        '**Kalendáriu no adorasaun loron nian**: data iha nia kalendáriu (Hijri, ebraiku, kalendáriu fulan Xina nian, tempu '
+        'tinan litúrjiku nian, tinan Saka no Pawukon Bali nian …), loron santu tuir mai no oras loron nian: orasaun lima ho Imsak '
+        'no direisaun qibla, Anjelus no misa, Puja Trisandhya, Shabbat no seluk tan. Loron ne\'ebé tuir haree fulan iha marka ≈: '
+        'sira bele diferente loron ida husi data ne\'ebé anunsia.',
+        '**Versíkulu loron nian** no **Orasaun sira**: husi tradusaun ne\'ebé livre atu uza, ka iha lian orijinál; ho internet '
+        'mós iha desktop nia lian, husi servisu nakloke (bele hamate).',
+        '**Loron santu sira**: festa no loron jejun tuir mai, ho loron hira mak sei falta.',
     ]),
-    ('img', 'notch-modules', 'Módulu balun: Tarefa, Kalendáriu, Pomodoro, Relójiu mundu, Múzika no Nota.'),
-    ('tip', 'Tarefa komprende liafuan loroloron iha Inglés, Tetun, Portugés no Indonézia: "aban tuku 10", "Maths homework '
-            'tomorrow 2pm", "besok jam 2 siang" ka "lee kada loron". Iha Nota, liña hanesan "pergunta :: resposta" sai kartaun.'),
+    ('img2', [('notch-faith', 'Islaun: data Hijri, oras orasaun, qibla no Al-Fatiha.'),
+              ('notch-faith-days', 'Katólika: Adventu, Anjelus no festa tuir mai.')]),
+    ('p', 'Tab **Relijiaun** iha Eduka-Settings mós hili **Métodu kálkulu** ba oras orasaun (Kemenag, Indonézia nia métodu, ka '
+          'seluk ualu), eskola Asar nian no korresaun kalendáriu Hijri, hanoin-fali minutu balun molok no iha oras (ho sinu ka '
+          'ho ita-nia bolu ba orasaun rasik), ita-nia misa ka kultu nia oras, loron rasik no enderesu iCalendar husi ita-nia '
+          'parókia, mesquita ka templu. Buat hotu kalkula iha komputadór, mós la ho internet.'),
+    ('img', 'settings-notch-faith', 'Eduka-Settings → Eduka-Norra → Relijiaun ho Katólika no Islaun hili ona.'),
+    ('h3', 'IA no kódigu'),
+    ('p', '**Koalia ho IA** no **Tradusaun** servisu ho Claude (xave API eskola nian), ChatGPT, Gemini, servidór API OpenAI ka '
+          'Ollama (servidór eskola, la ho internet); [[Ctrl+Enter]] tradús. **Uzu IA** hatudu Claude Code no Codex uza hira iha '
+          'oras ikus, ohin no semana ida-ne\'e, lee husi sira-nia file rasik iha komputadór ida-ne\'e. **Claude Code** hatudu '
+          'nia pergunta, nia pedidu ba permisaun no servisu ne\'ebé remata hanesan notifikasaun hafoin **Liga Claude Code** iha '
+          'tab ne\'e. **GitHub** hatudu pull request sira ne\'ebé hein ita-nia revizaun (ho token ida ba lee de\'it).'),
     ('h3', 'File husi telemóvel'),
-    ('p', 'Iha **File husi telemóvel** hanehan **Simu**: kódigu QR no enderesu sai. Telemóvel iha Wi-Fi hanesan loke nia, hili '
-          'foto, vídeo ka file (ka hakerek testu) no haruka; sira to\'o iha prateleira no iha Downloads → Eduka-Notch. Enderesu '
+    ('p', 'Iha **Simu husi telemóvel** hanehan **Simu**: kódigu QR no enderesu sai. Telemóvel iha Wi-Fi hanesan loke nia, hili '
+          'foto, vídeo ka file (ka hakerek testu) no haruka; sira to\'o iha prateleira no iha Downloads → Eduka-Norra. Enderesu '
           'iha liafuan segredu ida, telemóvel iha rede eskola de\'it mak hetan resposta, no simu para mesak depois minutu 15 la uza.'),
     ('h3', 'Buddy no Snap Zones'),
     ('p', '**Buddy** mak busa, asu ka kuku ki\'ik iha notch nia sorin: nia matan tuir kursór, nia nakdoko tuir múzika no dukur '
-          'bainhira husik komputadór mesak. Dada nia ba fatin saida de\'it; klik dala rua loke Eduka-Notch, klik liman-loos subar nia. '
+          'bainhira husik komputadór mesak. Dada nia ba fatin saida de\'it; klik dala rua loke Eduka-Norra, klik liman-loos subar nia. '
           'Ho **Snap Zones** moris, dada janela ida husi nia títulu ba notch: metade, terseira parte, kuartu no ekran tomak sai; soe '
           'janela ba ida no nia hola fatin ne\'e.'),
     ('img', 'notch-snap', 'Snap Zones: janela ne\'ebé dada ba notch bá metade loos.'),
-    ('h3', 'Eduka-Notch iha Sentru Asaun no iha Eduka-Settings'),
-    ('p', 'Botaun ki\'ik iha botaun sinkroniza oras nia sorin, iha Sentru Asaun nia leten, hatudu ka subar Eduka-Notch; klik '
-          'liman-loos iha nia loke nia konfigurasaun. **Eduka-Settings → Eduka-Notch** iha tab haat: **Eduka-Notch** (liga ka hamate, '
-          'estilu, fatin, tamañu, loke no subar, notch taka, notifikasaun, kópia seguransa), **Módulu** (liga saida mak ita presiza), '
-          '**Funsaun** (liriku, rádiu, kalendáriu, hanoin-fali, relójiu mundu, osan, kronómetru, saúde, Ausénsia, IA, file husi '
-          'telemóvel, tempu) no **Buddy no seluk** (Buddy, Snap Zones no Dock).'),
-    ('img2', [('action-center-notch', 'Botaun Eduka-Notch iha Sentru Asaun.'), ('settings-notch', 'Eduka-Settings → Eduka-Notch.')]),
-    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Notch → Módulu.'),
-    ('note', 'Estilu "Tema Eduka-Desktop nian" tuir desktop nia tema (naroman, nakukun, Liquid Glass, Transparan). Eduka-Notch '
-             'hahú mate; xave Moris/Mate iha tab ida-idak nia leten iha Eduka-Settings → Eduka-Notch liga nia. Ideia mai husi Poni husi Alim AJ (poni.web.id).'),
-    ('warn', 'Koalia ho IA no tradusaun haruka de\'it saida mak hakerek iha ne\'ebá. Claude presiza internet no xave API eskola '
-             'nian (Funsaun → IA); xave rai iha file ida ne\'ebé ita-nia konta de\'it mak bele lee.'),
+    ('h3', 'Eduka-Norra iha Sentru Asaun no iha Eduka-Settings'),
+    ('p', 'Botaun ki\'ik iha botaun sinkroniza oras nia sorin, iha Sentru Asaun nia leten, hatudu ka subar Eduka-Norra; klik '
+          'liman-loos iha nia loke nia konfigurasaun. **Eduka-Settings → Eduka-Norra** iha tab lima: **Eduka-Norra** (liga ka '
+          'hamate, estilu, fatin, tamañu, loke no subar, notch taka, notifikasaun, kópia seguransa), **Módulu** (liga saida mak '
+          'ita presiza), **Funsaun** (liriku, rádiu, kalendáriu, hanoin-fali, relójiu mundu, osan, kronómetru, saúde, Ausénsia, '
+          'IA, file husi telemóvel, tempu), **Relijiaun** no **Buddy no seluk** (Buddy, Snap Zones no Dock).'),
+    ('img2', [('action-center-notch', 'Botaun Eduka-Norra iha Sentru Asaun.'), ('settings-notch', 'Eduka-Settings → Eduka-Norra.')]),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Módulu.'),
+    ('note', 'Estilu "Tema Eduka-Desktop nian" tuir desktop nia tema (naroman, nakukun, Liquid Glass, Transparan). Eduka-Norra '
+             'hahú mate; xave Moris/Mate iha tab ida-idak nia leten iha Eduka-Settings → Eduka-Norra liga nia. Ideia mai husi '
+             'Poni husi Alim AJ (poni.web.id).'),
+    ('warn', 'Koalia ho IA no tradusaun haruka de\'it saida mak hakerek iha ne\'ebá. Claude, ChatGPT no Gemini presiza internet '
+             'no xave eskola nian (Funsaun → IA); xave no token sira rai iha file ne\'ebé ita-nia konta de\'it mak bele lee.'),
 ]),
 ('notifications', 'Notifikasaun', [
     ('p', 'Programa sira hatudu mensajen badak iha okos loos, iha relójiu nia leten. Sira lakon rasik hafoin segundu balun; ikone '
-          'notifikasaun iha panel rai mensajen ikus sira. Klik nia atu lee fali ka atu hamoos.'),
+          'notifikasaun iha panel rai mensajen ikus sira. Klik nia atu lee fali ka atu hamoos. Bainhira Eduka-Norra moris, '
+          'mensajen sira mosu iha ne\'ebá, ho sira-nia programa nia kór (haree Eduka-Norra).'),
     ('img', 'recording-saved', 'Notifikasaun ida: gravasaun ekran rai ona.', 'half'),
     ('p', '**Keta disturba** (iha Sentru Asaun no lista notifikasaun) halo mensajen sira nonok; de\'it mensajen urjente mak sei mosu. '
           'Eduka-Settings → Eduka-Panel → Notifikasaun hili tempu hira mensajen hela no se rai sira.'),
@@ -388,6 +478,13 @@ SECTIONS = [
         '**Opsaun barak liu (VPN, proxy)…** loke ferramenta ligasaun rede bainhira nia instala ona.',
     ]),
     ('img', 'settings-network', 'Rede no Bluetooth → Wi-Fi no rede.'),
+    ('h3', 'Koneksaun'),
+    ('p', 'Tab **Koneksaun** (Connection) hatudu koneksaun agora: liga ba internet, liga la ho internet (limitadu) ka la liga, '
+          'rede no nia sinál iha dBm no iha barra (−50 di\'ak tebes, −70 naton, okos −80 neineik), no velosidade download no '
+          'upload. **Wi-Fi ho kódigu QR**: **Lee kódigu ida** ho kámara (ka loke imajen kódigu ida), **Hakerek…** ho liman, ka '
+          '**Hatudu kódigu Wi-Fi ida-ne\'e** atu telemóvel ida bele tama. Ita hili se rai rede ne\'ebé lee ona. Lee kódigu presiza '
+          'pakote zbar-tools; hakerek ho liman la presiza.'),
+    ('img', 'settings-connection', 'Rede no Bluetooth → Koneksaun: sinál, velosidade no Wi-Fi ho kódigu QR.'),
     ('h3', 'Bluetooth'),
     ('p', 'Liga Bluetooth, tau ekipamentu iha modu emparella (haree nia manuál), hanehan **Buka ekipamentu**, hili nia no hanehan '
           '**Liga**. Auskultadór, altifalante, mouse, tekladu no telemóvel mosu hanesan liga ona, emparella ona ka hetan; **Hasai** '
@@ -528,7 +625,7 @@ SECTIONS = [
         'USB) no nia konektór; hadi\'a volume; **Teste karuk**, **Teste rua** no **Teste loos** toka son badak ida iha sorin ida-idak.',
         '**Volume aas liu**: Normál (100 %), to\'o 125 %, to\'o 150 % (padraun, hanesan iha pavucontrol) ka to\'o 200 %. Liu '
         '100 % komputadór rasik mak halo son makas liu: marka iha slider mak 100 % no parte iha nia leten kór laranja. Panel, '
-        'Sentru Asaun, Eduka-Notch no butaun volume mós sa\'e to\'o ne\'ebá.',
+        'Sentru Asaun, Eduka-Norra no butaun volume mós sa\'e to\'o ne\'ebá.',
         '**Programa sira**: programa ida-idak ne\'ebé toka son agora, ho nia volume rasik (vídeo kmaan bele makas liu sira '
         'seluk), nonok no altifalante ne\'ebé nia toka ba.',
         '**Mikrofone**: ekipamentu entrada, nia konektór no nia nivel.',
@@ -618,8 +715,12 @@ SECTIONS = [
           '(Administradór) no ba estudante ka klase ida-idak (Normál). Iha eskola, rai bebeik konta administradór rua ka liu.'),
     ('img', 'settings-users', 'Utilizadór sira.'),
     ('h3', 'Lian no Oras'),
-    ('p', '**Lian no Hahú**: lian Eduka-Desktop no programa seluk nian (Tetun, Portugés, Inglés, Indonézia …) no programa ne\'ebé '
-          'hahú hafoin tama. **Data no Oras**: zona oras, oras husi rede no relójiu.'),
+    ('p', '**Lian no Hahú**: lian Eduka-Desktop no programa seluk nian no programa ne\'ebé hahú hafoin tama. Lista iha lian '
+          'hotu ne\'ebé instaladu iha komputadór, ida-idak ho nia naran rasik, no Tetun. Eduka-Desktop, Eduka-Panel no '
+          'Eduka-Norra muda kedas; depois Eduka-Settings oferese sai husi sesaun, atu programa seluk mós tuir. **Lian sira iha '
+          'ekran tama**: marka lian sira ne\'ebé ekran tama oferese (se la marka ida: hotu); lian ne\'ebé hili iha ne\'ebá uza ba '
+          'sesaun ne\'e. Rai lista presiza administradór nia liafuan-xave. **Data no Oras**: zona oras, oras husi rede no relójiu.'),
+    ('img', 'settings-language', 'Lian no Hahú: lian sira iha ekran tama.'),
     ('h3', 'Asesibilidade'),
     ('ul', [
         '**Haree**: kontraste forte, testu boot, pontiru boot liu, movimentu menus, lupa no tekladu iha ekran.',
