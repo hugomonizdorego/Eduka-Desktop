@@ -1,0 +1,45 @@
+// Edukasaun OS for fastfetch (Edukasaun Desktop Suite 1.2.3): the logo of
+// Edukasaun OS and the name of the system. fastfetch reads this file when an
+// account has no ~/.config/fastfetch/config.jsonc of its own.
+{
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/edukasaun-desktop/branding/fastfetch-logo.txt",
+    "padding": { "top": 1, "left": 1, "right": 3 }
+  },
+  "display": {
+    "color": { "keys": "blue", "title": "blue" }
+  },
+  "modules": [
+    "title",
+    "separator",
+    // The name of the system (NAME of os-release), without a build stamp.
+    { "type": "os", "format": "{name} {arch}" },
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "de",
+    "wm",
+    "wmtheme",
+    "theme",
+    "icons",
+    "font",
+    "cursor",
+    "terminal",
+    "terminalfont",
+    "cpu",
+    "gpu",
+    "memory",
+    "swap",
+    "disk",
+    "localip",
+    "battery",
+    "poweradapter",
+    "locale",
+    "break",
+    "colors"
+  ]
+}

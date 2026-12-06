@@ -533,6 +533,38 @@ def bookmark_folders(cfg, folders):
         write_atomic(path, (text.rstrip('\n') + '\n' if text.strip() else '') + '\n'.join(add) + '\n')
 
 
+NEOFETCH_CONFIG = r'''# Edukasaun OS for neofetch (written once by Edukasaun Desktop Suite 1.2.3;
+# change or delete this file freely, it is not written again).
+image_backend="ascii"
+image_source="/usr/share/edukasaun-desktop/branding/neofetch-logo.txt"
+ascii_colors=(33 15)
+colors=(33 33 7 33 33 7)
+ascii_bold="on"
+# The name of the system without the stamp of the tool that built the image.
+if declare -f get_distro >/dev/null 2>&1; then
+    eval "$(declare -f get_distro | sed '1s/get_distro/eduka_get_distro/')"
+    get_distro() {
+        eduka_get_distro
+        distro="$(printf '%s' "$distro" | sed -E 's/ *[(\[][^])]*[0-9]{4}-[0-9]{2}-[0-9]{2}[^])]*[])]//g')"
+    }
+fi
+'''
+
+
+def neofetch_logo(cfg):
+    """1.2.3: neofetch shows the logo of Edukasaun OS (fastfetch reads
+    /etc/xdg/fastfetch/config.jsonc of this package). neofetch reads only
+    a config of the account: it is written once, when neofetch is installed
+    and the account has none."""
+    import shutil
+    if not shutil.which('neofetch'):
+        return
+    folder = os.path.join(cfg, 'neofetch')
+    if any(os.path.lexists(os.path.join(folder, n)) for n in ('config.conf', 'config')):
+        return
+    write_atomic(os.path.join(folder, 'config.conf'), NEOFETCH_CONFIG)
+
+
 def screensaver_blank(cfg):
     """1.2.1: xscreensaver (the screen lock LXQt uses, recommended) blanks
     the screen instead of showing animations: its 3D animations would keep
@@ -559,7 +591,7 @@ def main():
             return 1
         return 0
     for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound,
-                 power_management, user_folders, desktop_icons, screensaver_blank):
+                 power_management, user_folders, desktop_icons, screensaver_blank, neofetch_logo):
         try:
             step(cfg)
         except Exception as e:                   # never stop the login
