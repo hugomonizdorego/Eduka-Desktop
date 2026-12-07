@@ -2680,7 +2680,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self.shape_cards[panel_style(panel)].setChecked(True)
         self.corner_cards[panel_corners(panel)].setChecked(True)
         self.hide_cards[panel_hide_mode(panel)].setChecked(True)
-        self.panel_clock_seconds.setChecked(bool(panel.get('panel_clock_seconds', False))); self.panel_clock_blink.setChecked(bool(panel.get('panel_clock_blink', False)))
+        self.panel_clock_seconds.setChecked(bool(panel.get('panel_clock_seconds', True))); self.panel_clock_blink.setChecked(bool(panel.get('panel_clock_blink', False)))
         self.effects_on.setChecked(bool(desktop.get('effects_enabled', False)))
         self.effect_hover.setCurrentIndex(max(0, self.effect_hover.findData(desktop.get('effect_hover','wave'))))
         self.effect_launch.setCurrentIndex(max(0, self.effect_launch.findData(desktop.get('effect_launch','bubble'))))

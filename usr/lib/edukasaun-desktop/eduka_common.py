@@ -41,6 +41,8 @@ SETTINGS_REVISION = "0.9.6-transparency"
 BRAND_REVISION = "0.11-official-logo"
 # 1.1.29: the start button pictures moved to /usr/share/EdukasaunOS/Eduka-Menu.
 ASSET_REVISION = "1.1.29-edukasaunos"
+# 1.2.8: the clock of Eduka-Panel shows the seconds (switched on once).
+CLOCK_REVISION = "1.2.8-seconds"
 MAX_FAVORITES = 5
 APP_ID = "eduka-desktop"
 THEME_DEFAULT = "Eduka-Default-Theme"
@@ -2682,6 +2684,7 @@ DEFAULT_PANEL = {
     "clock_format": "24h",
     "clock_seconds": False,
     "clock_blink": False,
+    "panel_clock_seconds": True,
     "clock_color": "",
     "weather": True,
     "notify_seconds": 7,
@@ -2910,6 +2913,12 @@ def read_panel_config():
         if icon.startswith(str(ASSET_DIR)+'/') and (OS_MENU_DIR/Path(icon).name).exists():
             data['menu_icon']=str(OS_MENU_DIR/Path(icon).name)
         data['_asset_revision']=ASSET_REVISION
+        changed=True
+    if data.get('_clock_revision') != CLOCK_REVISION:
+        # Once, after the update to 1.2.8: the panel clock ticks with seconds
+        # (Eduka-Settings → Eduka-Panel can switch them off again).
+        data['panel_clock_seconds']=True
+        data['_clock_revision']=CLOCK_REVISION
         changed=True
     if changed:
         write_json(panel_config_path(), data)

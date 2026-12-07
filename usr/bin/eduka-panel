@@ -5964,7 +5964,7 @@ class EdukaPanel(QWidget):
             text=now.toString('HH\nmm') if clock_settings()[1] == '24h' else now.toString('h:mm\nAP')
         else:
             pcfg=self.current_cfg if getattr(self, 'current_cfg', None) else read_panel_config()
-            secs=bool(pcfg.get('panel_clock_seconds', False))
+            secs=bool(pcfg.get('panel_clock_seconds', True))
             text=format_clock(now.time(), clock_settings()[1], secs)+'\n'+QLocale().toString(now.date(), 'ddd d MMM')
             # Blinking colon: the colon fades every other second (same width).
             self.clock.colon_on=not (bool(pcfg.get('panel_clock_blink', False)) and now.time().second() % 2)
@@ -6484,7 +6484,7 @@ class EdukaPanel(QWidget):
         m.addSeparator()
         cfg=read_panel_config()
         for key, label in (('panel_clock_seconds', 'Show seconds'), ('panel_clock_blink', 'Blinking colon')):
-            act=m.addAction(label); act.setCheckable(True); act.setChecked(bool(cfg.get(key, False)))
+            act=m.addAction(label); act.setCheckable(True); act.setChecked(bool(cfg.get(key, key == 'panel_clock_seconds')))
             act.toggled.connect(lambda on, k=key: (save_panel_config({k: bool(on)}), self.current_cfg.update({k: bool(on)}), self.update_clock()))
         m.addSeparator()
         m.addAction(get_icon('preferences-system-time'), 'Date and Time Settings', lambda: launch_app('eduka-settings --page datetime'))
