@@ -16,16 +16,13 @@
 //   Clock    the time and a greeting (hidden with showClock=false)
 //   Profile  the picture of the user, the day and the date
 //   System   sleep, restart and shut down with one click, and the session
-// and a round rail beside them: language, keyboard layout, on-screen
-// keyboard and accessibility (larger text, high contrast). Everything
-// scales with the screen, so the cards fit a small laptop, a tablet
-// standing up and a large monitor alike.
+// and a round rail beside them: keyboard layout, on-screen keyboard and
+// accessibility (larger text, high contrast). Everything scales with the
+// screen, so the cards fit a small laptop, a tablet standing up and a large
+// monitor alike.
 //
-// The language chosen here is used by this screen and, when the greeter may
-// write files (QML_XHR_ALLOW_FILE_WRITE, set in /etc/sddm.conf.d/10-edukasaun.conf),
-// by the Eduka-Desktop session after login: the greeter writes the user name
-// and the language to /var/lib/edukasaun-desktop/login/language and
-// eduka-desktop-session checks both before it uses them.
+// 1.2.8: no language menu. The screen speaks the language of the system;
+// each account chooses its own in Eduka-Settings → Language & Startup.
 
 import QtQuick 2.15
 import SddmComponents 2.0
@@ -69,40 +66,18 @@ Rectangle {
     property color menuColor: contrast ? "#000000" : (dark ? "#202625" : "#fdfefd")
 
     // ------------------------------------------------------------ language
-    // Language of this screen: the one picked in the menu, else the system's.
-    property string language: ""
-    property string lang: language.length > 0 ? language : String(Qt.locale().name)
-    // 1.2.7: Eduka-Settings → Language & Startup chooses the languages shown
-    // here (theme.conf.user: languages=en_US,pt_PT,tet); empty: all of them.
-    readonly property var chosenLanguages: String(config.languages || "").split(",").filter(function(c) { return /^(tet|[a-z]{2,3}(_[A-Z]{2})?)$/.test(c) })
-    readonly property var languages: allLanguages.filter(function(l) {
-        return l.code === "" || chosenLanguages.length === 0 || chosenLanguages.indexOf(l.code) >= 0
-    }).concat(chosenLanguages.filter(function(c) {
-        return !allLanguages.some(function(l) { return l.code === c })
-    }).map(function(c) { return { code: c, name: Qt.locale(c).nativeLanguageName || c } }))
-    readonly property var allLanguages: [
-        { code: "", name: "System language" },
-        { code: "en_US", name: "English" },
-        { code: "pt_PT", name: "Português (Portugal)" },
-        { code: "pt_BR", name: "Português (Brasil)" },
-        { code: "tet", name: "Tetun" },
-        { code: "id_ID", name: "Bahasa Indonesia" },
-        { code: "ms_MY", name: "Bahasa Melayu" },
-        { code: "tl_PH", name: "Filipino" },
-        { code: "th_TH", name: "ไทย" },
-        { code: "vi_VN", name: "Tiếng Việt" },
-        { code: "zh_CN", name: "简体中文" },
-        { code: "zh_TW", name: "繁體中文" }
-    ]
+    // The language of the system (1.2.8: no menu; each account chooses its
+    // own in Eduka-Settings → Language & Startup).
+    readonly property string lang: String(Qt.locale().name)
     readonly property var strings: ({
         pt: { "Password or fingerprint": "Palavra-passe ou impressão digital", "Touch the fingerprint reader…": "Toque no leitor de impressões digitais…", "Sign in with fingerprint": "Entrar com a impressão digital", "Sign in": "Entrar", "Good morning": "Bom dia", "Good afternoon": "Boa tarde", "Good evening": "Boa noite", "Sign in to Eduka-Desktop": "Entrar no Eduka-Desktop", "User name": "Nome de utilizador", "Password": "Palavra-passe",
               "Other user…": "Outro utilizador…", "Back": "Voltar", "Caps Lock is on": "Caps Lock está ativo",
               "Wrong user name or password. Please try again.": "Nome de utilizador ou palavra-passe errados. Tente novamente.",
-              "Signing in…": "A entrar…", "Language": "Idioma", "System language": "Idioma do sistema", "Keyboard": "Teclado",
+              "Signing in…": "A entrar…", "Keyboard": "Teclado",
               "Accessibility": "Acessibilidade", "Larger text": "Texto maior", "High contrast": "Alto contraste",
               "On-screen keyboard": "Teclado no ecrã", "Not installed": "Não instalado", "Power": "Energia",
               "Suspend": "Suspender", "Hibernate": "Hibernar", "Restart": "Reiniciar", "Shut Down": "Desligar",
-              "Session": "Sessão", "Used on this screen and on the desktop after you sign in.": "Usado neste ecrã e no ambiente de trabalho depois de entrar." },
+              "Session": "Sessão" },
         pt_BR: { "Password or fingerprint": "Senha ou impressão digital", "User name": "Nome de usuário", "Password": "Senha", "Other user…": "Outro usuário…",
               "Wrong user name or password. Please try again.": "Nome de usuário ou senha incorretos. Tente novamente.",
               "Signing in…": "Entrando…", "On-screen keyboard": "Teclado na tela",
@@ -110,67 +85,67 @@ Rectangle {
         tet: { "Password or fingerprint": "Liafuan-xave ka marka-liman", "Touch the fingerprint reader…": "Kona leitor marka-liman…", "Sign in with fingerprint": "Tama ho marka-liman", "Sign in": "Tama", "Good morning": "Dader di'ak", "Good afternoon": "Loraik di'ak", "Good evening": "Kalan di'ak", "Sign in to Eduka-Desktop": "Tama ba Eduka-Desktop", "User name": "Naran uza-na'in", "Password": "Liafuan-xave",
               "Other user…": "Uza-na'in seluk…", "Back": "Fila", "Caps Lock is on": "Caps Lock moris",
               "Wrong user name or password. Please try again.": "Naran ka liafuan-xave sala. Koko fali.",
-              "Signing in…": "Tama hela…", "Language": "Lian", "System language": "Lian sistema", "Keyboard": "Tekladu",
+              "Signing in…": "Tama hela…", "Keyboard": "Tekladu",
               "Accessibility": "Asesibilidade", "Larger text": "Testu boot liu", "High contrast": "Kontraste aas",
               "On-screen keyboard": "Tekladu iha ekran", "Not installed": "La instala", "Power": "Enerjia",
               "Suspend": "Suspende", "Hibernate": "Iberna", "Restart": "Hahú fali", "Shut Down": "Hamate",
-              "Session": "Sesaun", "Used on this screen and on the desktop after you sign in.": "Uza iha ekran ida-ne'e no iha desktop hafoin tama." },
+              "Session": "Sesaun" },
         id: { "Password or fingerprint": "Kata sandi atau sidik jari", "Touch the fingerprint reader…": "Sentuh pemindai sidik jari…", "Sign in with fingerprint": "Masuk dengan sidik jari", "Sign in": "Masuk", "Good morning": "Selamat pagi", "Good afternoon": "Selamat siang", "Good evening": "Selamat malam", "Sign in to Eduka-Desktop": "Masuk ke Eduka-Desktop", "User name": "Nama pengguna", "Password": "Kata sandi",
               "Other user…": "Pengguna lain…", "Back": "Kembali", "Caps Lock is on": "Caps Lock aktif",
               "Wrong user name or password. Please try again.": "Nama pengguna atau kata sandi salah. Coba lagi.",
-              "Signing in…": "Sedang masuk…", "Language": "Bahasa", "System language": "Bahasa sistem", "Keyboard": "Papan ketik",
+              "Signing in…": "Sedang masuk…", "Keyboard": "Papan ketik",
               "Accessibility": "Aksesibilitas", "Larger text": "Teks lebih besar", "High contrast": "Kontras tinggi",
               "On-screen keyboard": "Papan ketik layar", "Not installed": "Belum terpasang", "Power": "Daya",
               "Suspend": "Tidur", "Hibernate": "Hibernasi", "Restart": "Mulai Ulang", "Shut Down": "Matikan",
-              "Session": "Sesi", "Used on this screen and on the desktop after you sign in.": "Dipakai di layar ini dan di desktop setelah masuk." },
+              "Session": "Sesi" },
         ms: { "Password or fingerprint": "Kata laluan atau cap jari", "Touch the fingerprint reader…": "Sentuh pengimbas cap jari…", "Sign in with fingerprint": "Log masuk dengan cap jari", "Sign in": "Log masuk", "Good morning": "Selamat pagi", "Good afternoon": "Selamat petang", "Good evening": "Selamat malam", "Sign in to Eduka-Desktop": "Log masuk ke Eduka-Desktop", "User name": "Nama pengguna", "Password": "Kata laluan",
               "Other user…": "Pengguna lain…", "Back": "Kembali", "Caps Lock is on": "Caps Lock dihidupkan",
               "Wrong user name or password. Please try again.": "Nama pengguna atau kata laluan salah. Cuba lagi.",
-              "Signing in…": "Sedang log masuk…", "Language": "Bahasa", "System language": "Bahasa sistem", "Keyboard": "Papan kekunci",
+              "Signing in…": "Sedang log masuk…", "Keyboard": "Papan kekunci",
               "Accessibility": "Kebolehcapaian", "Larger text": "Teks lebih besar", "High contrast": "Kontras tinggi",
               "On-screen keyboard": "Papan kekunci skrin", "Not installed": "Tidak dipasang", "Power": "Kuasa",
               "Suspend": "Tangguh", "Hibernate": "Hibernasi", "Restart": "Mula Semula", "Shut Down": "Matikan",
-              "Session": "Sesi", "Used on this screen and on the desktop after you sign in.": "Digunakan pada skrin ini dan pada desktop selepas log masuk." },
+              "Session": "Sesi" },
         tl: { "Password or fingerprint": "Password o fingerprint", "Touch the fingerprint reader…": "Pindutin ang fingerprint reader…", "Sign in with fingerprint": "Mag-sign in gamit ang fingerprint", "Sign in": "Mag-sign in", "Good morning": "Magandang umaga", "Good afternoon": "Magandang hapon", "Good evening": "Magandang gabi", "Sign in to Eduka-Desktop": "Mag-sign in sa Eduka-Desktop", "User name": "Pangalan ng user", "Password": "Password",
               "Other user…": "Ibang user…", "Back": "Bumalik", "Caps Lock is on": "Naka-on ang Caps Lock",
               "Wrong user name or password. Please try again.": "Mali ang pangalan o password. Subukan muli.",
-              "Signing in…": "Nagsa-sign in…", "Language": "Wika", "System language": "Wika ng system", "Keyboard": "Keyboard",
+              "Signing in…": "Nagsa-sign in…", "Keyboard": "Keyboard",
               "Accessibility": "Accessibility", "Larger text": "Mas malaking teksto", "High contrast": "Mataas na contrast",
               "On-screen keyboard": "On-screen keyboard", "Not installed": "Hindi naka-install", "Power": "Power",
               "Suspend": "I-suspend", "Hibernate": "I-hibernate", "Restart": "I-restart", "Shut Down": "I-shut Down",
-              "Session": "Session", "Used on this screen and on the desktop after you sign in.": "Gagamitin dito at sa desktop pagkatapos mag-sign in." },
+              "Session": "Session" },
         th: { "Password or fingerprint": "รหัสผ่านหรือลายนิ้วมือ", "Touch the fingerprint reader…": "แตะเครื่องสแกนลายนิ้วมือ…", "Sign in with fingerprint": "เข้าสู่ระบบด้วยลายนิ้วมือ", "Sign in": "เข้าสู่ระบบ", "Good morning": "สวัสดีตอนเช้า", "Good afternoon": "สวัสดีตอนบ่าย", "Good evening": "สวัสดีตอนเย็น", "Sign in to Eduka-Desktop": "เข้าสู่ระบบ Eduka-Desktop", "User name": "ชื่อผู้ใช้", "Password": "รหัสผ่าน",
               "Other user…": "ผู้ใช้อื่น…", "Back": "ย้อนกลับ", "Caps Lock is on": "Caps Lock เปิดอยู่",
               "Wrong user name or password. Please try again.": "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง",
-              "Signing in…": "กำลังเข้าสู่ระบบ…", "Language": "ภาษา", "System language": "ภาษาของระบบ", "Keyboard": "แป้นพิมพ์",
+              "Signing in…": "กำลังเข้าสู่ระบบ…", "Keyboard": "แป้นพิมพ์",
               "Accessibility": "การช่วยการเข้าถึง", "Larger text": "ตัวอักษรใหญ่ขึ้น", "High contrast": "คอนทราสต์สูง",
               "On-screen keyboard": "แป้นพิมพ์บนหน้าจอ", "Not installed": "ไม่ได้ติดตั้ง", "Power": "พลังงาน",
               "Suspend": "พักเครื่อง", "Hibernate": "ไฮเบอร์เนต", "Restart": "เริ่มใหม่", "Shut Down": "ปิดเครื่อง",
-              "Session": "เซสชัน", "Used on this screen and on the desktop after you sign in.": "ใช้กับหน้าจอนี้และเดสก์ท็อปหลังเข้าสู่ระบบ" },
+              "Session": "เซสชัน" },
         vi: { "Password or fingerprint": "Mật khẩu hoặc vân tay", "Touch the fingerprint reader…": "Chạm vào đầu đọc vân tay…", "Sign in with fingerprint": "Đăng nhập bằng vân tay", "Sign in": "Đăng nhập", "Good morning": "Chào buổi sáng", "Good afternoon": "Chào buổi chiều", "Good evening": "Chào buổi tối", "Sign in to Eduka-Desktop": "Đăng nhập vào Eduka-Desktop", "User name": "Tên người dùng", "Password": "Mật khẩu",
               "Other user…": "Người dùng khác…", "Back": "Quay lại", "Caps Lock is on": "Caps Lock đang bật",
               "Wrong user name or password. Please try again.": "Sai tên người dùng hoặc mật khẩu. Vui lòng thử lại.",
-              "Signing in…": "Đang đăng nhập…", "Language": "Ngôn ngữ", "System language": "Ngôn ngữ hệ thống", "Keyboard": "Bàn phím",
+              "Signing in…": "Đang đăng nhập…", "Keyboard": "Bàn phím",
               "Accessibility": "Trợ năng", "Larger text": "Chữ lớn hơn", "High contrast": "Độ tương phản cao",
               "On-screen keyboard": "Bàn phím ảo", "Not installed": "Chưa cài đặt", "Power": "Nguồn",
               "Suspend": "Tạm ngưng", "Hibernate": "Ngủ đông", "Restart": "Khởi động lại", "Shut Down": "Tắt máy",
-              "Session": "Phiên", "Used on this screen and on the desktop after you sign in.": "Dùng cho màn hình này và màn hình nền sau khi đăng nhập." },
+              "Session": "Phiên" },
         zh_CN: { "Password or fingerprint": "密码或指纹", "Touch the fingerprint reader…": "请触摸指纹识别器…", "Sign in with fingerprint": "使用指纹登录", "Sign in": "登录", "Good morning": "早上好", "Good afternoon": "下午好", "Good evening": "晚上好", "Sign in to Eduka-Desktop": "登录 Eduka-Desktop", "User name": "用户名", "Password": "密码",
               "Other user…": "其他用户…", "Back": "返回", "Caps Lock is on": "大写锁定已打开",
               "Wrong user name or password. Please try again.": "用户名或密码错误，请重试。",
-              "Signing in…": "正在登录…", "Language": "语言", "System language": "系统语言", "Keyboard": "键盘",
+              "Signing in…": "正在登录…", "Keyboard": "键盘",
               "Accessibility": "无障碍", "Larger text": "大号文字", "High contrast": "高对比度",
               "On-screen keyboard": "屏幕键盘", "Not installed": "未安装", "Power": "电源",
               "Suspend": "挂起", "Hibernate": "休眠", "Restart": "重新启动", "Shut Down": "关机",
-              "Session": "会话", "Used on this screen and on the desktop after you sign in.": "用于此屏幕以及登录后的桌面。" },
+              "Session": "会话" },
         zh_TW: { "Password or fingerprint": "密碼或指紋", "Touch the fingerprint reader…": "請觸碰指紋辨識器…", "Sign in with fingerprint": "使用指紋登入", "Sign in": "登入", "Good morning": "早安", "Good afternoon": "午安", "Good evening": "晚上好", "Sign in to Eduka-Desktop": "登入 Eduka-Desktop", "User name": "使用者名稱", "Password": "密碼",
               "Other user…": "其他使用者…", "Back": "返回", "Caps Lock is on": "大寫鎖定已開啟",
               "Wrong user name or password. Please try again.": "使用者名稱或密碼錯誤，請再試一次。",
-              "Signing in…": "正在登入…", "Language": "語言", "System language": "系統語言", "Keyboard": "鍵盤",
+              "Signing in…": "正在登入…", "Keyboard": "鍵盤",
               "Accessibility": "無障礙", "Larger text": "較大文字", "High contrast": "高對比",
               "On-screen keyboard": "螢幕鍵盤", "Not installed": "未安裝", "Power": "電源",
               "Suspend": "暫停", "Hibernate": "休眠", "Restart": "重新啟動", "Shut Down": "關機",
-              "Session": "工作階段", "Used on this screen and on the desktop after you sign in.": "用於此畫面以及登入後的桌面。" }
+              "Session": "工作階段" }
     })
 
     function tr(text) {
@@ -186,39 +161,6 @@ Rectangle {
         if (b && b[text] !== undefined) return b[text]
         if (base === "tet" && strings["pt"][text] !== undefined) return strings["pt"][text]
         return text
-    }
-
-    function languageName(code) {
-        if (code === "") return tr("Language")
-        for (var i = 0; i < languages.length; i++) if (languages[i].code === code) return languages[i].name
-        return code
-    }
-    // Short code under the globe of the rail: EN, PT, TET, ID, …
-    function languageCode() {
-        var l = root.lang.split(".")[0].split("@")[0].split("_")[0]
-        return l.length > 0 && l !== "C" ? l.toUpperCase() : "EN"
-    }
-
-    // The greeter remembers the language it last wrote (read access needs
-    // QML_XHR_ALLOW_FILE_READ; without it the system language is used).
-    readonly property string langFile: "file:///var/lib/edukasaun-desktop/login/language"
-    function loadLanguage() {
-        try {
-            var x = new XMLHttpRequest()
-            x.onreadystatechange = function() {
-                if (x.readyState !== XMLHttpRequest.DONE) return
-                var m = /(^|\n)lang=([A-Za-z_]{2,6})/.exec(String(x.responseText))
-                if (m && languages.some(function(l) { return l.code === m[2] })) root.language = m[2]
-            }
-            x.open("GET", langFile); x.send()
-        } catch (e) {}
-    }
-    function saveLanguage(name) {
-        try {
-            var x = new XMLHttpRequest()
-            x.open("PUT", langFile)
-            x.send("user=" + name + "\nlang=" + root.language + "\n")
-        } catch (e) {}
     }
 
     // ------------------------------------------------------------ fingerprint
@@ -300,7 +242,6 @@ Rectangle {
         if (name.length === 0) { userField.forceActiveFocus(); return }
         message.text = ""
         busy = true
-        saveLanguage(name)
         sddm.login(name, password.text, root.sessionIndex)
     }
 
@@ -840,8 +781,8 @@ Rectangle {
     }
 
     // ------------------------------------------------------------ rail
-    // Language, keyboard layout, on-screen keyboard and accessibility,
-    // standing beside the cards.
+    // Keyboard layout, on-screen keyboard and accessibility, standing beside
+    // the cards.
     Card {
         id: rail
         theme: root
@@ -858,14 +799,6 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6 * root.s
-            RailButton {
-                id: langButton
-                theme: root
-                icon: "globe"; caption: root.languageCode()
-                tip: root.tr("Language")
-                open: menus.open === "language"
-                onActivated: menus.toggle("language")
-            }
             RailButton {
                 id: keyButton
                 theme: root
@@ -946,15 +879,6 @@ Rectangle {
         }
         PopupMenu {
             theme: root
-            visible: menus.open === "language"
-            anchorItem: langButton; side: "left"
-            title: root.tr("Language")
-            note: root.tr("Used on this screen and on the desktop after you sign in.")
-            items: root.languages.map(function(l) { return { text: l.code === "" ? root.tr("System language") : l.name, checked: l.code === root.language } })
-            onPicked: function(i) { root.language = root.languages[i].code; menus.open = ""; password.forceActiveFocus() }
-        }
-        PopupMenu {
-            theme: root
             visible: menus.open === "keyboard"
             anchorItem: keyButton; side: "left"
             title: root.tr("Keyboard")
@@ -1006,7 +930,6 @@ Rectangle {
     Keys.onEscapePressed: menus.open = ""
 
     Component.onCompleted: {
-        loadLanguage()
         loadFingerprint()
         Qt.callLater(function() {
             pickInitialUser()

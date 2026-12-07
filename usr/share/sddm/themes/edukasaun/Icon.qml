@@ -38,12 +38,6 @@ Canvas {
         } else if (name === "hibernate") {
             c.moveTo(w * 0.25, h * 0.2); c.lineTo(w * 0.75, h * 0.2); c.lineTo(w * 0.25, h * 0.8); c.lineTo(w * 0.75, h * 0.8)
             c.stroke()
-        } else if (name === "globe") {
-            var g = w * 0.38
-            c.arc(cx, cy, g, 0, Math.PI * 2, false)
-            c.moveTo(cx - g, cy); c.lineTo(cx + g, cy)
-            c.stroke()
-            c.beginPath(); c.ellipse(cx - g * 0.45, cy - g, g * 0.9, g * 2); c.stroke()
         } else if (name === "keyboard") {
             c.lineWidth = Math.max(1.2, w * 0.07)
             var kx = w * 0.08, ky = h * 0.24, kw = w * 0.84, kh = h * 0.52, kr = w * 0.08

@@ -57,22 +57,13 @@ if [ "$mode" = wayland ]; then
     exit 1
 fi
 
-# Language picked on the login screen. The greeter (user sddm) writes
-#   user=<name>  lang=<code>
-# to this file; only a known language for this very user is used.
-login_lang=""
-login_file=/var/lib/edukasaun-desktop/login/language
-if [ -r "$login_file" ] && [ "$(sed -n 's/^user=//p' "$login_file" | head -n1)" = "$(id -un)" ]; then
-    login_lang=$(sed -n 's/^lang=//p' "$login_file" | head -n1)
-fi
-# use_language CODE: Tetun, or a locale (1.2.7: any installed one) that is
-# generated on this computer; returns 1 for anything else.
+# The language chosen in Eduka-Settings (Language & Startup): a locale that
+# is installed on this computer (`locale -a`); anything else is ignored and
+# the system language stays. 1.2.8: the login screen no longer picks a
+# language, and Tetun comes with its own Debian language package (a locale
+# like any other) instead of Eduka's LANGUAGE=tet:pt.
 use_language() {
     case "$1" in
-        tet)
-            export LANGUAGE="tet:pt:${LANG%%.*}"
-            return 0
-            ;;
         [a-z][a-z]|[a-z][a-z][a-z]|[a-z][a-z]_[A-Z][A-Z]|[a-z][a-z][a-z]_[A-Z][A-Z])
             loc=$(locale -a 2>/dev/null | grep -i -m1 -x "$1\.utf-\?8")
             [ -n "$loc" ] || return 1
@@ -83,22 +74,10 @@ use_language() {
     esac
     return 1
 }
-if [ -n "$login_lang" ] && use_language "$login_lang"; then
-    export EDUKA_LOGIN_LANGUAGE="$login_lang"
-else
-    login_lang=""
-fi
-
-# The language chosen in Eduka-Settings (Language & Startup) when the login
-# screen chose none. Tetun has no system language pack: Eduka uses its own
-# Tetun translation, other programs fall back to Portuguese.
 eduka_menu_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/eduka-desktop/menu/settings.json"
-if [ -z "$login_lang" ] && [ -r "$eduka_menu_cfg" ]; then
+if [ -r "$eduka_menu_cfg" ]; then
     eduka_lang=$(sed -n 's/.*"language": *"\([A-Za-z_]*\)".*/\1/p' "$eduka_menu_cfg" | head -n1)
     [ "$eduka_lang" = "system" ] || use_language "$eduka_lang" || true
 fi
-# A language chosen in Eduka-Settings during this session counts from then on.
-EDUKA_SESSION_START=$(date +%s)
-export EDUKA_SESSION_START
 
 exec startlxqt

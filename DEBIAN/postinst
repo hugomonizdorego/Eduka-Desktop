@@ -132,12 +132,16 @@ fi
 if [ -d /etc/sddm.conf.d ] || command -v sddm >/dev/null 2>&1; then
     mkdir -p /etc/sddm.conf.d
     printf '# Edukasaun OS: use the Edukasaun login screen (read last).\n[Theme]\nCurrent=edukasaun\n' > /etc/sddm.conf.d/zz-edukasaun-theme.conf
-    # The login screen stores the language picked there for the session
-    # (eduka-desktop-session checks the user name and the language).
-    if getent passwd sddm >/dev/null 2>&1; then
-        mkdir -p /var/lib/edukasaun-desktop/login
-        chown sddm: /var/lib/edukasaun-desktop/login 2>/dev/null || true
+    # 1.2.8: the login screen no longer writes the language picked there:
+    # its folder (now only the fingerprint flag) belongs to root again, the
+    # old language file and the languages= line of 1.2.7 go.
+    if [ -d /var/lib/edukasaun-desktop/login ]; then
+        rm -f /var/lib/edukasaun-desktop/login/language
+        chown root:root /var/lib/edukasaun-desktop/login
         chmod 0755 /var/lib/edukasaun-desktop/login
+    fi
+    if [ -f "$user_conf" ]; then
+        sed -i '/^languages=/d' "$user_conf"
     fi
 fi
 # SDDM 0.21 with only the Qt 6 greeter loads a theme only with QtVersion=6;

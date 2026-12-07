@@ -43,6 +43,8 @@ BRAND_REVISION = "0.11-official-logo"
 ASSET_REVISION = "1.1.29-edukasaunos"
 # 1.2.8: the clock of Eduka-Panel shows the seconds (switched on once).
 CLOCK_REVISION = "1.2.8-seconds"
+# 1.2.8: Eduka no longer offers its own Tetun (a choice of it is undone once).
+LANGUAGE_REVISION = "1.2.8-tetun-package"
 MAX_FAVORITES = 5
 APP_ID = "eduka-desktop"
 THEME_DEFAULT = "Eduka-Default-Theme"
@@ -1387,21 +1389,22 @@ def apply_desktop_theme(theme=None):
 
 # ---------------------------------------------------------------------------
 # Languages. Eduka follows the system language chosen at boot (live) or by
-# the installer (locales, LANG). Tetun has no system language pack yet, so
-# Eduka carries its own Tetun translation; it can be chosen in Eduka-Settings.
+# the installer (locales, LANG), or the language an account chooses in
+# Eduka-Settings → Language & Startup (1.2.7: any installed locale).
+# 1.2.8: Tetun comes with its official Debian language package (a locale like
+# any other); Eduka no longer adds Tetun to the list or sets LANGUAGE=tet:pt,
+# and keeps its Tetun translation for a session in Tetun.
 # Catalogs: /usr/share/edukasaun-desktop/i18n/<lang>.json {"English": "..."}.
 # ---------------------------------------------------------------------------
-LANGUAGES = [('system', 'System language'), ('tet', 'Tetun (Tetum)')]
 I18N_DIRS = [Path('/usr/share/edukasaun-desktop/i18n'),
              Path(__file__).resolve().parents[2]/'share'/'edukasaun-desktop'/'i18n']
-# 1.2.7: any installed language can be chosen (Eduka-Settings → Language &
-# Startup); a code is Tetun or a locale like pt_PT, id_ID, fil_PH.
-LANGUAGE_CODE = re.compile(r'tet|[a-z]{2,3}(?:_[A-Z]{2})?')
+# A language code: a locale like pt_PT, id_ID, fil_PH, or a language alone.
+LANGUAGE_CODE = re.compile(r'[a-z]{2,3}(?:_[A-Z]{2})?')
 _INSTALLED = {}
 
 def installed_languages():
     """[(code, name in that language)] of the languages this computer can
-    show (`locale -a`, UTF-8), and Tetun (Eduka's own translation)."""
+    show (`locale -a`, UTF-8)."""
     if 'list' in _INSTALLED:
         return _INSTALLED['list']
     codes = []
@@ -1413,8 +1416,6 @@ def installed_languages():
         m = re.fullmatch(r'([a-z]{2,3}(?:_[A-Z]{2})?)\.(?:utf8|UTF-8)', line.strip())
         if m and m.group(1) not in codes:
             codes.append(m.group(1))
-    if 'tet' not in codes:
-        codes.append('tet')
     out_list = []
     for code in codes:
         out_list.append((code, language_name(code)))
@@ -1422,12 +1423,13 @@ def installed_languages():
     _INSTALLED['list'] = out_list
     return out_list
 
-# The usual names where Qt's differ ("American English", "Indonesia").
+# The usual names where Qt's differ ("American English", "Indonesia"); Qt
+# does not know Tetun.
 LANGUAGE_NAMES = {'en': 'English', 'id': 'Bahasa Indonesia', 'ms': 'Bahasa Melayu', 'tl': 'Filipino', 'fil': 'Filipino'}
 
 def language_name(code):
     """The name of a language in itself: 'Português (Portugal)', 'Tetun'."""
-    if code == 'tet':
+    if code.split('_')[0] == 'tet':
         return 'Tetun'
     try:
         from PyQt5.QtCore import QLocale
@@ -1470,65 +1472,16 @@ def system_language():
         value=os.environ.get(var, '')
         for part in value.split(':'):
             first=part.split('.')[0].split('@')[0]
-            # 'tet' in LANGUAGE comes from the Tetun choice itself, or from
-            # the Tetun language pack chosen for the whole system.
-            if first == 'tet' and tetun_pack_installed():
-                return 'tet'
-            if first and first not in ('C', 'POSIX', 'tet'):
+            if first and first not in ('C', 'POSIX'):
                 return first
     return 'en'
-
-TETUN_PACK = 'eduka-language-pack-tet'
-
-def tetun_pack_installed():
-    """The Tetun language pack (eduka-language-pack-tet) gives other
-    programs Tetun texts too (gettext and Qt translations under
-    /usr/share/locale/tet)."""
-    if 'tet' in _PACK_CACHE:
-        return _PACK_CACHE['tet']
-    found=False
-    d=Path('/usr/share/locale/tet/LC_MESSAGES')
-    try:
-        found=d.is_dir() and any(d.iterdir())
-    except Exception:
-        found=False
-    if not found and shutil.which('dpkg-query'):
-        # Ask dpkg (its database is not read directly).
-        try:
-            out=subprocess.run(['dpkg-query', '-W', '-f=${db:Status-Abbrev}', TETUN_PACK], capture_output=True, text=True, timeout=5).stdout
-            found=out.startswith('ii')
-        except Exception:
-            found=False
-    _PACK_CACHE['tet']=found
-    return found
-
-_PACK_CACHE = {}
-
-SESSION_LANGUAGE_KEYS = ('LANGUAGE',)
-
-def sync_session_language(choice):
-    """Tetun for the whole desktop: with the language pack installed, the
-    LXQt session gets LANGUAGE=tet:pt:en, so every program that has a Tetun
-    translation uses it after the next login (others fall back to
-    Portuguese, then English). 'system' removes it again.
-    Returns 'set', 'removed' or ''."""
-    conf=_home('.config', 'lxqt', 'session.conf')
-    current=_get_ini_value(conf, 'Environment', 'LANGUAGE')
-    if choice == 'tet' and tetun_pack_installed():
-        if current != 'tet:pt:en':
-            _set_ini_value(conf, 'Environment', 'LANGUAGE', 'tet:pt:en'); return 'set'
-        return ''
-    if current and current.startswith('tet'):
-        _remove_ini_value(conf, 'Environment', 'LANGUAGE'); return 'removed'
-    return ''
 
 _LANG_CACHE={'stamp': None, 'lang': 'en'}
 
 def ui_language():
-    """The language of Eduka: the one chosen in Eduka-Settings (1.2.7: any
-    installed language, Tetun too) or on the login screen, otherwise the
-    system language. The login screen counts for its session; a choice made
-    in Eduka-Settings during the session counts from then on."""
+    """The language of Eduka: the one chosen in Eduka-Settings → Language &
+    Startup (any installed language; it counts at once), otherwise the
+    system language."""
     try:
         st=menu_config_path().stat().st_mtime_ns
     except Exception:
@@ -1538,19 +1491,7 @@ def ui_language():
             choice=str(read_menu_config().get('language', 'system') or 'system')
         except Exception:
             choice='system'
-        login=os.environ.get('EDUKA_LOGIN_LANGUAGE', '')
-        try:
-            started=float(os.environ.get('EDUKA_SESSION_START') or 0)
-        except ValueError:
-            started=0.0
-        chosen_now=bool(started) and st is not None and st / 1e9 > started + 5
-        if LANGUAGE_CODE.fullmatch(choice) and (chosen_now or not LANGUAGE_CODE.fullmatch(login)):
-            lang=choice
-        elif LANGUAGE_CODE.fullmatch(login):
-            lang=login
-        else:
-            lang=system_language()
-        _LANG_CACHE['lang']=lang
+        _LANG_CACHE['lang']=choice if LANGUAGE_CODE.fullmatch(choice) else system_language()
         _LANG_CACHE['stamp']=st if st is not None else time.time()
     return _LANG_CACHE['lang']
 
@@ -1565,7 +1506,6 @@ def _catalog(lang=None):
     base=lang.split('_')[0]
     if base != lang: names.append(base)
     names.append(lang)
-    if lang == 'tet': names=['tet']
     for name in names:
         for d in I18N_DIRS:
             path=d/f'{name}.json'
@@ -1731,7 +1671,7 @@ def install_translations(app=None):
                  add_action=QMenu.addAction, add_menu=QMenu.addMenu, action_text=QAction.setText)
     if ui_language().startswith('en') and not _RECORD:
         return
-    if ui_language() == 'tet':
+    if ui_language().split('_')[0] == 'tet':
         # Dates in Timor-Leste are written with the Portuguese month names.
         from PyQt5.QtCore import QLocale
         QLocale.setDefault(QLocale(QLocale.Portuguese, QLocale.Portugal))
@@ -2923,7 +2863,23 @@ def read_panel_config():
     if changed:
         write_json(panel_config_path(), data)
     return data
-def read_menu_config(): return read_json(menu_config_path(), DEFAULT_MENU)
+def read_menu_config():
+    data=read_json(menu_config_path(), DEFAULT_MENU)
+    if data.get('language') == 'tet' and data.get('_language_revision') != LANGUAGE_REVISION:
+        # Once, after the update to 1.2.8: Tetun chosen in Eduka's own list
+        # (gone) becomes the Tetun locale of the system when there is one,
+        # else the system language; LANGUAGE=tet:pt:en of the LXQt session goes.
+        tetun=[code for code, _name in installed_languages() if code.split('_')[0] == 'tet']
+        data['language']=tetun[0] if tetun else 'system'
+        try:
+            conf=_home('.config', 'lxqt', 'session.conf')
+            if str(_get_ini_value(conf, 'Environment', 'LANGUAGE') or '').startswith('tet'):
+                _remove_ini_value(conf, 'Environment', 'LANGUAGE')
+        except Exception:
+            pass
+        data['_language_revision']=LANGUAGE_REVISION
+        write_json(menu_config_path(), data)
+    return data
 def read_desktop_config():
     data=read_json(desktop_config_path(), DEFAULT_DESKTOP)
     changed=False
@@ -4143,8 +4099,8 @@ def locale_keys():
     """['pt_BR', 'pt'], ['id_ID', 'id'], ['tet', 'pt_PT', 'pt'] …: the order in
     which translated names (Name[pt_BR]) of applications are used."""
     lang=ui_language()
-    if lang == 'tet':
-        return ['tet', 'pt_PT', 'pt']    # Tetun, else Portuguese (as in Timor-Leste)
+    if lang.split('_')[0] == 'tet':      # Tetun, else Portuguese (as in Timor-Leste)
+        return list(dict.fromkeys([lang, 'tet', 'pt_PT', 'pt']))
     if not lang or lang.startswith(('en', 'C')):
         return []
     keys=[lang]

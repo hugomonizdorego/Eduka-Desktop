@@ -212,13 +212,14 @@ PAGES = {
         'start an Eduka-Desktop login session',
         ['[**--wayland**]'],
         ['**eduka-desktop-session** is started by the display manager for the Eduka-Desktop session '
-         '(/usr/share/xsessions/edukasaun-desktop.desktop). It applies the language chosen on the login screen, '
+         '(/usr/share/xsessions/edukasaun-desktop.desktop). It applies the language chosen in Eduka-Settings '
+         '(Language & Startup) when that locale is installed, '
          'prepares the LXQt settings of the account (lxqt-panel and lxqt-notificationd stay off, because '
          'Eduka-Panel replaces them; the Super key opens Eduka-Desktop), makes sure LXQt knows a window manager '
          'and starts LXQt with **startlxqt**; LXQt then starts Eduka-Panel and Eduka-Desktop from '
          '/etc/xdg/autostart.'],
         [('--wayland', 'Start LXQt on Wayland (startlxqtwayland). For tests only; not offered on the login screen.')],
-        [('/var/lib/edukasaun-desktop/login/language', 'language chosen on the login screen'),
+        [('~/.config/eduka-desktop/menu/settings.json', 'the language chosen in Eduka-Settings'),
          ('~/.config/lxqt/session.conf', 'LXQt session settings (window manager; compositor for --wayland)'),
          ('~/.config/autostart/lxqt-panel.desktop', 'switches lxqt-panel off (Hidden=true, written by Eduka)'),
          ('~/.config/lxqt/globalkeyshortcuts.conf', 'LXQt shortcuts; Eduka adds Super_L for the start menu')],

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
 // Round button of the rail beside the login cards (0.11 RC3): an icon, a
-// short caption under it (language or keyboard layout) and a tooltip.
+// short caption under it (the keyboard layout) and a tooltip.
 import QtQuick 2.15
 
 Rectangle {
