@@ -1657,6 +1657,15 @@ class Streamer(QWidget):
     piece = pyqtSignal(str)
 
 
+# 1.2.8: the chat page of each AI in the web browser, for a question without
+# a key ({q}: the question in the address; it is also put in the clipboard).
+AI_WEB = {'claude': 'https://claude.ai/new?q={q}', 'openai': 'https://chatgpt.com/?q={q}',
+          'gemini': 'https://gemini.google.com/app', 'copilot': 'https://copilot.microsoft.com/?q={q}',
+          'deepseek': 'https://chat.deepseek.com/', 'grok': 'https://grok.com/?q={q}'}
+AI_NAMES = {'claude': 'Claude', 'openai': 'ChatGPT', 'gemini': 'Gemini', 'copilot': 'Copilot', 'deepseek': 'DeepSeek',
+            'grok': 'Grok', 'compatible': 'Server', 'ollama': 'Ollama'}
+
+
 def ai_error_text(err):
     if err.startswith('request: '):
         return _('The request was not accepted: ') + err[9:]
@@ -1665,64 +1674,130 @@ def ai_error_text(err):
             'permission': _('This key may not use this model.'), 'model': _('This model does not exist (check the name).'),
             'busy': _('Too many questions at once; wait a moment.'), 'server': _('The AI service has a problem; try later.'),
             'offline': _('No connection to the AI service (internet, or Ollama not running).'),
-            'refusal': _('The AI declined to answer this request.')}.get(err, err)
+            'refusal': _('The AI declined to answer this request.'),
+            'web': _('Microsoft Copilot answers only in the web browser; for answers here choose another AI '
+                     '(Eduka-Settings → Eduka-Norra → Features → AI).')}.get(err, err)
 
 
-def ai_ask(notch, messages, system, on_piece, translate_to=None, text=''):
-    cfg = notch.cfg
-    if cfg['ai_provider'] in ('openai', 'gemini', 'compatible'):
-        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API.
+def ai_in_browser(cfg):
+    """True when the chosen AI answers in the web browser: Copilot always,
+    Claude, ChatGPT, Gemini, DeepSeek and Grok while they have no key."""
+    provider = cfg['ai_provider']
+    if provider == 'copilot':
+        return True
+    if provider == 'claude':
+        import eduka_notch_claude as cl
+        return not cl.key_present(nd.read_key())
+    if provider in ('openai', 'gemini', 'deepseek', 'grok'):
         import eduka_norra_ai as nai
-        model = {'openai': cfg.get('openai_model'), 'gemini': cfg.get('gemini_model'),
-                 'compatible': cfg.get('compatible_model')}[cfg['ai_provider']]
-        if translate_to:
-            import eduka_notch_claude as cl
-            lang = dict(cl.LANGUAGES).get(translate_to, translate_to)
-            return nai.ask(cfg['ai_provider'], [{'role': 'user', 'content': text}],
-                           system=f'Translate the text into {lang}. Keep the meaning, the tone and the line breaks. '
-                                  'Reply with the translation only.',
-                           model=model, url=cfg.get('compatible_url', ''), on_text=on_piece)
-        return nai.ask(cfg['ai_provider'], messages, system=system, model=model, url=cfg.get('compatible_url', ''),
-                       on_text=on_piece)
-    if cfg['ai_provider'] == 'ollama':
+        return not nai.read_key(provider)
+    return False
+
+
+def ai_web_address(provider, question):
+    import urllib.parse
+    return AI_WEB.get(provider, AI_WEB['openai']).replace('{q}', urllib.parse.quote(question[:1500]))
+
+
+def ai_ask(notch, messages, system, on_piece):
+    cfg = notch.cfg
+    provider = cfg['ai_provider']
+    if provider == 'copilot':
+        return '', 'web'
+    if provider in ('openai', 'gemini', 'deepseek', 'grok', 'compatible'):
+        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API;
+        # 1.2.8: DeepSeek and Grok.
+        import eduka_norra_ai as nai
+        return nai.ask(provider, messages, system=system, model=cfg.get(provider + '_model') or '',
+                       url=cfg.get('compatible_url', ''), on_text=on_piece)
+    if provider == 'ollama':
         import eduka_notch_ollama as ol
-        if translate_to:
-            import eduka_notch_claude as cl
-            lang = dict(cl.LANGUAGES).get(translate_to, translate_to)
-            return ol.ask([{'role': 'user', 'content': text}],
-                          system=f'Translate the text into {lang}. Reply with the translation only.',
-                          model=cfg['ollama_model'], url=cfg['ollama_url'] or ol.DEFAULT_URL, on_text=on_piece)
         return ol.ask(messages, system=system, model=cfg['ollama_model'], url=cfg['ollama_url'] or ol.DEFAULT_URL, on_text=on_piece)
     import eduka_notch_claude as cl
-    if translate_to:
-        return cl.translate(text, translate_to, model=cfg['ai_model'] or cl.DEFAULT_MODEL, api_key=nd.read_key(), on_text=on_piece)
     return cl.ask(messages, system=system, model=cfg['ai_model'] or cl.DEFAULT_MODEL, api_key=nd.read_key(), on_text=on_piece)
 
 
 class AiPage(Page):
+    """The AI chat. 1.2.8: the AI is chosen here too (Claude, ChatGPT,
+    Gemini, Copilot, DeepSeek, Grok, a server, Ollama); without a key the
+    question opens in the chat page of that AI in the web browser."""
+
     def build(self):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
-        self.view = QTextBrowser(); self.view.setOpenExternalLinks(True); v.addWidget(self.view, 1)
+        self.view = QTextBrowser(); self.view.setOpenLinks(False)       # 1.2.8: links without xdg-open
+        self.view.anchorClicked.connect(lambda url: (self.notch.close_notch(), open_path(url.toString())))
+        v.addWidget(self.view, 1)
+        self.pick = QComboBox(); self.pick.setAccessibleName(_('AI'))
+        for key, _name in self.notch_providers():
+            self.pick.addItem(_(AI_NAMES.get(key, key)), key)
+        self.pick.setToolTip(_('The AI that answers (Eduka-Settings → Eduka-Norra → Features → AI)'))
+        self.pick.currentIndexChanged.connect(self.choose)
         self.edit = QLineEdit(); self.edit.setPlaceholderText(_('Ask something, in any language…'))
         self.edit.returnPressed.connect(self.send)
         self.send_btn = self.button(_('Send'), 'document-send', self.send, primary=True)
         v.addLayout(self.row(self.edit, self.send_btn, self.button(_('New chat'), 'document-new', self.new), stretch_at=0))
-        self.status_line = self.sub(); v.addWidget(self.status_line)
+        self.status_line = self.sub()
+        v.addLayout(self.row(self.pick, self.status_line, stretch_at=1))
         self.history = [m for m in nd.load('chat', []) if isinstance(m, dict) and m.get('role') in ('user', 'assistant')][-20:]
         self.streamer = Streamer(); self.streamer.piece.connect(self.add_piece); self.partial = ''
+
+    @staticmethod
+    def notch_providers():
+        from eduka_notch import PROVIDERS
+        return PROVIDERS
 
     def focus(self):
         self.edit.setFocus()
 
+    def apply_config(self):
+        self.pick.blockSignals(True)
+        self.pick.setCurrentIndex(max(0, self.pick.findData(self.cfg['ai_provider'])))
+        self.pick.blockSignals(False)
+
+    def choose(self, _i=0):
+        """Another AI chosen in the tab: kept in the settings of Eduka-Norra."""
+        key = self.pick.currentData()
+        if not key or key == self.cfg['ai_provider']:
+            return
+        self.cfg['ai_provider'] = key
+        try:
+            from eduka_common import read_panel_config, save_panel_config
+            n = dict(read_panel_config().get('notch') or {}); n['ai_provider'] = key
+            save_panel_config({'notch': n})
+        except Exception:
+            pass
+        self.refresh()
+
     def refresh(self):
         cfg = self.cfg
-        provider = {'claude': 'Claude · ' + (cfg['ai_model'] or ''),
-                    'openai': 'ChatGPT · ' + (cfg.get('openai_model') or ''),
-                    'gemini': 'Gemini · ' + (cfg.get('gemini_model') or ''),
-                    'compatible': (cfg.get('compatible_url') or _('server')) + ' · ' + (cfg.get('compatible_model') or ''),
-                    }.get(cfg['ai_provider'], 'Ollama · ' + (cfg['ollama_model'] or _('first model')))
-        self.status_line.setText(provider + '  ·  ' + _('Answers can be wrong: check what matters.'))
+        self.apply_config()
+        web = ai_in_browser(cfg)
+        self.send_btn.setText(' ' + (_('In the browser') if web else _('Send')))
+        self.send_btn.setIcon(icon('internet-web-browser' if web else 'document-send'))
+        provider = cfg['ai_provider']
+        if web:
+            name = AI_NAMES.get(provider, provider)
+            self.status_line.setText(
+                (_('Microsoft Copilot answers in the web browser (copilot.microsoft.com).') if provider == 'copilot' else
+                 _('No key for {name}: the question opens in its chat page in the web browser. With a key '
+                   '(Eduka-Settings → Eduka-Norra → Features → AI) the answers come here.').replace('{name}', name))
+                + '  ·  ' + _('Answers can be wrong: check what matters.'))
+        else:
+            model = {'claude': cfg['ai_model'], 'ollama': cfg['ollama_model'] or _('first model')}.get(
+                provider, cfg.get(provider + '_model') or '')
+            where = (cfg.get('compatible_url') or _('server')) if provider == 'compatible' else ''
+            self.status_line.setText(' · '.join(x for x in (where, model) if x) + '  ·  ' +
+                                     _('Answers can be wrong: check what matters.'))
         self.render()
+
+    def ask_in_browser(self, text):
+        """The question goes to the chat page of the AI (and the clipboard)."""
+        provider = self.cfg['ai_provider']
+        QApplication.clipboard().setText(text)
+        self.edit.clear(); self.notch.close_notch()
+        open_path(ai_web_address(provider, text))
+        self.status_line.setText(_('{name} opens in the web browser; the question is also in the clipboard (Ctrl+V).')
+                                 .replace('{name}', AI_NAMES.get(provider, provider)))
 
     def render(self):
         accent = self.notch.palette_colors()[3].name()
@@ -1746,6 +1821,9 @@ class AiPage(Page):
     def send(self):
         text = self.edit.text().strip()
         if not text or not self.send_btn.isEnabled():
+            return
+        if ai_in_browser(self.cfg):
+            self.ask_in_browser(text)
             return
         self.history.append({'role': 'user', 'content': text}); self.edit.clear(); self.partial = ''
         self.send_btn.setEnabled(False); self.status_line.setText(_('Thinking…')); self.render()
@@ -1773,46 +1851,93 @@ class AiPage(Page):
 
 
 class TranslatePage(Page):
+    """1.2.8: a translation service the person chooses (Google Translate,
+    Microsoft Bing Translator, DeepL, LibreTranslate), not an AI
+    (eduka_translate). The choice and the language are remembered."""
+
     def build(self):
-        import eduka_notch_claude as cl
+        import eduka_translate as tr
+        self.tr = tr
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        left = QVBoxLayout(); left.setSpacing(self.s(6))
         self.src = QPlainTextEdit(); self.src.setPlaceholderText(_('Text to translate (Ctrl+Enter translates)'))
         from PyQt5.QtGui import QKeySequence
         from PyQt5.QtWidgets import QShortcut
         for keys in ('Ctrl+Return', 'Ctrl+Enter'):        # 1.2.7
             sc = QShortcut(QKeySequence(keys), self.src); sc.setContext(Qt.WidgetShortcut); sc.activated.connect(self.translate)
-        right = QVBoxLayout()
-        self.target = QComboBox()
-        for code, name in cl.LANGUAGES:
+        saved = nd.load('translate', {}) or {}
+        self.provider = QComboBox(); self.provider.setAccessibleName(_('Translator'))
+        for key, name in tr.PROVIDERS:
+            self.provider.addItem(_(name), key)
+        self.provider.setCurrentIndex(max(0, self.provider.findData(saved.get('provider', 'google'))))
+        self.provider.currentIndexChanged.connect(lambda _i: (self.remember(), self.status_line.setText(self.hint())))
+        left.addWidget(self.provider); left.addWidget(self.src, 1)
+        right = QVBoxLayout(); right.setSpacing(self.s(6))
+        self.target = QComboBox(); self.target.setAccessibleName(_('Translate into'))
+        for code, name in tr.LANGUAGES:
             self.target.addItem(_(name), code)
-        self.target.setCurrentIndex(max(0, self.target.findData(self.cfg['translate_to'])))
+        self.target.setCurrentIndex(max(0, self.target.findData(saved.get('target') or self.cfg['translate_to'])))
+        self.target.currentIndexChanged.connect(lambda _i: self.remember())
         self.go = self.button(_('Translate'), 'preferences-desktop-locale', self.translate, primary=True)
         self.go.setToolTip(_('Translate') + '  (Ctrl+Enter)')
         right.addLayout(self.row(self.target, self.go, stretch_at=0))
         self.out = QPlainTextEdit(); self.out.setReadOnly(True); right.addWidget(self.out, 1)
-        self.status_line = self.sub()
-        right.addLayout(self.row(self.status_line, self.button(_('Copy'), 'edit-copy',
-                                                               lambda: QApplication.clipboard().setText(self.out.toPlainText())), stretch_at=0))
-        row.addWidget(self.src, 1); row.addLayout(right, 1)
-        self.streamer = Streamer(); self.streamer.piece.connect(lambda piece: self.out.insertPlainText(piece))
+        self.status_line = self.sub(); self.status_line.setWordWrap(True)
+        right.addWidget(self.status_line)
+        right.addLayout(self.row(None, self.button(_('In the browser'), 'internet-web-browser', self.web),
+                                 self.button(_('Copy'), 'edit-copy', lambda: QApplication.clipboard().setText(self.out.toPlainText())),
+                                 stretch_at=0))
+        row.addLayout(left, 1); row.addLayout(right, 1)
+        self.status_line.setText(self.hint())
+
+    def hint(self):
+        name = self.tr.NAMES.get(self.provider.currentData(), 'Google Translate')
+        return _('The text goes to {name}.').replace('{name}', name)
+
+    def remember(self):
+        nd.save('translate', {'provider': self.provider.currentData(), 'target': self.target.currentData()})
 
     def focus(self):
         self.src.setFocus()
+
+    def web(self):
+        text = self.src.toPlainText().strip()
+        self.notch.close_notch()
+        from eduka_notch import open_path
+        open_path(self.tr.web_page(text, self.target.currentData(), self.provider.currentData(),
+                                   server=self.cfg.get('libre_url', '')))
 
     def translate(self):
         text = self.src.toPlainText().strip()
         if not text or not self.go.isEnabled():
             return
+        provider, target = self.provider.currentData(), self.target.currentData()
         self.out.clear(); self.go.setEnabled(False); self.status_line.setText(_('Translating…'))
-        target = self.target.currentData()
+        server = self.cfg.get('libre_url', '')
+        tr = self.tr
+
+        def work():
+            try:
+                return tr.translate(text, target, provider=provider, server=server)
+            except tr.TranslateError as e:
+                return str(e)
 
         def done(res):
             self.go.setEnabled(True)
-            answer, err = res if isinstance(res, tuple) else ('', str(res))
-            self.status_line.setText(ai_error_text(err) if err else '')
-            if answer:
-                self.out.setPlainText(answer)
-        run_in_thread(self, lambda: ai_ask(self.notch, [], '', self.streamer.piece.emit, translate_to=target, text=text), done)
+            name = tr.NAMES.get(provider, provider)
+            if isinstance(res, tuple):
+                out, lang = res
+                self.out.setPlainText(out)
+                src = tr.LANGUAGE_NAMES.get(str(lang or '').split('-')[0].lower(), '')
+                self.status_line.setText(name + (' · ' + _('from {language}').replace('{language}', _(src)) if src else ''))
+                return
+            reasons = {'offline': _('No connection to {name}. Is the internet on?'),
+                       'busy': _('{name} is busy or asks for a pause. Try again in a minute, or "In the browser".'),
+                       'key': _('{name} needs a key: Eduka-Settings → Eduka-Norra → Features → Translation.'),
+                       'language': _('{name} does not know this language. Google Translate knows Tetun.'),
+                       'server': _('{name} did not answer as expected. Try "In the browser" or another translator.')}
+            self.status_line.setText(reasons.get(res, _('{name}: {error}').replace('{error}', str(res))).replace('{name}', name))
+        run_in_thread(self, work, done)
 
 
 # ---------------------------------------------------------------- Shelf & drop

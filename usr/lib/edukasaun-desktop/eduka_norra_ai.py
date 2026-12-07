@@ -13,6 +13,13 @@ Anthropic library) and Ollama (eduka_notch_ollama). Eduka-Norra adds:
                 LocalAI, vLLM, LM Studio, OpenRouter …): its address ends
                 with /v1
 
+1.2.8 adds two more that speak the OpenAI API:
+
+    deepseek    DeepSeek (api.deepseek.com)
+    grok        Grok through the xAI API (api.x.ai)
+
+and keeps the keys of the translation services (eduka_translate).
+
 The answers stream in (Server-Sent Events). Each service has its own key in
 ~/.config/eduka-norra/keys/<service>, a file only the account can read
 (never in panel.json or a backup); only the address chosen is contacted.
@@ -36,8 +43,15 @@ KEY_DIR = NORRA_DIR/'keys'
 USAGE_FILE = NORRA_DIR/'ai-usage.json'
 OPENAI_URL = 'https://api.openai.com/v1'
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta'
-SERVICES = ('openai', 'gemini', 'compatible', 'github')
-USER_AGENT = 'Eduka-Norra/1.2.7 (Edukasaun Desktop Suite)'
+DEEPSEEK_URL = 'https://api.deepseek.com'
+XAI_URL = 'https://api.x.ai/v1'
+# The services that speak the OpenAI API with a key: address, first model.
+OPENAI_LIKE = {'openai': (OPENAI_URL, 'gpt-4o-mini'), 'deepseek': (DEEPSEEK_URL, 'deepseek-chat'),
+               'grok': (XAI_URL, 'grok-4')}
+SERVICES = ('openai', 'gemini', 'compatible', 'github', 'deepseek', 'grok',
+            # 1.2.8: the keys of the translation services (eduka_translate)
+            'google_translate', 'microsoft_translator', 'deepl', 'libretranslate')
+USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite)'
 
 
 # ---------------------------------------------------------------- keys
@@ -148,8 +162,9 @@ def ask(service, messages, system='', model='', url='', on_text=None, timeout=30
     messages: [{'role': 'user'|'assistant', 'content': text}]."""
     if service == 'gemini':
         return _ask_gemini(messages, system, model or 'gemini-2.0-flash', on_text, timeout)
-    if service == 'openai':
-        base, key = OPENAI_URL, read_key('openai')
+    first_model = ''
+    if service in OPENAI_LIKE:
+        (base, first_model), key = OPENAI_LIKE[service], read_key(service)
         if not key:
             return '', 'key'
     elif service == 'compatible':
@@ -158,9 +173,9 @@ def ask(service, messages, system='', model='', url='', on_text=None, timeout=30
             return '', 'request: ' + 'the address of the server is missing'
     else:
         return '', 'request: unknown service'
-    body = {'model': model or ('gpt-4o-mini' if service == 'openai' else ''), 'stream': True,
+    body = {'model': model or first_model, 'stream': True,
             'messages': ([{'role': 'system', 'content': system}] if system else []) + list(messages)}
-    if service == 'openai':
+    if service in ('openai', 'deepseek'):
         body['stream_options'] = {'include_usage': True}
     headers = {'Content-Type': 'application/json', 'User-Agent': USER_AGENT, 'Accept': 'text/event-stream'}
     if key:

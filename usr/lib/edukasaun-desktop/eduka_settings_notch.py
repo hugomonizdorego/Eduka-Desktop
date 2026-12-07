@@ -446,7 +446,7 @@ class NotchPages:
             w = alive(key)
             if w is not None:
                 w.setEnabled(cfg['notifications'])
-        for service in ('claude', 'ollama', 'openai', 'gemini', 'compatible'):
+        for service in ('claude', 'ollama', 'openai', 'gemini', 'compatible', 'copilot', 'deepseek', 'grok'):
             for w in self._nt_refs.get(service + '_rows', []):
                 w.setVisible(cfg['ai_provider'] == service)
         for key in ('buddy_kind', 'buddy_color', 'buddy_size', 'buddy_sleep'):
@@ -842,7 +842,7 @@ class NotchPages:
 
     def _nt_ai_card(self, p):
         import eduka_notch_claude as cl
-        ai = p.new_card('AI chat and translation')
+        ai = p.new_card('AI chat')
         f = UI.form()
         f.addRow('AI:', self._nt_combo('ai_provider'))
         claude_rows, ollama_rows = [], []
@@ -902,9 +902,10 @@ class NotchPages:
         for label, field in (('Ollama address:', ol_url), ('Ollama model:', model_row)):
             f.addRow(label, field)
             ollama_rows.extend(_last_row(f))
-        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API.
+        # 1.2.7: ChatGPT, Gemini and servers that speak the OpenAI API;
+        # 1.2.8: Copilot (web browser), DeepSeek and Grok.
         import eduka_norra_ai as nai
-        rows = {'openai': [], 'gemini': [], 'compatible': []}
+        rows = {'openai': [], 'gemini': [], 'compatible': [], 'copilot': [], 'deepseek': [], 'grok': []}
 
         def key_field(service, placeholder):
             field = QLineEdit(); field.setEchoMode(QLineEdit.Password); field.setPlaceholderText(placeholder)
@@ -922,21 +923,47 @@ class NotchPages:
                                            ('API key:', key_field('gemini', 'AIza…')))),
                                ('compatible', (('Server address:', self._nt_line('compatible_url', 'http://server:8000/v1')),
                                                ('Model:', self._nt_line('compatible_model', '')),
-                                               ('API key:', key_field('compatible', _('(when the server wants one)')))))):
+                                               ('API key:', key_field('compatible', _('(when the server wants one)'))))),
+                               ('copilot', (('Copilot:', _wrapped(_('Microsoft Copilot has no key for programs: the '
+                                                                     'question opens on copilot.microsoft.com in the web '
+                                                                     'browser.'))),)),
+                               ('deepseek', (('DeepSeek model:', self._nt_line('deepseek_model', 'deepseek-chat')),
+                                             ('API key:', key_field('deepseek', 'sk-…')))),
+                               ('grok', (('Grok model:', self._nt_line('grok_model', 'grok-4')),
+                                         ('API key:', key_field('grok', 'xai-…'))))):
             for label, field in items:
                 f.addRow(label, field)
                 rows[service].extend(_last_row(f))
         for service, widgets in rows.items():
             self._nt_refs[service + '_rows'] = widgets
-        f.addRow('Translate into:', self._nt_combo('translate_to', cl.LANGUAGES))
         ai.addLayout(f)
-        ai.addWidget(UI.hint_label('Claude needs the internet and an API key of the school (console.anthropic.com); '
-                                   'Claude Opus 5.5 gives the best answers. ChatGPT (platform.openai.com) and Gemini '
-                                   '(aistudio.google.com) need their own key. Ollama, or a server that speaks the '
-                                   'OpenAI API, runs models on this computer or a school server, without the internet. '
-                                   'Only what is typed in the AI chat, the translation or to the Buddy is sent.'))
+        ai.addWidget(UI.hint_label('Without a key, Claude, ChatGPT, Gemini, DeepSeek and Grok open their own chat page '
+                                   'in the web browser with the question (sign in there when the page asks). With an '
+                                   'API key of the school the answers come into Eduka-Norra: Claude '
+                                   '(console.anthropic.com, Claude Opus 5.5 gives the best answers), ChatGPT '
+                                   '(platform.openai.com), Gemini (aistudio.google.com), DeepSeek '
+                                   '(platform.deepseek.com) and Grok (console.x.ai). Ollama, or a server that speaks '
+                                   'the OpenAI API, runs models on this computer or a school server, without the '
+                                   'internet. Only what is typed in the AI chat or to the Buddy is sent.'))
         self._nt_refs['claude_rows'] = claude_rows; self._nt_refs['ollama_rows'] = ollama_rows
         self._nt_sdk_status()
+        # 1.2.8: the Translation tab uses translation services, not an AI.
+        trc = p.new_card('Translation')
+        tf = UI.form()
+        for label, service, placeholder in (('Google Translate key:', 'google_translate', _('(not needed) AIza…')),
+                                            ('Microsoft Translator key:', 'microsoft_translator',
+                                             _('(not needed) key:region')),
+                                            ('DeepL key:', 'deepl', _('…:fx for the free plan'))):
+            tf.addRow(label, key_field(service, placeholder))
+        tf.addRow('LibreTranslate server:', self._nt_line('libre_url', 'http://server:5000'))
+        tf.addRow('LibreTranslate key:', key_field('libretranslate', _('(when the server wants one)')))
+        trc.addLayout(tf)
+        trc.addWidget(UI.hint_label('The Translation tab of Eduka-Norra sends the text to the translator chosen there '
+                                    '(Google Translate, Microsoft Bing Translator, DeepL or LibreTranslate), not to an '
+                                    'AI. Google Translate and Bing work without a key; a key of the school (Google '
+                                    'Cloud Translation, Microsoft Translator of Azure) is used when it is given. DeepL '
+                                    'needs a key (deepl.com, the free plan too). LibreTranslate runs on a server of '
+                                    'the school. Google Translate knows Tetun.'))
 
     def _nt_sdk_status(self):
         import eduka_notch_claude as cl
@@ -1140,6 +1167,12 @@ def _left(widget):
     """A control of a fixed width on the left of its row."""
     row = QHBoxLayout(); row.setContentsMargins(0, 0, 0, 0); row.addWidget(widget); row.addStretch(1)
     return row
+
+
+def _wrapped(text):
+    """A plain text field that wraps (1.2.8)."""
+    lab = QLabel(text); lab.setWordWrap(True)
+    return lab
 
 
 def _last_row(form):

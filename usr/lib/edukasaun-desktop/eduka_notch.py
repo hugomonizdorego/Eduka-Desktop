@@ -140,8 +140,13 @@ TOGGLES = (('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('awake', 'Keep awake'
            ('mic', 'Microphone off'), ('dnd', 'Do Not Disturb'), ('night', 'Night light'), ('lock', 'Lock'))
 BUDDIES = (('cat', 'Cat'), ('dog', 'Dog'), ('owl', 'Owl'))
 BUDDY_COLORS = (('orange', 'Orange'), ('grey', 'Grey'), ('black', 'Black'), ('white', 'White'), ('brown', 'Brown'))
+# 1.2.8: the person chooses the AI. Without a key, Claude, ChatGPT, Gemini,
+# DeepSeek and Grok open their own chat page in the web browser; Microsoft
+# Copilot has no key for programs and always opens copilot.microsoft.com.
 PROVIDERS = (('claude', 'Claude (Anthropic, internet)'), ('openai', 'ChatGPT (OpenAI, internet)'),
-             ('gemini', 'Gemini (Google, internet)'), ('compatible', 'A server that speaks the OpenAI API'),
+             ('gemini', 'Gemini (Google, internet)'), ('copilot', 'Microsoft Copilot (in the web browser)'),
+             ('deepseek', 'DeepSeek (internet)'), ('grok', 'Grok (xAI, internet)'),
+             ('compatible', 'A server that speaks the OpenAI API'),
              ('ollama', 'Ollama (on this computer or a school server)'))
 SCALES = {'small': 0.86, 'normal': 1.0, 'large': 1.18}
 # 1.2.7: notifications in the color of the program or site they come from
@@ -198,6 +203,9 @@ OPTIONS = {
     # 1.2.7: more AI services (their keys are kept like the Claude key).
     'openai_model': ('gpt-4o-mini', 'text', None), 'gemini_model': ('gemini-2.0-flash', 'text', None),
     'compatible_url': ('', 'text', None), 'compatible_model': ('', 'text', None),
+    # 1.2.8: DeepSeek and Grok (OpenAI API), LibreTranslate of the school
+    'deepseek_model': ('deepseek-chat', 'text', None), 'grok_model': ('grok-4', 'text', None),
+    'libre_url': ('', 'text', None),
     'ollama_url': ('http://localhost:11434', 'text', None),
     'ollama_model': ('', 'text', None), 'translate_to': ('tet', 'text', None),
     'phone_folder': ('', 'text', None), 'weather_days': (7, 'int', (3, 7)),

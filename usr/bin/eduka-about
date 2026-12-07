@@ -15,8 +15,8 @@ from PyQt5.QtWidgets import (
 
 sys.path.insert(0, '/usr/lib/edukasaun-desktop')
 from eduka_common import (START_ICON, VERSION, BRAND_WORDMARK, BRAND_WORDMARK_LIGHT, EDUKASAUN_WEBSITE, DARK_THEMES,
-                          current_theme, get_icon, icon_theme_setup, install_translations, open_website, place_window,
-                          theme_accent, theme_tokens, dialog_qss, _)
+                          current_theme, get_icon, icon_theme_setup, install_translations, open_target, open_website,
+                          place_window, theme_accent, theme_tokens, dialog_qss, _)
 
 
 class AboutDialog(QDialog):
@@ -58,7 +58,10 @@ class AboutDialog(QDialog):
         root.addWidget(header)
 
         details = QTextBrowser()
-        details.setOpenExternalLinks(True)
+        # 1.2.8: links open with the program of the session (eduka_common),
+        # also where xdg-open does not work (LXQt without qtxdg-tools).
+        details.setOpenLinks(False)
+        details.anchorClicked.connect(lambda url: open_target(url.toString()))
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
             _('Eduka-Notch is now Eduka-Norra (Notch Overlay for Responsive Regions & Activities), its tabs in a new order: Dashboard, Calendar, Apps, Folders, Notes, Wi-Fi & Bluetooth, Music & lyrics … Control and Settings. The important ones are on, the others off (Eduka-Settings → Eduka-Norra → Modules).'),

@@ -574,7 +574,8 @@ class AiUsagePage(Page):
             self.codex_note.setText(_('As Codex wrote it at {time}.').replace('{time}', _clock(codex.get('time'))) if codex.get('time') else '')
         day = (chat.get('days') or {}).get(time.strftime('%Y-%m-%d'), {})
         lines = []
-        names = {'claude': 'Claude', 'openai': 'ChatGPT', 'gemini': 'Gemini', 'compatible': _('Server')}
+        names = {'claude': 'Claude', 'openai': 'ChatGPT', 'gemini': 'Gemini', 'deepseek': 'DeepSeek', 'grok': 'Grok',
+                 'compatible': _('Server')}
         for service, entry in sorted(day.items()):
             lines.append(f"{names.get(service, service)}: " + _('{tokens} tokens in {n} answers today')
                          .replace('{tokens}', _tokens(int(entry.get('in', 0)) + int(entry.get('out', 0))))

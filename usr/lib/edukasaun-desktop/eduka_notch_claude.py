@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Hugo Moniz do Rego and the Edukasaun OS contributors
-"""Claude for Eduka-Norra's AI chat and translation (Edukasaun Desktop Suite 1.1.29).
+"""Claude for Eduka-Norra's AI chat (Edukasaun Desktop Suite 1.1.29; since 1.2.8
+the Translation tab uses translation services, eduka_translate).
 
 Uses Anthropic's official Python SDK (`anthropic`). Debian has no package of
 it, so Eduka-Settings → Eduka-Norra installs it for the account into
@@ -9,7 +10,7 @@ it, so Eduka-Settings → Eduka-Norra installs it for the account into
 a teacher or an administrator switches Claude on; a copy installed for the
 whole computer is used first. Nothing is sent anywhere until a key is set
 (or ANTHROPIC_API_KEY / an `ant auth login` profile exists) and the AI chat
-or translation module is switched on.
+module is switched on.
 
 Refusal fallbacks are on: when Claude declines a request for a safety
 reason, the API retries it on a fallback model (server-side fallback,
@@ -29,8 +30,6 @@ DEFAULT_MODEL = 'claude-opus-5-5'
 # Server-side refusal fallbacks ("default" routing); Haiku has none.
 FALLBACK_MODELS = ('claude-opus-5-5', 'claude-sonnet-5-5')
 FALLBACK_BETA = 'server-side-fallback-2026-07-01'
-LANGUAGES = (('tet', 'Tetun'), ('pt', 'Portuguese'), ('en', 'English'), ('id', 'Indonesian'), ('es', 'Spanish'),
-             ('fr', 'French'), ('zh', 'Chinese'), ('ja', 'Japanese'), ('ko', 'Korean'), ('ar', 'Arabic'))
 CHAT_SYSTEM = ('You are Eduka, the assistant inside Eduka-Norra on Edukasaun OS, a computer system for schools in '
                'Timor-Leste. Students and teachers ask you about lessons, homework, writing and everyday questions. '
                'Answer in the language the person writes in (Tetun, Portuguese, Indonesian, English or another). '
@@ -126,10 +125,3 @@ def ask(messages, system=CHAT_SYSTEM, model=DEFAULT_MODEL, api_key='', effort='m
         answer += '\n…'
     return answer, ''
 
-
-def translate(text, target, model=DEFAULT_MODEL, api_key='', on_text=None):
-    language = dict(LANGUAGES).get(target, target)
-    system = (f'Translate the text the user sends into {language}. Keep the meaning, the tone and the line breaks. '
-              'Reply with the translation only, without notes or quotation marks.')
-    return ask([{'role': 'user', 'content': text}], system=system, model=model, api_key=api_key, effort='low',
-               on_text=on_text)
