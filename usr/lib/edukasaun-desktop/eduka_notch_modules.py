@@ -2481,6 +2481,13 @@ class NotificationsPage(Page):
         self.dnd.setChecked(bool(self.notch.helpers.get('dnd', lambda: False)()))
         self.list.clear()
         center = self.center()
+        # 1.2.8: Eduka-Norra keeps the notifications while it is on (the bell
+        # of Eduka-Panel steps aside): new ones show here at once and are read.
+        if center is not None and hasattr(center, 'changed') and not getattr(self, '_watching', False):
+            self._watching = True
+            center.changed.connect(lambda: self.isVisible() and QTimer.singleShot(0, self.refresh))
+        if center is not None and hasattr(center, 'mark_read') and self.isVisible():
+            QTimer.singleShot(0, center.mark_read)
         items = list(getattr(center, 'items', []) or [])
         for n in items[:60]:
             when = time.strftime('%H:%M', time.localtime(float(n.get('time', 0) or 0)))

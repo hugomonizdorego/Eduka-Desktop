@@ -2119,9 +2119,9 @@ class ActionCenter(PopupFrame):
         self._led=True
         self.blink=QTimer(self); self.blink.timeout.connect(self.blink_led)
 
-        self.update_button=QPushButton(''); self.update_button.setObjectName('acUpdates'); self.update_button.setVisible(False)
-        self.update_button.setCursor(Qt.PointingHandCursor); self.update_button.clicked.connect(lambda: (self.close(), panel.open_eus()))
-        self.bv.addWidget(self.update_button)
+        # 1.2.8: updates are no longer announced here: they come as a
+        # notification (Eduka-Panel, or Eduka-Norra when it is on) and the
+        # update icon of the panel stays.
 
         # Sound and brightness at the bottom, always in reach (not scrolled).
         card=QFrame(); card.setObjectName('acCard'); self.sound_card=card; cl=QGridLayout(card); cl.setContentsMargins(8,6,8,8); cl.setHorizontalSpacing(6); cl.setVerticalSpacing(4)
@@ -2562,9 +2562,6 @@ class ActionCenter(PopupFrame):
             from eduka_parental import minutes_text
             info.append('⏳ '+minutes_text(pc.get('remaining', 0)))
         self.battery_label.setText('  •  '.join(_(x) for x in info))
-        count=int(self.panel.eus_status.get('count',0) or 0) if self.panel.eus_status else 0
-        self.update_button.setVisible(count > 0)
-        if count: self.update_button.setText(f'  {count} update{"s" if count != 1 else ""} available'); self.update_button.setIcon(get_icon(str(EUS_ICON_DIR/'eus-update-available.png'),'system-software-update'))
 
     def update_media(self, streams, players):
         rows=[]; used=set()
@@ -4475,6 +4472,9 @@ class EdukaPanel(QWidget):
             return
         cfg=en.notch_config(read_panel_config().get('notch'), light=hardware_tier() == 'light')
         notch=getattr(self, '_notch', None)
+        # 1.2.8: the bell and the Wi-Fi icons follow at once (on: Eduka-Norra
+        # keeps them; off: they are back in the panel).
+        QTimer.singleShot(0, lambda: self.apply_status(self.last_status or {}))
         if not cfg['enabled']:
             if notch is not None:
                 notch.stop()
@@ -6316,9 +6316,21 @@ class EdukaPanel(QWidget):
         visible=state == 'available' and count > 0
         self.eus_status=data if visible else {}
         self.eus.setVisible(visible and not self._tray_compact)
+        # 1.2.8: new updates come as a notification (once per number), in
+        # Eduka-Panel or, while it is on, in Eduka-Norra; the Action Center
+        # no longer shows them.
+        seen=int(read_panel_state().get('eus_notified', 0) or 0)
         if not visible:
+            if seen: save_panel_state(eus_notified=0)
             self.eus.setText('')
             return
+        server=getattr(self, 'notify_server', None)
+        if count != seen and server is not None and server.registered:
+            save_panel_state(eus_notified=count)
+            text=str(data.get('message','')).strip() or (_('{n} updates are available').replace('{n}', str(count)) if count != 1
+                                                        else _('1 update is available'))
+            server.notify_local(text, _('Open Eduka Update System to install them.'), 'system-software-update',
+                                [('open', _('Open'), self.open_eus)])
         icon_path=EUS_ICON_DIR/'eus-update-available.png'
         self.eus.setIcon(get_icon(str(icon_path),'system-software-update'))
         message=str(data.get('message','')).strip() or f'{count} update{"s" if count != 1 else ""} available'
@@ -6377,6 +6389,7 @@ class EdukaPanel(QWidget):
         size=self.net.iconSize().width() if self.net.iconSize().width() > 0 else 22
         self.net.setIcon(QIcon(network_pixmap(kind, True, size, ink, st.get('signal')))); self.net.setToolTip(tip); self.net.setAccessibleName(tip)
         in_norra=self.norra_network(); self.net.setVisible(not in_norra)
+        self.notif.setVisible(not self.norra_notifications())
         self.net.setText((' '+(st.get('connection') if net == 'wifi' else 'LAN' if net == 'ethernet' else tr('offline'))) if self.hearing_accessibility else '')
         info=st.get('battery'); self.battery.setVisible(info is not None)
         if info:
@@ -6417,6 +6430,15 @@ class EdukaPanel(QWidget):
         if notch is None or not notch.cfg.get('enabled') or not notch.second.isActive():
             return False
         return notch.tab_visible('network') and not notch.cfg.get('panel_network')
+
+    def norra_notifications(self):
+        """1.2.8: while Eduka-Norra is on and shows the notifications (with
+        its Notifications tab), it keeps them: the bell of the panel steps
+        aside. With Eduka-Norra off every notification is in Eduka-Panel."""
+        notch=getattr(self, '_notch', None)
+        if notch is None or not notch.cfg.get('enabled') or not notch.cfg.get('notifications'):
+            return False
+        return notch.tab_visible('notifications')
 
     def set_tray_compact(self, compact):
         """While the Action Center is open its tiles show network, sound,
@@ -6498,6 +6520,9 @@ class EdukaPanel(QWidget):
         label=f'{count} unread notification{"s" if count != 1 else ""}' if count else 'Notifications'
         if dnd: label+=' — '+tr('dnd')
         self.notif.setToolTip(label); self.notif.setAccessibleName(label)
+        notch=getattr(self, '_notch', None)
+        if notch is not None and hasattr(notch, 'set_unread'):
+            notch.set_unread(count)
         if self.hearing_accessibility:
             self.notif.setText(f' {count} new' if count else ' Alerts')
     def battery_info(self):

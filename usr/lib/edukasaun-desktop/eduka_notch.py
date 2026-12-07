@@ -1684,6 +1684,11 @@ class NotchWindow(QWidget):
             self.back_delay.start(900)
 
     def stop(self):
+        # 1.2.8: switched off means off: without this the settings in memory
+        # still said "on", so notifications (and the panel's bell and Wi-Fi
+        # icons) kept going to a hidden Eduka-Norra.
+        self.cfg['enabled'] = False
+        self._drop_peeks(self.peeks); self.peeks = []
         for t in (self.timer.tick, self.wave_timer, self.clock, self.second, self.services, self.peek_timer,
                   self.marquee_timer, self.lyric_sync, self.lyric_line, self.media.probe_timer):
             t.stop()
@@ -2516,6 +2521,41 @@ class NotchWindow(QWidget):
             name = b.property('eduka_icon')
             if name:
                 b.setIcon(self.themed_icon(str(name)))
+        self._badge_tab()
+
+    def set_unread(self, count):
+        """1.2.8: the unread notifications (Eduka-Panel counts them) as a red
+        dot with the number on the Notifications tab, while the bell of the
+        panel steps aside for Eduka-Norra."""
+        count = max(0, int(count or 0))
+        if count != getattr(self, '_unread', 0):
+            self._unread = count
+            self._badge_tab()
+        page = self.pages.get('notifications')
+        if page is not None and self.is_open and self.current_tab() == 'notifications':
+            page.refresh()
+
+    def _badge_tab(self):
+        b = getattr(self, 'tab_buttons', {}).get('notifications')
+        if b is None or not b.property('eduka_icon'):
+            return
+        icon = self.themed_icon(str(b.property('eduka_icon')))
+        count = getattr(self, '_unread', 0)
+        if count:
+            size = b.iconSize() if b.iconSize().width() > 0 else QSize(self.s(16), self.s(16))
+            pix = icon.pixmap(size)
+            ratio = pix.devicePixelRatio() or 1
+            w = pix.width() / ratio
+            p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
+            d = max(8.0, w * 0.62)
+            r = QRectF(w - d, 0, d, d)
+            p.setPen(Qt.NoPen); p.setBrush(QColor('#e5484d')); p.drawEllipse(r)
+            f = QFont(self.font()); f.setPixelSize(max(6, int(d * 0.7))); f.setBold(True); p.setFont(f)
+            p.setPen(QColor('#ffffff')); p.drawText(r, Qt.AlignCenter, str(count) if count < 10 else '9+'); p.end()
+            icon = QIcon(pix)
+        b.setIcon(icon)
+        text = _('Notifications')
+        b.setToolTip(text + (f' ({count})' if count else ''))
 
     def _scroll_tabs(self, way):
         bar = self.tab_scroll.horizontalScrollBar()
