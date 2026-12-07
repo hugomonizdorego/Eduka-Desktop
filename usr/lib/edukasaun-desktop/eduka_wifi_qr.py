@@ -237,10 +237,15 @@ class _Job(QThread):
 
 
 class WifiQrDialog(QDialog):
-    """Scan, type or share a Wi-Fi QR code. mode: 'scan' or 'share'."""
+    """Scan, type or share a Wi-Fi QR code. mode: 'scan' or 'share'.
+    1.2.8: `auto_connect` (Eduka-Panel → Wi-Fi → "Scan QR code"): a code that
+    was read connects at once, remembered, and the window closes when the
+    internet works; `ssid`: the network that was chosen in the list (a code
+    of another network is shown first)."""
 
-    def __init__(self, parent=None, mode='scan'):
+    def __init__(self, parent=None, mode='scan', auto_connect=False, ssid=''):
         super().__init__(parent)
+        self.auto_connect, self.wanted = bool(auto_connect), str(ssid or '')
         self.setWindowTitle(_('Wi-Fi with a QR code'))
         self.setWindowIcon(QIcon.fromTheme('network-wireless'))
         self.setObjectName('wifiQr'); self.setStyleSheet(dialog_qss(scoped=False))
@@ -420,6 +425,12 @@ class WifiQrDialog(QDialog):
         self.c_kind.setText(_(dict(SECURITY).get(info['security'], 'WPA or WPA2 Personal')))
         self.c_password.setText(info['password']); self.c_password.setEnabled(bool(info['password']))
         self.c_connect.setEnabled(True); self.c_connect.setFocus(); self.status.setText('')
+        if self.auto_connect:
+            if self.wanted and info['ssid'] != self.wanted:
+                self.status.setText(_('This code is for {name}, not for {wanted}. Connect to it anyway?')
+                                    .replace('{name}', info['ssid']).replace('{wanted}', self.wanted))
+            else:
+                self.do_connect(info, self.c_remember.isChecked())
 
     def from_picture(self):
         self.stop_scan()
@@ -470,6 +481,8 @@ class WifiQrDialog(QDialog):
             self.status.setText(text)
             if ok:
                 self.close_button.setText(_('Done')); self.close_button.setDefault(True)
+                if self.auto_connect:
+                    QTimer.singleShot(2500, self.accept)
         else:
             self.status.setText(_('Could not connect.'))
 
@@ -517,9 +530,9 @@ class WifiQrDialog(QDialog):
         super().done(code)
 
 
-def open_dialog(parent=None, mode='scan'):
+def open_dialog(parent=None, mode='scan', auto_connect=False, ssid=''):
     """Show the window (not modal; it closes by itself with its parent)."""
-    dlg = WifiQrDialog(parent, mode)
+    dlg = WifiQrDialog(parent, mode, auto_connect, ssid)
     dlg.setAttribute(Qt.WA_DeleteOnClose, True)
     dlg.show(); dlg.raise_(); dlg.activateWindow()
     return dlg

@@ -3392,8 +3392,22 @@ class NetworkPopup(PopupFrame):
         self.message=QLabel(''); self.message.setObjectName('popHint'); self.message.setWordWrap(True); self.message.hide(); self.v.addWidget(self.message)
         line=QFrame(); line.setObjectName('popLine'); line.setFixedHeight(1); self.v.addWidget(line)
         refresh=link_row('Refresh', 'view-refresh'); refresh.clicked.connect(self.scan); self.v.addWidget(refresh)
+        # 1.2.8: join a Wi-Fi by its QR code: the camera starts, show it the code.
+        qr=link_row('Scan a Wi-Fi QR code…', 'camera-web'); qr.clicked.connect(lambda: self.scan_qr('')); self.v.addWidget(qr)
         conns=link_row('Network Settings', 'preferences-system-network'); conns.clicked.connect(lambda: (self.close(), launch_app('eduka-settings --page network'))); self.v.addWidget(conns)
         self.worker=None; self.scan()
+
+    def scan_qr(self, ssid=''):
+        """1.2.8: the QR code of a Wi-Fi instead of its password: the camera
+        starts (eduka_wifi_qr, zbarcam), the code is read and the computer
+        connects at once (remembered); the window closes when it is done."""
+        self.close()
+        try:
+            import eduka_wifi_qr
+            self.panel._wifi_qr=eduka_wifi_qr.open_dialog(None, 'scan', auto_connect=True, ssid=ssid)
+            self.panel._wifi_qr.finished.connect(lambda _r: QTimer.singleShot(400, self.panel.update_status_icons))
+        except Exception:
+            launch_app('eduka-settings --page connection')
 
     @staticmethod
     def status_text(st):
@@ -3609,6 +3623,11 @@ class NetworkPopup(PopupFrame):
                 pw.setEchoMode(QLineEdit.Normal if on else QLineEdit.Password)
                 eye.setIcon(eye_icon(not on, '#ffffff' if on else qcolor(ink))); eye.setToolTip(_('Hide password') if on else _('Show password'))
             eye.toggled.connect(show); field.addWidget(eye); lay.addLayout(field)
+            # 1.2.8: two ways in: type the password, or scan the QR code of the network.
+            qr=QPushButton(get_icon('camera-web', 'view-barcode-qr'), ' '+_('Scan its QR code instead'))
+            qr.setObjectName('menuLink'); qr.setCursor(Qt.PointingHandCursor)
+            qr.setToolTip(_('Show the QR code of this Wi-Fi to the camera instead of typing the password'))
+            qr.clicked.connect(lambda: self.scan_qr(ssid)); lay.addWidget(qr)
             ok=QPushButton(_('Connect')); ok.setObjectName('primaryButton'); ok.setEnabled(False)
             pw.textChanged.connect(lambda t: ok.setEnabled(len(t) >= 8 or (0 < len(t) and len(t) in (5, 13))))
             def go():
