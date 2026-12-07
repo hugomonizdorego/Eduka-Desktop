@@ -317,13 +317,31 @@ def force_close():
 
 
 def files():
-    """Super+E: the user's own file manager (Eduka-Settings → Default Programs)."""
+    """Super+E: the user's own file manager (Eduka-Settings → Default Programs);
+    1.2.8: not only through xdg-open (it fails on LXQt without qtxdg-tools)."""
     try:
-        from eduka_common import default_file_manager
-        tool = default_file_manager()
+        from eduka_common import open_folder
+        if open_folder(str(Path.home())):
+            return
     except Exception:
-        tool = first(('pcmanfm-qt', 'thunar', 'nautilus', 'caja', 'nemo', 'dolphin'))
-    start([tool, str(Path.home())] if tool else ['xdg-open', str(Path.home())]) or start(['xdg-open', str(Path.home())])
+        pass
+    tool = first(('pcmanfm-qt', 'thunar', 'nautilus', 'caja', 'nemo', 'dolphin'))
+    start([tool, str(Path.home())] if tool else ['xdg-open', str(Path.home())])
+
+
+def browser():
+    """The web browser of Eduka-Settings → Default Programs, with no page."""
+    try:
+        from eduka_common import mime_default_desktop, desktop_command, safe_popen
+        entry = mime_default_desktop('x-scheme-handler/https') or mime_default_desktop('x-scheme-handler/http')
+        if entry:
+            cmd = [a for a in desktop_command(entry, '') if a]
+            if cmd and safe_popen(cmd):
+                return
+    except Exception:
+        pass
+    tool = first(('x-www-browser', 'sensible-browser', 'firefox-esr', 'firefox', 'chromium'))
+    start([tool]) if tool else start(['xdg-open', 'about:blank'])
 
 
 def task_manager():
@@ -415,7 +433,7 @@ ACTIONS = {
     'desktop-next': lambda: workspace(1),
     'files': files,
     'terminal': lambda: __import__('eduka_common').open_terminal(),
-    'browser': lambda: start(['xdg-open', 'about:blank']) if not shutil.which('x-www-browser') else start(['x-www-browser']),
+    'browser': browser,
     'mail': lambda: start([first(('thunderbird', 'evolution', 'claws-mail', 'kmail', 'geary', 'sylpheed'))]),
     'settings': lambda: start(['eduka-settings']),
     'accessibility': lambda: start(['eduka-settings', '--page', 'accessibility']),

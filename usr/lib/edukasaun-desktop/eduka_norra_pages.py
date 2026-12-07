@@ -26,8 +26,8 @@ import re
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, pyqtSignal
-from PyQt5.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QRadialGradient
+from PyQt5.QtCore import QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt5.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QRadialGradient
 from PyQt5.QtWidgets import (QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMenu, QProgressBar, QPushButton, QScrollArea, QStackedWidget,
                              QTextBrowser, QToolButton, QVBoxLayout, QWidget)
@@ -706,7 +706,7 @@ class GitHubPage(Page):
     def open_item(self, it):
         url = it.data(Qt.UserRole) if it is not None else ''
         if isinstance(url, str) and url.startswith('https://github.com/'):
-            self.notch.close_notch(); QDesktopServices.openUrl(QUrl(url))
+            self.notch.close_notch(); open_path(url)
 
 
 # ---------------------------------------------------------------- Buddy

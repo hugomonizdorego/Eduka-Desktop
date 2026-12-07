@@ -3663,11 +3663,246 @@ def safe_popen(cmd):
         return False
 
 def open_website(url=EDUKASAUN_WEBSITE):
-    """Open a web page in the user's web browser (xdg-open, never a shell)."""
+    """Open a web page in the user's web browser (never a shell). 1.2.8: the
+    browser is found by Eduka itself (open_target), not only by xdg-open."""
     url=str(url or '').strip()
     if not url.startswith(('https://', 'http://')):
         return False
-    return safe_popen(['xdg-open', url])
+    for mime in ('x-scheme-handler/https', 'x-scheme-handler/http'):
+        entry=mime_default_desktop(mime)
+        if entry and safe_popen(desktop_command(entry, url)):
+            return True
+    for browser in ('x-www-browser', 'sensible-browser', 'firefox-esr', 'firefox', 'chromium', 'chromium-browser',
+                    'google-chrome', 'falkon', 'epiphany-browser', 'microsoft-edge'):
+        if shutil.which(browser):
+            return safe_popen([browser, url])
+    return _open_with_tools(url)
+
+# --- Opening files, folders and links (1.2.8) --------------------------------
+# xdg-utils 1.2 opens everything through qtxdg-mat in an LXQt session; without
+# the package qtxdg-tools nothing opened (Eduka-Norra closed and did nothing).
+# Eduka finds the program itself, as the XDG specification describes: the
+# mimeapps.list files (also lxqt-mimeapps.list), then the programs that say
+# they open the type (mimeinfo.cache); gio and xdg-open come last.
+_REMOTE_FOLDERS = ('trash:', 'computer:', 'network:', 'recent:', 'smb:', 'sftp:', 'ftp:', 'mtp:', 'afc:', 'admin:',
+                   'dav:', 'davs:', 'nfs:')
+
+def _xdg_dirs(kind):
+    home=Path.home()
+    if kind == 'config':
+        first=Path(os.environ.get('XDG_CONFIG_HOME') or home/'.config')
+        rest=os.environ.get('XDG_CONFIG_DIRS') or '/etc/xdg'
+    else:
+        first=Path(os.environ.get('XDG_DATA_HOME') or home/'.local'/'share')
+        rest=os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share'
+    return [first]+[Path(x) for x in rest.split(':') if x]
+
+def _mimeapps_files():
+    desktops=[d.lower() for d in (os.environ.get('XDG_CURRENT_DESKTOP') or '').split(':') if d] or ['lxqt']
+    out=[]
+    for base in _xdg_dirs('config'):
+        out+=[base/f'{d}-mimeapps.list' for d in desktops]+[base/'mimeapps.list']
+    for base in _xdg_dirs('data'):
+        apps=base/'applications'
+        out+=[apps/f'{d}-mimeapps.list' for d in desktops]+[apps/'mimeapps.list']
+    return out
+
+def _ini_values(path, section, key):
+    """The ';' separated values of one key in one section of a .list file."""
+    try:
+        text=Path(path).read_text(encoding='utf-8', errors='ignore')
+    except OSError:
+        return []
+    current=''
+    for line in text.splitlines():
+        line=line.strip()
+        if line.startswith('[') and line.endswith(']'):
+            current=line[1:-1]
+        elif current == section and '=' in line:
+            k, v=line.split('=', 1)
+            if k.strip() == key:
+                return [x.strip() for x in v.split(';') if x.strip()]
+    return []
+
+def desktop_file_path(desktop_id):
+    """The .desktop file of a desktop id, or None (kde4-x.desktop can also be
+    kde4/x.desktop)."""
+    if not desktop_id or not re.match(r'^[A-Za-z0-9_.+-]+\.desktop$', str(desktop_id)):
+        return None
+    for d in DESKTOP_DIRS:
+        f=Path(d)/desktop_id
+        if f.is_file():
+            return f
+        if '-' in desktop_id:
+            f=Path(d)/desktop_id.replace('-', '/', 1)
+            if f.is_file():
+                return f
+    return None
+
+def _entry_values(path):
+    try:
+        text=Path(path).read_text(encoding='utf-8', errors='ignore')
+    except OSError:
+        return {}
+    body=text.split('[Desktop Entry]', 1)[-1].split('\n[', 1)[0]
+    vals={}
+    for line in body.splitlines():
+        if '=' in line and not line.lstrip().startswith('#'):
+            k, v=line.split('=', 1); vals.setdefault(k.strip(), v.strip())
+    return vals
+
+def _entry_usable(path):
+    vals=_entry_values(path)
+    if vals.get('Hidden', '').lower() == 'true' or not vals.get('Exec'):
+        return False
+    try:
+        prog=shlex.split(vals['Exec'])[0]
+    except (ValueError, IndexError):
+        return False
+    try_exec=vals.get('TryExec')
+    if try_exec and not shutil.which(os.path.expanduser(try_exec)):
+        return False
+    # Entries that only hand the file on to xdg-open would fail the same way.
+    return bool(shutil.which(prog)) and os.path.basename(prog) not in ('xdg-open', 'gio', 'exo-open', 'kde-open5')
+
+def mime_default_desktop(mime, any_program=True):
+    """The .desktop file that opens a MIME type: the default of the
+    mimeapps.list files, then (with any_program) an added association and a
+    program that says it opens the type; None when there is none."""
+    if not mime:
+        return None
+    files=_mimeapps_files()
+    for section in ('Default Applications', 'Added Associations') if any_program else ('Default Applications',):
+        for f in files:
+            for did in _ini_values(f, section, mime):
+                path=desktop_file_path(did)
+                if path and _entry_usable(path):
+                    return path
+    if not any_program:
+        return None
+    for base in _xdg_dirs('data'):
+        for did in _ini_values(base/'applications'/'mimeinfo.cache', 'MIME Cache', mime):
+            path=desktop_file_path(did)
+            if path and _entry_usable(path):
+                return path
+    return None
+
+def desktop_command(path, target):
+    """The command of a .desktop file that opens `target`: its Exec with %f,
+    %F, %u or %U replaced (or the target at the end), the other field codes
+    dropped, inside a terminal for Terminal=true."""
+    vals=_entry_values(path)
+    try:
+        args=shlex.split(vals.get('Exec', ''))
+    except ValueError:
+        return []
+    out=[]; used=False
+    for a in args:
+        if a in ('%f', '%F', '%u', '%U'):
+            out.append(target); used=True; continue
+        if a in ('%i', '%c', '%k'):
+            continue
+        if '%' in a:
+            def code(m):
+                nonlocal used
+                c=m.group(1)
+                if c == '%':
+                    return '%'
+                if c in 'fFuU':
+                    used=True
+                    return target
+                return ''
+            a=re.sub(r'%(.)', code, a)
+            if not a:
+                continue
+        out.append(a)
+    if not out:
+        return []
+    if not used:
+        out.append(target)
+    if vals.get('Terminal', '').lower() == 'true':
+        out=terminal_command(out)
+    return out
+
+def file_mime(path):
+    """The MIME type of a file (by its name, else by `file`)."""
+    import mimetypes
+    mime=mimetypes.guess_type(str(path))[0]
+    if mime:
+        return mime
+    try:
+        out=subprocess.run(['file', '--brief', '--mime-type', str(path)], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, text=True, timeout=3).stdout.strip()
+    except Exception:
+        out=''
+    return out or 'application/octet-stream'
+
+def _open_with_tools(target):
+    if shutil.which('gio') and safe_popen(['gio', 'open', target]):
+        return True
+    return bool(shutil.which('xdg-open')) and safe_popen(['xdg-open', target])
+
+def open_target(target):
+    """Open a folder, a file or a link with the program chosen for it (1.2.8).
+    True when a program was started."""
+    t=str(target or '').strip()
+    if not t:
+        return False
+    low=t.lower()
+    if low.startswith(('http://', 'https://')):
+        return open_website(t)
+    if low.startswith('file://'):
+        import urllib.parse
+        t=urllib.parse.unquote(t[7:]); low=t.lower()
+    if low.startswith(_REMOTE_FOLDERS):
+        return open_folder(t)
+    if low.startswith('mailto:'):
+        entry=mime_default_desktop('x-scheme-handler/mailto')
+        return bool(entry and safe_popen(desktop_command(entry, t))) or _open_with_tools(t)
+    local=os.path.expanduser(t)
+    if os.path.isdir(local):
+        return open_folder(local)
+    if os.path.exists(local):
+        mime=file_mime(local)
+        entry=mime_default_desktop(mime) or (mime_default_desktop('text/plain') if mime.startswith('text/') else None)
+        if entry:
+            cmd=desktop_command(entry, local)
+            if cmd and safe_popen(cmd):
+                return True
+    return _open_with_tools(t)
+
+def set_mime_default(desktop_id, mimes):
+    """Make a program the default for MIME types in ~/.config/mimeapps.list
+    (and lxqt-mimeapps.list when LXQt keeps one), as xdg-mime does; 1.2.8:
+    also when xdg-mime cannot work without qtxdg-mat."""
+    if not desktop_file_path(desktop_id):
+        return False
+    cfg=_xdg_dirs('config')[0]
+    targets=[cfg/'mimeapps.list']+([cfg/'lxqt-mimeapps.list'] if (cfg/'lxqt-mimeapps.list').is_file() else [])
+    ok=True
+    for f in targets:
+        try:
+            text=f.read_text(encoding='utf-8', errors='ignore') if f.is_file() else ''
+        except OSError:
+            text=''
+        lines=text.splitlines()
+        start=next((i for i, l in enumerate(lines) if l.strip() == '[Default Applications]'), None)
+        if start is None:
+            lines+=(['']  if lines and lines[-1].strip() else [])+['[Default Applications]']; start=len(lines)-1
+        end=next((i for i in range(start+1, len(lines)) if lines[i].strip().startswith('[')), len(lines))
+        body=[l for l in lines[start+1:end] if l.split('=', 1)[0].strip() not in mimes]
+        while body and not body[-1].strip():
+            body.pop()
+        body+=[f'{m}={desktop_id};' for m in mimes]
+        lines=lines[:start+1]+body+([''] if end < len(lines) else [])+lines[end:]
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            tmp=f.with_name(f.name+'.eduka-tmp')
+            tmp.write_text('\n'.join(lines).rstrip('\n')+'\n', encoding='utf-8')
+            os.replace(tmp, f)
+        except OSError:
+            ok=False
+    return ok
 
 # 1.1.28: Eduka-Desktop is not tied to the programs that come with LXQt. The
 # terminal and the file manager are the user's defaults (Debian alternatives
@@ -3736,12 +3971,20 @@ def default_file_manager():
     return ''
 
 def open_folder(path=None):
-    """Show a folder in the user's file manager."""
+    """Show a folder in the user's file manager (1.2.8: never only through
+    xdg-open, which fails on LXQt without qtxdg-tools)."""
     path=str(path or Path.home())
+    # Only a file manager chosen for folders: other programs that can open a
+    # folder (editors, disk usage) are not used for it.
+    entry=mime_default_desktop('inode/directory', any_program=False)
+    if entry:
+        cmd=desktop_command(entry, path)
+        if cmd and safe_popen(cmd):
+            return True
     fm=default_file_manager()
     if fm:
         return safe_popen([fm, path])
-    return safe_popen(['xdg-open', path])
+    return _open_with_tools(path)
 
 def open_terminal(workdir=None):
     term=default_terminal()

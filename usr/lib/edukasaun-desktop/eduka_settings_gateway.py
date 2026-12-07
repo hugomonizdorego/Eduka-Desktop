@@ -140,6 +140,12 @@ def desktop_entries():
 
 
 def current_default(mime):
+    """The desktop id chosen for a MIME type (1.2.8: read from the
+    mimeapps.list files first; xdg-mime needs qtxdg-mat on LXQt)."""
+    from eduka_common import mime_default_desktop
+    entry = mime_default_desktop(mime, any_program=False)
+    if entry is not None:
+        return entry.name if entry.parent.name == 'applications' else f'{entry.parent.name}-{entry.name}'
     out = run_text(['xdg-mime', 'query', 'default', mime], timeout=4)
     return (out or '').strip()
 
@@ -1098,7 +1104,11 @@ class GatewayPages:
         did = combo.currentData()
         if not did or not re.match(r'^[A-Za-z0-9_.+-]+\.desktop$', did):
             return
-        ok = subprocess.run(['xdg-mime', 'default', did] + list(mimes), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        # 1.2.8: written by Eduka itself as well; xdg-mime alone failed on LXQt without qtxdg-tools.
+        from eduka_common import set_mime_default
+        ok = set_mime_default(did, list(mimes))
+        ok = subprocess.run(['xdg-mime', 'default', did] + list(mimes), stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL).returncode == 0 or ok
         if key == 'browser' and shutil.which('xdg-settings'):
             subprocess.run(['xdg-settings', 'set', 'default-web-browser', did], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.show_status(_('{p} is used from now on.').replace('{p}', combo.currentText()) if ok else _('Could not do this.'), error=not ok)

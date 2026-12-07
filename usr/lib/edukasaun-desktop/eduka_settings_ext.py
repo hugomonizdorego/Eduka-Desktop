@@ -1809,7 +1809,7 @@ class ExtPages:
         self.cap_start = QPushButton(get_icon('media-record', 'camera-video'), ' ' + _('Start recording'))
         self.cap_start.clicked.connect(self.capture_toggle)
         folder = QPushButton(get_icon('folder-videos', 'folder'), ' ' + _('Open the folder'))
-        folder.clicked.connect(lambda: (ec.videos_dir().mkdir(parents=True, exist_ok=True), safe_popen(['xdg-open', str(ec.videos_dir())])))
+        folder.clicked.connect(lambda: (ec.videos_dir().mkdir(parents=True, exist_ok=True), ec.open_folder(str(ec.videos_dir()))))
         brow.addWidget(self.cap_start); brow.addWidget(folder); brow.addStretch(1); r.addLayout(brow)
         self.cap_state = UI.hint_label(''); r.addWidget(self.cap_state)
         self.capture_state()

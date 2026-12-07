@@ -300,10 +300,19 @@ def clock_text(seconds):
     return f'{h}:{m:02d}:{s:02d}' if h else f'{m:02d}:{s:02d}'
 
 
+def _child_env():
+    try:
+        from eduka_common import child_env
+        return child_env()
+    except Exception:
+        return None
+
+
 def run_detached(cmd):
     if cmd and shutil.which(cmd[0]):
         try:
-            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                             env=_child_env())
             return True
         except OSError:
             return False
@@ -311,7 +320,14 @@ def run_detached(cmd):
 
 
 def open_path(path):
-    return run_detached(['xdg-open', path]) or run_detached(['gio', 'open', path])
+    """1.2.8: a folder, file or link opens with the program chosen for it
+    (eduka_common.open_target). xdg-open alone opened nothing on LXQt without
+    qtxdg-tools, so a click in Folders only closed Eduka-Norra."""
+    try:
+        from eduka_common import open_target
+        return open_target(path)
+    except Exception:
+        return run_detached(['xdg-open', path]) or run_detached(['gio', 'open', path])
 
 
 # ---------------------------------------------------------------- timer

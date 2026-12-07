@@ -322,7 +322,8 @@ def run_action(action):
     if action == 'logout':
         return safe_popen(['eduka-session-action', 'shutdown'])
     if action == 'files':
-        return safe_popen(['xdg-open', str(Path.home())])
+        from eduka_common import open_folder
+        return open_folder(str(Path.home()))
     return False
 
 
