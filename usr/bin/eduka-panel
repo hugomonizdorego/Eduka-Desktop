@@ -588,9 +588,39 @@ class StatusWorker(QThread):
         except Exception: pass
 
 
+HOLIDAY_RED='#e5484d'
+
+def calendar_country():
+    """The country of the holidays (1.2.8, as Eduka-Norra): the one chosen in
+    Eduka-Settings → Eduka-Norra, else the one of the internet connection
+    found before, else the one of the time zone."""
+    raw=read_panel_config().get('notch') or {}
+    chosen=str(raw.get('holiday_country') or '').upper()
+    if len(chosen) == 2 and chosen.isalpha():
+        return chosen
+    try:
+        import eduka_place
+        have=eduka_place.cached() or eduka_place.from_timezone() or {}
+        return str(have.get('cc') or '').upper()
+    except Exception:
+        return ''
+
+def holiday_label(h, cc):
+    """The name of a holiday in the language of Eduka-Desktop."""
+    try:
+        import eduka_holidays
+        name=eduka_holidays.name_of(h, ui_language(), cc)
+    except Exception:
+        name=h.get('en', '')
+    if name == h.get('en'):
+        name=_(name)
+    return name+(' '+_('(the date can move by a day)') if h.get('approx') else '')
+
 class ModernCalendar(QCalendarWidget):
     """Flat, rounded calendar: today as an accent circle, the selected day as
-    a ring, days of other months faded, compact weekday initials."""
+    a ring, days of other months faded, compact weekday initials. 1.2.8: as
+    the calendar of Eduka-Norra, national holidays are red and bold, days of
+    remembrance underlined, with their names as tips and in the agenda."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setNavigationBarVisible(False)
@@ -607,10 +637,71 @@ class ModernCalendar(QCalendarWidget):
             weekend=QTextCharFormat(); weekend.setForeground(self._weekend); self.setWeekdayTextFormat(day, weekend)
         for view in self.findChildren(QAbstractItemView):
             view.setMouseTracking(True)
-        self.agenda_days=set(); self.reload_agenda()
+        self.agenda_days=set(); self.holidays={}; self.holiday_cc=''; self._holidays_day=''
+        self.currentPageChanged.connect(lambda *_: self.mark_holidays())
+        self.reload_agenda()
 
     def reload_agenda(self):
         self.agenda_days={e['date'] for e in read_agenda()}
+        self.reload_holidays()
+        self.updateCells()
+
+    def reload_holidays(self, online=False):
+        """The holidays of last, this and next year (what is known on this
+        computer; once a day they are asked again in the background)."""
+        raw=read_panel_config().get('notch') or {}
+        if raw.get('holidays') is False:
+            self.holidays={}; self.mark_holidays(); return
+        cc=calendar_country()
+        today=QDate.currentDate().toString('yyyy-MM-dd')
+        try:
+            import eduka_holidays
+            days=[]
+            for y in (QDate.currentDate().year()-1, QDate.currentDate().year(), QDate.currentDate().year()+1):
+                days+=eduka_holidays.holidays(y, cc, online=False)
+            self.holidays=eduka_holidays.by_date(days); self.holiday_cc=cc
+        except Exception:
+            self.holidays={}
+        self.mark_holidays()
+        if not online and cc and cc != 'TL' and self._holidays_day != today:
+            self._holidays_day=today
+            import threading
+            def fetch(years=(QDate.currentDate().year(), QDate.currentDate().year()+1)):
+                try:
+                    import eduka_holidays
+                    for y in years: eduka_holidays.holidays(y, cc, online=True)
+                except Exception:
+                    pass
+            threading.Thread(target=fetch, daemon=True).start()
+
+    def holidays_on(self, day):
+        return list(self.holidays.get(day.toString('yyyy-MM-dd'), []))
+
+    def holiday_kind(self, day):
+        found=self.holidays_on(day)
+        if not found:
+            return ''
+        return 'holiday' if any(h.get('kind') == 'holiday' and not h.get('regional') for h in found) else 'remembrance'
+
+    def next_holiday(self):
+        """(days until, name) of the next national holiday, or None."""
+        today=QDate.currentDate().toString('yyyy-MM-dd')
+        for key in sorted(self.holidays):
+            if key < today:
+                continue
+            for h in self.holidays[key]:
+                if h.get('kind') == 'holiday' and not h.get('regional'):
+                    return QDate.currentDate().daysTo(QDate.fromString(key, 'yyyy-MM-dd')), holiday_label(h, self.holiday_cc)
+        return None
+
+    def mark_holidays(self):
+        """The names of the holidays of the shown month as tips of their days."""
+        self.setDateTextFormat(QDate(), QTextCharFormat())
+        for key, found in self.holidays.items():
+            d=QDate.fromString(key, 'yyyy-MM-dd')
+            if d.isValid() and d.month() == self.monthShown() and d.year() == self.yearShown():
+                f=QTextCharFormat(); f.setToolTip('\n'.join(holiday_label(h, self.holiday_cc) for h in found))
+                self.setDateTextFormat(d, f)
         self.updateCells()
 
     def paintCell(self, painter, rect, date):
@@ -622,11 +713,18 @@ class ModernCalendar(QCalendarWidget):
         size=min(rect.width(), rect.height())-6
         circle=QRectF(rect.center().x()-size/2+0.5, rect.center().y()-size/2+0.5, size, size)
         color=self._text
+        kind=self.holiday_kind(date) if in_month else ''
         if not in_month:
             color=self._muted
+        elif kind == 'holiday':
+            color=QColor(HOLIDAY_RED)
         elif date.dayOfWeek() in (6, 7):
             color=self._weekend
         font=painter.font()
+        if kind == 'holiday':
+            font.setBold(True)
+        elif kind == 'remembrance':
+            font.setUnderline(True)
         if today:
             painter.setPen(Qt.NoPen); painter.setBrush(self._accent); painter.drawEllipse(circle)
             color=QColor('#ffffff'); font.setBold(True)
@@ -722,6 +820,16 @@ class CalendarCard(QFrame):
         key=day.toString('yyyy-MM-dd')
         entries=[e for e in read_agenda() if e['date'] == key]
         icons={'notify': '🔔', 'sound': '⏰', 'blink': '✨'}
+        # 1.2.8: the holidays of the day first, as in Eduka-Norra.
+        found=self.calendar.holidays_on(day)
+        for h in found[:3]:
+            national=h.get('kind') == 'holiday' and not h.get('regional')
+            row=QLabel(f"⚑  {holiday_label(h, self.calendar.holiday_cc)} · "
+                       + (_('National holiday') if national else _('Remembrance day')))
+            row.setObjectName('agendaHoliday'); row.setWordWrap(True); row.setTextFormat(Qt.PlainText)
+            row.setStyleSheet(f"color:{HOLIDAY_RED if national else ''};font-weight:{700 if national else 600};"
+                              "padding:2px 4px;")
+            self.agenda_list.addWidget(row)
         for e in entries[:5]:
             row=QFrame(); row.setObjectName('agendaRow'); rl=QHBoxLayout(row); rl.setContentsMargins(8,3,3,3); rl.setSpacing(6)
             when=QLabel(e['time'] or '—'); when.setObjectName('agendaTime'); rl.addWidget(when)
@@ -731,7 +839,14 @@ class CalendarCard(QFrame):
             x.clicked.connect(lambda _=False, i=e['id']: self.remove(i)); rl.addWidget(x)
             self.agenda_list.addWidget(row)
         if not entries:
-            none=QLabel('No agenda for this day.'); none.setObjectName('popHint'); self.agenda_list.addWidget(none)
+            text=_('No agenda for this day.') if not found else ''
+            nxt=self.calendar.next_holiday()
+            if nxt is not None and not found:
+                days, name=nxt
+                when=_('today') if days == 0 else (_('tomorrow') if days == 1 else _('in {n} days').replace('{n}', str(days)))
+                text+='  '+_('Next holiday: {name}, {when}.').replace('{name}', name).replace('{when}', when)
+            if text:
+                none=QLabel(text.strip()); none.setObjectName('popHint'); none.setWordWrap(True); self.agenda_list.addWidget(none)
         self.changed.emit()
 
     def update_title(self):
