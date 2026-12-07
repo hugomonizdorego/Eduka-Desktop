@@ -9,7 +9,7 @@ SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, December 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.30, 1.2.1, 1.2.2, 1.2.3 and 1.2.7.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7 and 1.2.8.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -29,6 +29,21 @@ SECTIONS = [
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
+    ('h3', 'What is new in 1.2.8'),
+    ('ul', [
+        '**Notifications in one place**: in Eduka-Panel while Eduka-Norra is off, in Eduka-Norra while it is on (the bell '
+        'leaves the panel and the Notifications tab shows a red number). Update notices come as notifications too.',
+        '**Wi-Fi with the camera in Eduka-Panel**: choose **Scan its QR code instead**, show the QR code of the Wi-Fi and the '
+        'computer connects.',
+        '**Clicks in Eduka-Norra work again**: Folders, files, links and programs open.',
+        '**Translation by a translator**: Google Translate, Microsoft Bing Translator, DeepL or LibreTranslate of the school.',
+        '**Choose your AI**: Claude, ChatGPT, Gemini, Microsoft Copilot, DeepSeek, Grok, a school server or Ollama; without '
+        'a key the chat page of that AI opens in the web browser.',
+        '**Only the important tabs at first** in Eduka-Norra; the battery is shown by Eduka-Panel only.',
+        '**The calendar of the Action Center** marks holidays in red and remembrance days, like Eduka-Norra.',
+        '**The clock of the panel shows the seconds.**',
+        '**The login screen has no language menu**: choose your language in Eduka-Settings → Language & Startup.',
+    ]),
     ('h3', 'What is new in 1.2.7'),
     ('ul', [
         '**Eduka-Notch is now Eduka-Norra**: the same pill at the top of the screen, with a new name; its settings and notes '
@@ -43,7 +58,7 @@ SECTIONS = [
         '**The connection right now** (signal, speed, connected or limited) and **Wi-Fi with a QR code**: scan it, or show '
         'it to a phone.',
         '**Lyrics from NetEase Cloud Music** too; songs with titles in Asian scripts are found.',
-        '**Every installed language** in Eduka-Settings, used at once; the login screen offers the languages you tick.',
+        '**Every installed language** in Eduka-Settings, used at once.',
     ]),
     ('h3', 'What is new in 1.2.3'),
     ('ul', [
@@ -120,6 +135,10 @@ SECTIONS = [
           'fingerprint reader can also accept a finger when this was switched on in Eduka-Settings → Users & Login → Fingerprint.'),
     ('p', 'Only the **Eduka-Desktop** session is offered at the login screen; it starts LXQt with Eduka-Panel and Eduka-Desktop. '
           'The first login of a new account sets up the wallpaper, the theme, the keyboard and the recommended display scale.'),
+    ('img', 'login-screen', 'The login screen: sign in, the clock, your picture with the date, the session and the power '
+                            'buttons; on the right the keyboard layout and accessibility.'),
+    ('p', 'The login screen speaks the language of the computer. Your own language is chosen in Eduka-Settings → **Language & '
+          'Startup** and is used from your next login (Eduka-Desktop, Eduka-Panel and Eduka-Norra change at once).'),
     ('h3', 'Your folders'),
     ('p', 'At every login your home folder gets the folders **Desktop**, **Documents**, **Downloads**, **Music**, **Pictures**, '
           '**Videos**, **Templates** and **Public** when one is missing. The file manager lists Documents, Downloads, Music, '
@@ -214,16 +233,24 @@ SECTIONS = [
     ('h3', 'Status icons'),
     ('table', ['Icon', 'Click', 'Right-click or more'], [
         ['Removable drives', 'Lists USB sticks and cards; eject them safely.', 'Open the drive in the file manager.'],
-        ['Network', 'Wi-Fi networks and cable connection.', 'Eduka-Settings → Wi-Fi & Network.'],
+        ['Network', 'Wi-Fi networks and cable connection; a password or the QR code of a Wi-Fi.', 'Eduka-Settings → Wi-Fi & Network.'],
         ['Bluetooth', 'Switch on or off, pair a device (only when the computer has Bluetooth).', 'Eduka-Settings → Bluetooth; Send Files (with Blueman).'],
         ['Sound', 'Volume with − and + (orange above 100 %), output device, the volume of each program that plays sound and the Clear sound switch; says why when there is no sound.', 'Scroll to change the volume.'],
         ['Battery', 'Charge, time left and power mode (laptops).', 'Eduka-Settings → Power & Battery.'],
-        ['Notifications', 'The latest messages; Do Not Disturb.', 'Notification settings.'],
+        ['Notifications', 'The latest messages; Do Not Disturb. Hidden while Eduka-Norra shows the notifications.', 'Notification settings.'],
         ['Keyboard (US, PT …)', 'Switches the keyboard layout.', 'Keyboard settings.'],
-        ['Clock', 'Opens the Action Center.', 'Clock style and settings.'],
+        ['Clock', 'The time with the seconds; opens the Action Center.', 'Seconds on or off, clock style and settings.'],
     ]),
     ('img', 'sound-popup', 'The sound popup: the volume (orange above 100 %), output device, the programs that play sound, Clear sound and Sound Settings.', 'half'),
     ('tip', 'A small red **REC** button appears on the panel while the screen is being recorded; click it to stop.'),
+    ('h3', 'Wi-Fi with a password or a QR code'),
+    ('p', 'Click the network icon and then a Wi-Fi. A network with a password shows a password field: type it and press '
+          '**Connect**, or click **Scan its QR code instead**. The camera starts; hold the QR code of the router, of a poster or '
+          'of a phone that shares its Wi-Fi in front of it, and the computer connects at once. **Scan a Wi-Fi QR code…** at the '
+          'bottom of the list does the same for any network. When the code is of another network than the one you clicked, '
+          'Eduka-Panel asks first. (While Eduka-Norra shows Wi-Fi and Bluetooth, the network icon is in Eduka-Norra instead.)'),
+    ('img', 'panel-wifi-qr', 'The Wi-Fi of Eduka-Panel: the password, or the QR code with the camera. The clock shows the '
+                             'seconds.', 'half'),
     ('h3', 'Panel position and look'),
     ('p', 'Right-click an empty part of the panel to move it to another edge, to change its ends (oval, rounded or square) and to '
           'open the panel settings. Eduka-Panel keeps its place above maximized windows; only full-screen programs (videos, games, '
@@ -246,15 +273,16 @@ SECTIONS = [
         '**Tiles**: Network, Bluetooth, Airplane mode, Display (projector modes), Do Not Disturb and Settings. Right-click a tile '
         'to open its settings.',
         '**Music and video**: while a program plays, previous, play/pause and next appear at the top.',
-        '**Calendar and agenda**: choose a day and press **+ Agenda** to write a note or a reminder with a time.',
+        '**Calendar and agenda**: choose a day and press **+ Agenda** to write a note or a reminder with a time. National '
+        'holidays are red and remembrance days marked, as in Eduka-Norra; the agenda names the holiday of the day and the next one.',
         '**Volume and brightness** sliders with **−** and **+**; the arrow next to the volume chooses the output device.',
         '**Lock, Log Out, Restart, Shut Down** at the bottom.',
         '**Warnings**: an earthquake, tsunami, cyclone, flood, volcano or heavy weather near the computer shows on the clock card '
         'with a pulsing animation, its source and its time; click it to mark it as read. With Eduka-Norra off, a notification '
         'stays until it is read and the clock on the panel blinks.',
         'The grip at the top makes the Action Center smaller or bigger; the arrow at the top right switches the compact mode.',
-        'Everything fits without a scroll bar; on small screens the cards move closer. Notifications wait behind the bell '
-        'icon of the panel (the Action Center no longer shows the latest one).',
+        'Everything fits without a scroll bar; on small screens the cards move closer. Notifications and update notices are '
+        'behind the bell of the panel, or in Eduka-Norra while it is on; the Action Center shows none.',
     ]),
 ]),
 ('quick', 'Eduka-Quick', [
@@ -273,7 +301,7 @@ SECTIONS = [
 ]),
 ('notch', 'Eduka-Norra', [
     ('p', '**Eduka-Norra** (Notch Overlay for Responsive Regions & Activities; called Eduka-Notch before 1.2.7) is the small '
-          'pill in the middle of the top edge of the screen. Closed, it shows the time on the left and the battery (or the date) '
+          'pill in the middle of the top edge of the screen. Closed, it shows the time on the left and the date (or the weather) '
           'on the right, a small wave while music plays, the song (or the line of its lyrics) running through the middle and the '
           'countdown of a running timer. With nothing playing, the news of the day run there in turn: a warning, new '
           'notifications, the next event, to-do and holiday, the weather and a greeting. The volume and microphone keys show in '
@@ -289,32 +317,34 @@ SECTIONS = [
           'click on a tab shows it, and when there are more tabs than room, the arrows at both ends move the row. The pin keeps '
           'the notch open, the gear opens its settings, [[Esc]] or a click elsewhere closes it. A double right-click tucks it '
           'away as a thin handle; a click brings it back. It steps aside while a video or a presentation fills the screen.'),
-    ('img', 'notch-open', 'Eduka-Norra open with the Dashboard: the moving weather behind the clock, the flag with the internet '
-                          'address, quick switches and the favorites of Eduka-Desktop.'),
+    ('img', 'notch-open', 'Eduka-Norra open with the Dashboard: the moving weather behind the clock (a night with the moon), '
+                          'the holiday of the day, the flag, quick switches and the favorites of Eduka-Desktop.'),
     ('p', 'Behind the clock of the **Dashboard** the weather of today moves as in the Action Center: a sun with turning rays, '
           'the moon and stars at night, clouds, rain, snow, fog or lightning. At the bottom of the clock are the temperature '
-          'and, on the left, the **flag** of the country with the **internet address** of the connection (Eduka-Settings → '
-          'Eduka-Norra → Look → **The internet address beside the flag** switches the address off). **Favorites** are the '
+          'and, on the left, the **flag** of the country (Eduka-Settings → Eduka-Norra → Look → **The internet address beside '
+          'the flag** adds the internet address of the connection). **Favorites** are the '
           'favorites of Eduka-Desktop: **+** adds one and a right click removes it, in Eduka-Desktop at the same time.'),
     ('h3', 'The tabs'),
     ('p', 'The tabs come in this order: **Dashboard**, **Calendar**, **Apps**, **Folders**, **Notes**, **Pomodoro & timer**, '
           '**Shelf & drop**, **Wi-Fi & Bluetooth**, **Music & lyrics** and **Faith**, then the tabs of information, AI and more, '
-          'and at the end **Control** and **Settings**, which open Eduka-Settings. The important tabs are on from the start. '
-          'Pomodoro & timer, Shelf & drop, To-do, Teleprompter, Radio, Buddy, Screen time, When the PC is left, Text from the '
-          'screen and Notifications are off: switch them on in Eduka-Settings → Eduka-Norra → **Modules** when they are needed.'),
+          'and at the end **Control** and **Settings**, which open Eduka-Settings. Only the important tabs are on from the '
+          'start: Dashboard, Calendar, Apps, Folders, Notes, Wi-Fi & Bluetooth, Music & lyrics, Notifications, Control and '
+          'Settings. Switch on the others in Eduka-Settings → Eduka-Norra → **Modules** when they are needed.'),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Modules: the tabs that are on from the start.'),
     ('table', ['Group', 'Tabs'], [
         ['Main', '**Dashboard**, **Calendar** (the agenda of the Action Center and school calendars), **Apps**, **Folders**, '
                  '**Notes** with flashcards, **Pomodoro & timer** (class timer, Pomodoro, stopwatch), **Shelf & drop** (drop '
                  'files on the notch; zip, smaller photos, videos and PDFs), **Wi-Fi & Bluetooth**, **Music & lyrics**, '
-                 '**Control** and **Settings**.'],
+                 '**Notifications**, **Control** and **Settings**.'],
         ['Faith', '**Faith**: the religions chosen in Eduka-Settings (none at first).'],
         ['Information', '**System** (processor, memory, disk, network), **Weather** (the next hours or seven days), **World '
                         'clock** with a meeting planner, **Currency**, **Day progress** with the bedtime.'],
-        ['AI & code', '**Translation** and **AI chat** (Claude, ChatGPT, Gemini, a server of the OpenAI API or Ollama), '
+        ['AI & code', '**Translation** (Google Translate, Microsoft Bing Translator, DeepL or LibreTranslate), **AI chat** '
+                      '(Claude, ChatGPT, Gemini, Microsoft Copilot, DeepSeek, Grok, a server of the OpenAI API or Ollama), '
                       '**AI usage**, **Claude Code**, **GitHub**.'],
         ['More', '**Bookmarks**, **Health** (water, breaks, rest for the eyes, breathing), **Receive from a phone**, '
                  '**Edukasaun** (the learning programs by class level), **To-do**, **Teleprompter**, **Radio**, **Buddy**, '
-                 '**Screen time**, **When the PC is left**, **Text from the screen**, **Notifications**.'],
+                 '**Screen time**, **When the PC is left**, **Text from the screen**.'],
     ]),
     ('img', 'notch-modules', 'Some tabs: Calendar, World clock (a sun or a moon: day or night there), Notes, Day progress, '
                              'System and Translation.'),
@@ -326,16 +356,18 @@ SECTIONS = [
           'chooses one from a list; in Eduka-Desktop right-click a program, and in the file manager right-click a program '
           'file (.desktop): **Add app to Eduka-Norra**. A click starts the program; a right click removes it or makes it a '
           'favorite of Eduka-Desktop. **Folders** opens the home folder, Desktop, Documents, Downloads, Pictures, Music, Videos, '
-          'the Trash and the USB drives that are plugged in, each with one click.'),
+          'the Trash and the USB drives that are plugged in, each with one click, in your file manager.'),
     ('img2', [('notch-apps', 'Apps: the favorites of Eduka-Desktop (★) and the programs added to Eduka-Norra.'),
               ('notch-folders', 'Folders: the folders of the account and the Trash.')]),
     ('h3', 'Notifications in color'),
-    ('p', 'While Eduka-Norra is on, every notification shows in it, below the pill, and never a second time in the corner of '
-          'the screen. Each has the color of its program as a stripe with a soft glow: WhatsApp green, Gmail red, Telegram '
+    ('p', 'While Eduka-Norra is on with its **Notifications** tab, every notification shows in it, below the pill, and never in '
+          'the corner of the screen; the bell leaves Eduka-Panel and the Notifications tab shows the unread ones with a red '
+          'number. Each has the color of its program as a stripe with a soft glow: WhatsApp green, Gmail red, Telegram '
           'blue, Slack aubergine, Discord violet, Signal and Outlook blue, the calendar orange, a religion its own color and '
           'the system light gray. The buttons of a message (**Reply**, **Mark as read** …) are there too. A click opens the '
-          'program or the list of notifications; all of them stay behind the bell of Eduka-Panel. Eduka-Settings → Eduka-Norra '
-          '→ **Notifications and keys** sets how long they stay and switches the colors off.'),
+          'program or the list of notifications; all of them stay in the Notifications tab. Switch Eduka-Norra (or its '
+          'Notifications tab) off and the notifications are in Eduka-Panel again. Eduka-Settings → Eduka-Norra → '
+          '**Notifications and keys** sets how long they stay and switches the colors off.'),
     ('img', 'notch-notifications', 'Three notifications in Eduka-Norra: WhatsApp with its buttons, Gmail and Telegram.', 'half'),
     ('h3', 'Wi-Fi, the connection and QR codes'),
     ('p', 'The **Wi-Fi & Bluetooth** tab starts with the country, the town, the internet address and the address of this '
@@ -397,8 +429,18 @@ SECTIONS = [
           'iCalendar address of your parish, mosque or temple. Everything is computed on the computer, also without internet.'),
     ('img', 'settings-notch-faith', 'Eduka-Settings → Eduka-Norra → Religion with Catholic and Islam chosen.'),
     ('h3', 'AI and code'),
-    ('p', '**AI chat** and **Translation** work with Claude (an API key of the school), ChatGPT, Gemini, a server of the OpenAI '
-          'API or Ollama (a school server, without internet); [[Ctrl+Enter]] translates. **AI usage** shows how much Claude Code '
+    ('p', '**Translation** sends the text to a translator, not to an AI: choose **Google Translate**, **Microsoft Bing '
+          'Translator**, **DeepL** or **LibreTranslate** (a server of the school) at the top of the tab and the language on the '
+          'right; [[Ctrl+Enter]] translates. **In the browser** opens the page of the translator with the text, and **Copy** '
+          'takes the translation. Google Translate knows Tetun; DeepL needs a key of the school.'),
+    ('img', 'notch-translate', 'Translation with Google Translate: English into Tetun.'),
+    ('p', '**AI chat** answers with the AI chosen at the bottom of the tab: **Claude**, **ChatGPT**, **Gemini**, **Microsoft '
+          'Copilot**, **DeepSeek**, **Grok**, a **server** of the school that speaks the OpenAI API, or **Ollama** (without '
+          'internet). Without a key of the school the button says **In the browser**: the question opens in the chat page of '
+          'that AI in the web browser (sign in there) and is also put on the clipboard. Microsoft Copilot always opens there. '
+          'With a key, the answers come into Eduka-Norra.'),
+    ('img', 'notch-ai', 'AI chat: the list of AIs; without a key the question opens in the web browser.'),
+    ('p', '**AI usage** shows how much Claude Code '
           'and Codex were used in the last hours, today and this week, read from their own files on this computer. **Claude '
           'Code** shows its questions, its requests for permission and finished work as notifications after **Connect Claude '
           'Code** in that tab. **GitHub** lists the pull requests that wait for your review (with a read-only token).'),
@@ -417,20 +459,24 @@ SECTIONS = [
     ('p', 'The small button next to the time-sync button at the top of the Action Center shows or hides Eduka-Norra; a '
           'right-click on it opens its settings. **Eduka-Settings → Eduka-Norra** has five tabs: **Eduka-Norra** (on or off, '
           'style, place, size, opening and hiding, the closed notch, notifications, a backup), **Modules** (switch on what you '
-          'need), **Features** (lyrics, radio, calendars, reminders, world clock, currency, timers, health, Away, AI, files from '
-          'a phone, weather), **Religion** and **Buddy & more** (Buddy, Snap Zones and the Dock).'),
+          'need), **Features** (lyrics, radio, calendars, reminders, world clock, currency, timers, health, Away, AI chat, '
+          'Translation, files from a phone, weather), **Religion** and **Buddy & more** (Buddy, Snap Zones and the Dock).'),
     ('img2', [('action-center-notch', 'The Eduka-Norra button of the Action Center.'), ('settings-notch', 'Eduka-Settings → Eduka-Norra.')]),
-    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Modules.'),
+    ('img', 'settings-notch-translate', 'Eduka-Settings → Eduka-Norra → Features → Translation: keys of the school (only '
+                                        'DeepL needs one) and the LibreTranslate server.'),
     ('note', 'The style "The theme of Eduka-Desktop" follows the theme of the desktop (light, dark, Liquid Glass, Transparan). '
              'Eduka-Norra starts switched off; the On/Off switch at the top of each tab of Eduka-Settings → Eduka-Norra turns it '
              'on. The idea comes from Poni by Alim AJ (poni.web.id).'),
-    ('warn', 'AI chat and translation send only what is typed there. Claude, ChatGPT and Gemini need the internet and a key of '
-             'the school (Features → AI); keys and tokens are kept in files only your account can read.'),
+    ('warn', 'Translation and the AI chat send only what is typed there, to the translator or the AI you chose. Keys of the '
+             'school (Features → AI chat and Translation) are kept in files only your account can read.'),
 ]),
 ('notifications', 'Notifications', [
     ('p', 'Programs show short messages at the bottom right, above the clock. They disappear by themselves after a few seconds; '
           'the bell icon on the panel keeps the latest ones. Click it to read them again or to clear them. While Eduka-Norra '
-          'is on, the messages show there instead, in the color of their program (see Eduka-Norra).'),
+          'is on, every message shows there instead, in the color of its program, and the bell leaves the panel (see '
+          'Eduka-Norra); switch Eduka-Norra off and the messages are in the panel again.'),
+    ('p', 'When Eduka Update System finds updates, a notification says how many there are; **Open** starts Eduka Update '
+          'System. It comes once for each new number of updates.'),
     ('img', 'recording-saved', 'A notification: the screen recording was saved.', 'half'),
     ('p', '**Do Not Disturb** (in the Action Center and the notification list) keeps messages silent; only urgent ones still '
           'appear. Eduka-Settings → Eduka-Panel → Notifications sets how long messages stay and whether they are kept.'),
@@ -718,12 +764,11 @@ SECTIONS = [
     ('img', 'settings-users', 'Users.'),
     ('h3', 'Language & Time'),
     ('p', '**Language & Startup**: the language of Eduka-Desktop and of the other programs and the programs that start after '
-          'login. The list holds every language installed on the computer, each in its own name, and Tetun. Eduka-Desktop, '
-          'Eduka-Panel and Eduka-Norra change at once; Eduka-Settings then offers to log out, so that the other programs follow '
-          'too. **Languages on the login screen**: tick the languages the login screen offers (none ticked: all of them); the '
-          'language picked there is used for that session. Saving the list asks for an administrator password. **Date & '
-          'Time**: the time zone, network time and the clock.'),
-    ('img', 'settings-language', 'Language & Startup: the languages on the login screen.'),
+          'login. The list holds every language installed on the computer, each in its own name (Tetun too, once its Debian '
+          'language package is installed). Eduka-Desktop, Eduka-Panel and Eduka-Norra change at once; Eduka-Settings then '
+          'offers to log out, so that the other programs follow too. The login screen has no language menu: it speaks the '
+          'language of the computer. **Date & Time**: the time zone, network time and the clock.'),
+    ('img', 'settings-language', 'Language & Startup: the language of your account.'),
     ('h3', 'Accessibility'),
     ('ul', [
         '**Vision**: strong contrast, large text, a bigger mouse pointer, less movement, the magnifier and the on-screen keyboard.',

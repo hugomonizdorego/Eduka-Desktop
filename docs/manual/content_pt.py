@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3 e 1.2.7. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7 e 1.2.8. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -29,6 +29,22 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.8'),
+    ('ul', [
+        '**As notificações num só lugar**: no Eduka-Panel enquanto o Eduka-Norra está desligado, no Eduka-Norra enquanto está '
+        'ligado (o sino sai do painel e o separador Notificações mostra um número vermelho). Os avisos de atualização também '
+        'chegam como notificações.',
+        '**Wi-Fi com a câmara no Eduka-Panel**: escolha **Ler antes o código QR**, mostre o código QR do Wi-Fi e o computador '
+        'liga-se.',
+        '**Os cliques no Eduka-Norra voltam a funcionar**: as pastas, os ficheiros, as ligações e os programas abrem.',
+        '**Tradução por um tradutor**: Google Translate, Microsoft Bing Translator, DeepL ou o LibreTranslate da escola.',
+        '**Escolha a sua IA**: Claude, ChatGPT, Gemini, Microsoft Copilot, DeepSeek, Grok, um servidor da escola ou o Ollama; '
+        'sem chave abre-se no navegador a página de conversa dessa IA.',
+        '**Só os separadores importantes no início** do Eduka-Norra; a bateria só aparece no Eduka-Panel.',
+        '**O calendário do Centro de ações** marca os feriados a vermelho e os dias comemorativos, como o Eduka-Norra.',
+        '**O relógio do painel mostra os segundos.**',
+        '**O ecrã de entrada já não tem menu de idiomas**: escolha o seu idioma em Eduka-Settings → Idioma e arranque.',
+    ]),
     ('h3', 'Novidades da versão 1.2.7'),
     ('ul', [
         '**O Eduka-Notch passa a chamar-se Eduka-Norra**: a mesma pílula no topo do ecrã, com um nome novo; as definições e as '
@@ -43,7 +59,7 @@ SECTIONS = [
         '**A ligação neste momento** (sinal, velocidade, ligado ou limitado) e **Wi-Fi com um código QR**: leia-o ou mostre-o '
         'a um telemóvel.',
         '**Letras do NetEase Cloud Music** também; as canções com títulos em escritas asiáticas são encontradas.',
-        '**Todos os idiomas instalados** no Eduka-Settings, usados logo; o ecrã de entrada oferece os idiomas que marcar.',
+        '**Todos os idiomas instalados** no Eduka-Settings, usados logo.',
     ]),
     ('h3', 'Novidades da versão 1.2.3'),
     ('ul', [
@@ -124,6 +140,10 @@ SECTIONS = [
           'leitor de impressões digitais também aceitam um dedo, se isso foi ligado em Eduka-Settings → Utilizadores e entrada → Impressão digital.'),
     ('p', 'O ecrã de entrada só oferece a sessão **Eduka-Desktop**; ela inicia o LXQt com o Eduka-Panel e o Eduka-Desktop. A primeira '
           'entrada de uma conta nova configura o fundo, o tema, o teclado e a escala de ecrã recomendada.'),
+    ('img', 'login-screen', 'O ecrã de entrada: entrar, o relógio, a sua imagem com a data, a sessão e os botões de energia; à '
+                            'direita a disposição do teclado e a acessibilidade.'),
+    ('p', 'O ecrã de entrada fala o idioma do computador. O seu próprio idioma escolhe-se em Eduka-Settings → **Idioma e '
+          'arranque** e é usado a partir da próxima entrada (o Eduka-Desktop, o Eduka-Panel e o Eduka-Norra mudam logo).'),
     ('h3', 'As suas pastas'),
     ('p', 'Em cada entrada a sua pasta pessoal recebe as pastas **Desktop**, **Documents**, **Downloads**, **Music**, '
           '**Pictures**, **Videos**, **Templates** e **Public** quando falta alguma (os nomes são em inglês em todas as línguas). '
@@ -221,16 +241,25 @@ SECTIONS = [
     ('h3', 'Ícones de estado'),
     ('table', ['Ícone', 'Clique', 'Botão direito ou mais'], [
         ['Unidades amovíveis', 'Lista as pens USB e cartões; ejete-os em segurança.', 'Abrir a unidade no gestor de ficheiros.'],
-        ['Rede', 'Redes Wi-Fi e ligação por cabo.', 'Eduka-Settings → Wi-Fi e rede.'],
+        ['Rede', 'Redes Wi-Fi e ligação por cabo; a palavra-passe ou o código QR de um Wi-Fi.', 'Eduka-Settings → Wi-Fi e rede.'],
         ['Bluetooth', 'Ligar ou desligar, emparelhar um dispositivo (só quando o computador tem Bluetooth).', 'Eduka-Settings → Bluetooth; Enviar ficheiros (com o Blueman).'],
         ['Som', 'Volume com − e + (a laranja acima de 100 %), dispositivo de saída, o volume de cada programa que toca som e o interruptor Som nítido; diz porquê quando não há som.', 'Deslize para mudar o volume.'],
         ['Bateria', 'Carga, tempo restante e modo de energia (portáteis).', 'Eduka-Settings → Energia e bateria.'],
-        ['Notificações', 'As últimas mensagens; Não incomodar.', 'Definições de notificações.'],
+        ['Notificações', 'As últimas mensagens; Não incomodar. Escondido enquanto o Eduka-Norra mostra as notificações.', 'Definições de notificações.'],
         ['Teclado (US, PT …)', 'Muda a disposição do teclado.', 'Definições do teclado.'],
-        ['Relógio', 'Abre o Centro de ações.', 'Estilo e definições do relógio.'],
+        ['Relógio', 'A hora com os segundos; abre o Centro de ações.', 'Segundos ligados ou desligados, estilo e definições do relógio.'],
     ]),
     ('img', 'sound-popup', 'A janela do som: o volume (laranja acima de 100 %), saída, os programas que tocam som, Som nítido e definições de som.', 'half'),
     ('tip', 'Enquanto o ecrã é gravado aparece no painel um pequeno botão vermelho **REC**; clique nele para parar.'),
+    ('h3', 'Wi-Fi com palavra-passe ou código QR'),
+    ('p', 'Clique no ícone da rede e depois num Wi-Fi. Uma rede com palavra-passe mostra um campo: escreva-a e prima **Ligar**, '
+          'ou clique em **Ler antes o código QR** (Scan its QR code instead). A câmara liga-se; segure à frente dela o código QR '
+          'do router, de um cartaz ou de um telemóvel que partilha o seu Wi-Fi, e o computador liga-se logo. **Ler o código QR '
+          'de um Wi-Fi…** no fim da lista faz o mesmo para qualquer rede. Quando o código é de outra rede que não a que clicou, '
+          'o Eduka-Panel pergunta primeiro. (Enquanto o Eduka-Norra mostra o Wi-Fi e o Bluetooth, o ícone da rede está no '
+          'Eduka-Norra.)'),
+    ('img', 'panel-wifi-qr', 'O Wi-Fi do Eduka-Panel: a palavra-passe ou o código QR com a câmara. O relógio mostra os '
+                             'segundos.', 'half'),
     ('h3', 'Posição e aspeto do painel'),
     ('p', 'Clique com o botão direito numa parte vazia do painel para o mudar para outro lado do ecrã, para mudar as pontas (ovais, '
           'arredondadas ou quadradas) e para abrir as definições do painel. O Eduka-Panel mantém o seu lugar por cima das janelas '
@@ -253,15 +282,17 @@ SECTIONS = [
         '**Mosaicos**: Rede, Bluetooth, Modo avião, Ecrã (modos do projetor), Não incomodar e Definições. Clique com o botão direito '
         'num mosaico para abrir as suas definições.',
         '**Música e vídeo**: enquanto um programa toca, aparecem em cima anterior, reproduzir/pausa e seguinte.',
-        '**Calendário e agenda**: escolha um dia e prima **+ Agenda** para escrever uma nota ou um lembrete com hora.',
+        '**Calendário e agenda**: escolha um dia e prima **+ Agenda** para escrever uma nota ou um lembrete com hora. Os '
+        'feriados nacionais estão a vermelho e os dias comemorativos marcados, como no Eduka-Norra; a agenda diz o feriado do '
+        'dia e o próximo.',
         'Barras de **volume e brilho** com **−** e **+**; a seta ao lado do volume escolhe o dispositivo de saída.',
         '**Bloquear, Terminar sessão, Reiniciar, Desligar** em baixo.',
         '**Avisos**: um sismo, tsunami, ciclone, cheia, vulcão ou mau tempo perto do computador aparece no cartão do relógio com '
         'uma animação que pulsa, a sua fonte e a hora; clique nele para o marcar como lido. Com o Eduka-Norra desligado, uma '
         'notificação permanece até ser lida e o relógio do painel pisca.',
         'A pega em cima torna o Centro de ações maior ou menor; a seta em cima à direita liga o modo compacto.',
-        'Tudo cabe sem barra de deslocamento; em ecrãs pequenos os cartões aproximam-se. As notificações ficam atrás do '
-        'ícone das notificações do painel (o Centro de ações já não mostra a última).',
+        'Tudo cabe sem barra de deslocamento; em ecrãs pequenos os cartões aproximam-se. As notificações e os avisos de '
+        'atualização ficam atrás do sino do painel, ou no Eduka-Norra enquanto está ligado; o Centro de ações não mostra nenhum.',
     ]),
 ]),
 ('quick', 'Eduka-Quick', [
@@ -280,7 +311,7 @@ SECTIONS = [
 ]),
 ('notch', 'Eduka-Norra', [
     ('p', 'O **Eduka-Norra** (Notch Overlay for Responsive Regions & Activities; chamava-se Eduka-Notch antes da versão 1.2.7) é '
-          'a pequena pílula no meio da margem de cima do ecrã. Fechado, mostra a hora à esquerda e a bateria (ou a data) à '
+          'a pequena pílula no meio da margem de cima do ecrã. Fechado, mostra a hora à esquerda e a data (ou o tempo) à '
           'direita, uma pequena onda enquanto a música toca, a canção (ou a linha da sua letra) a passar pelo meio e a contagem '
           'decrescente de um temporizador ativo. Sem nada a tocar, passam lá, uma a uma, as novidades do dia: um aviso, '
           'notificações novas, o próximo evento, tarefa e feriado, o tempo e uma saudação. As teclas de volume e de microfone '
@@ -297,33 +328,35 @@ SECTIONS = [
           'alfinete mantém-no aberto, a roda dentada abre as definições, [[Esc]] ou um clique noutro sítio fecha-o. Um duplo '
           'clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se enquanto um vídeo ou uma apresentação '
           'ocupa o ecrã.'),
-    ('img', 'notch-open', 'O Eduka-Norra aberto com o painel geral: a meteorologia em movimento atrás do relógio, a bandeira '
-                          'com o endereço de internet, interruptores rápidos e os favoritos do Eduka-Desktop.'),
+    ('img', 'notch-open', 'O Eduka-Norra aberto com o painel geral: a meteorologia em movimento atrás do relógio (uma noite '
+                          'com a lua), o feriado do dia, a bandeira, interruptores rápidos e os favoritos do Eduka-Desktop.'),
     ('p', 'Atrás do relógio do **painel geral** (Dashboard) a meteorologia de hoje move-se como no Centro de ações: um sol com '
           'raios que giram, a lua e as estrelas à noite, nuvens, chuva, neve, nevoeiro ou relâmpagos. Em baixo no relógio estão '
-          'a temperatura e, à esquerda, a **bandeira** do país com o **endereço de internet** da ligação (Eduka-Settings → '
-          'Eduka-Norra → Aspeto → **O endereço de internet ao lado da bandeira** desliga o endereço). Os **Favoritos** são os '
+          'a temperatura e, à esquerda, a **bandeira** do país (Eduka-Settings → Eduka-Norra → Aspeto → **O endereço de '
+          'internet ao lado da bandeira** acrescenta o endereço de internet da ligação). Os **Favoritos** são os '
           'favoritos do Eduka-Desktop: **+** acrescenta um e um clique direito retira-o, também no Eduka-Desktop.'),
     ('h3', 'Os separadores'),
     ('p', 'Os separadores vêm por esta ordem: **Painel geral**, **Calendário**, **Aplicações** (Apps), **Pastas** (Folders), '
           '**Notas**, **Pomodoro e temporizador**, **Prateleira** (Shelf & drop), **Wi-Fi e Bluetooth**, **Música e letras** e '
           '**Fé** (Faith), depois os separadores de informação, IA e outros e, no fim, **Controlo** e **Definições** (Settings), '
-          'que abrem o Eduka-Settings. Os separadores importantes estão ligados desde o início. Pomodoro e temporizador, '
-          'Prateleira, Tarefas, Teleponto, Rádio, Buddy, Tempo de ecrã, Quando o PC fica sozinho, Texto do ecrã e Notificações '
-          'estão desligados: ligue-os em Eduka-Settings → Eduka-Norra → **Módulos** quando forem precisos.'),
+          'que abrem o Eduka-Settings. Só os separadores importantes estão ligados desde o início: Painel geral, Calendário, '
+          'Aplicações, Pastas, Notas, Wi-Fi e Bluetooth, Música e letras, Notificações, Controlo e Definições. Ligue os outros em '
+          'Eduka-Settings → Eduka-Norra → **Módulos** quando forem precisos.'),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Módulos: os separadores ligados desde o início.'),
     ('table', ['Grupo', 'Separadores'], [
         ['Principal', '**Painel geral**, **Calendário** (a agenda do Centro de ações e calendários da escola), **Aplicações**, '
                       '**Pastas**, **Notas** com cartões, **Pomodoro e temporizador** (temporizador de aula, Pomodoro, '
                       'cronómetro), **Prateleira** (largue ficheiros no entalhe; zip, fotos, vídeos e PDF mais pequenos), '
-                      '**Wi-Fi e Bluetooth**, **Música e letras**, **Controlo** e **Definições**.'],
+                      '**Wi-Fi e Bluetooth**, **Música e letras**, **Notificações**, **Controlo** e **Definições**.'],
         ['Fé', '**Fé**: as religiões escolhidas no Eduka-Settings (nenhuma no início).'],
         ['Informação', '**Sistema** (processador, memória, disco, rede), **Meteorologia** (as próximas horas ou sete dias), '
                        '**Relógio mundial** com planeador de reuniões, **Moeda**, **Progresso do dia** com a hora de dormir.'],
-        ['IA e código', '**Tradução** e **Conversa com IA** (Claude, ChatGPT, Gemini, um servidor da API da OpenAI ou Ollama), '
-                        '**Uso de IA** (AI usage), **Claude Code**, **GitHub**.'],
+        ['IA e código', '**Tradução** (Google Translate, Microsoft Bing Translator, DeepL ou LibreTranslate), **Conversa com '
+                        'IA** (Claude, ChatGPT, Gemini, Microsoft Copilot, DeepSeek, Grok, um servidor da API da OpenAI ou '
+                        'Ollama), **Uso de IA** (AI usage), **Claude Code**, **GitHub**.'],
         ['Mais', '**Marcadores**, **Saúde** (água, pausas, descanso dos olhos, respiração), **Receber de um telemóvel**, '
                  '**Edukasaun** (os programas de aprendizagem por nível de ensino), **Tarefas**, **Teleponto**, **Rádio**, '
-                 '**Buddy**, **Tempo de ecrã**, **Quando o PC fica sozinho**, **Texto do ecrã**, **Notificações**.'],
+                 '**Buddy**, **Tempo de ecrã**, **Quando o PC fica sozinho**, **Texto do ecrã**.'],
     ]),
     ('img', 'notch-modules', 'Alguns separadores: Calendário, Relógio mundial (um sol ou uma lua: dia ou noite lá), Notas, '
                              'Progresso do dia, Sistema e Tradução.'),
@@ -336,16 +369,18 @@ SECTIONS = [
           'direito num programa e no gestor de ficheiros num ficheiro de programa (.desktop): **Adicionar a aplicação ao '
           'Eduka-Norra**. Um clique abre o programa; um clique direito retira-o ou torna-o favorito do Eduka-Desktop. **Pastas** '
           '(Folders) abre a pasta pessoal, Ambiente de trabalho, Documentos, Transferências, Imagens, Música, Vídeos, o Lixo e as '
-          'pens USB ligadas, cada uma com um clique.'),
+          'pens USB ligadas, cada uma com um clique, no seu gestor de ficheiros.'),
     ('img2', [('notch-apps', 'Aplicações: os favoritos do Eduka-Desktop (★) e os programas acrescentados ao Eduka-Norra.'),
               ('notch-folders', 'Pastas: as pastas da conta e o Lixo.')]),
     ('h3', 'Notificações a cores'),
-    ('p', 'Enquanto o Eduka-Norra está ligado, todas as notificações aparecem nele, por baixo da pílula, e nunca uma segunda vez '
-          'no canto do ecrã. Cada uma tem a cor do seu programa numa faixa com um brilho suave: WhatsApp verde, Gmail vermelho, '
+    ('p', 'Enquanto o Eduka-Norra está ligado com o seu separador **Notificações**, todas as notificações aparecem nele, por '
+          'baixo da pílula, e nunca no canto do ecrã; o sino sai do Eduka-Panel e o separador Notificações mostra as não lidas '
+          'com um número vermelho. Cada uma tem a cor do seu programa numa faixa com um brilho suave: WhatsApp verde, Gmail vermelho, '
           'Telegram azul, Slack beringela, Discord violeta, Signal e Outlook azuis, o calendário laranja, uma religião a sua '
           'própria cor e o sistema cinzento claro. Os botões da mensagem (**Responder**, **Marcar como lida** …) também lá estão. '
-          'Um clique abre o programa ou a lista de notificações; todas ficam atrás do sino do Eduka-Panel. Eduka-Settings → '
-          'Eduka-Norra → **Notificações e teclas** define quanto tempo ficam e desliga as cores.'),
+          'Um clique abre o programa ou a lista de notificações; todas ficam no separador Notificações. Desligue o Eduka-Norra '
+          '(ou o seu separador Notificações) e as notificações voltam ao Eduka-Panel. Eduka-Settings → Eduka-Norra → '
+          '**Notificações e teclas** define quanto tempo ficam e desliga as cores.'),
     ('img', 'notch-notifications', 'Três notificações no Eduka-Norra: WhatsApp com os seus botões, Gmail e Telegram.', 'half'),
     ('h3', 'Wi-Fi, a ligação e códigos QR'),
     ('p', 'O separador **Wi-Fi e Bluetooth** começa com o país, a cidade, o endereço de internet e o endereço deste computador na '
@@ -407,8 +442,18 @@ SECTIONS = [
           'iCalendar da sua paróquia, mesquita ou templo. Tudo é calculado no computador, também sem internet.'),
     ('img', 'settings-notch-faith', 'Eduka-Settings → Eduka-Norra → Religião com católica e islão escolhidas.'),
     ('h3', 'IA e código'),
-    ('p', 'A **Conversa com IA** e a **Tradução** funcionam com o Claude (uma chave de API da escola), o ChatGPT, o Gemini, um '
-          'servidor da API da OpenAI ou o Ollama (um servidor da escola, sem internet); [[Ctrl+Enter]] traduz. **Uso de IA** '
+    ('p', 'A **Tradução** envia o texto para um tradutor, não para uma IA: escolha **Google Translate**, **Microsoft Bing '
+          'Translator**, **DeepL** ou **LibreTranslate** (um servidor da escola) no topo do separador e o idioma à direita; '
+          '[[Ctrl+Enter]] traduz. **No navegador** abre a página do tradutor com o texto e **Copiar** leva a tradução. O Google '
+          'Translate conhece o tétum; o DeepL precisa de uma chave da escola.'),
+    ('img', 'notch-translate', 'Tradução com o Google Translate: de inglês para tétum.'),
+    ('p', 'A **Conversa com IA** responde com a IA escolhida em baixo no separador: **Claude**, **ChatGPT**, **Gemini**, '
+          '**Microsoft Copilot**, **DeepSeek**, **Grok**, um **servidor** da escola que fala a API da OpenAI, ou o **Ollama** '
+          '(sem internet). Sem uma chave da escola o botão diz **No navegador**: a pergunta abre-se na página de conversa dessa '
+          'IA no navegador (inicie lá a sessão) e fica também na área de transferência. O Microsoft Copilot abre sempre lá. Com '
+          'uma chave, as respostas chegam ao Eduka-Norra.'),
+    ('img', 'notch-ai', 'Conversa com IA: a lista das IA; sem chave a pergunta abre-se no navegador.'),
+    ('p', '**Uso de IA** '
           'mostra quanto o Claude Code e o Codex foram usados nas últimas horas, hoje e esta semana, lido dos seus próprios '
           'ficheiros neste computador. O **Claude Code** mostra as suas perguntas, pedidos de permissão e trabalho terminado como '
           'notificações depois de **Ligar o Claude Code** nesse separador. O **GitHub** lista os pull requests que esperam a sua '
@@ -429,20 +474,24 @@ SECTIONS = [
           'um clique direito nele abre as definições. **Eduka-Settings → Eduka-Norra** tem cinco separadores: **Eduka-Norra** '
           '(ligar ou desligar, estilo, lugar, tamanho, abrir e esconder, o entalhe fechado, notificações, cópia de segurança), '
           '**Módulos** (ligue o que precisa), **Funções** (letras, rádio, calendários, lembretes, relógio mundial, moeda, '
-          'temporizadores, saúde, ausência, IA, ficheiros do telemóvel, meteorologia), **Religião** e **Buddy e mais** (Buddy, '
-          'zonas de encaixe e doca).'),
+          'temporizadores, saúde, ausência, conversa com IA, tradução, ficheiros do telemóvel, meteorologia), **Religião** e '
+          '**Buddy e mais** (Buddy, zonas de encaixe e doca).'),
     ('img2', [('action-center-notch', 'O botão do Eduka-Norra no Centro de ações.'), ('settings-notch', 'Eduka-Settings → Eduka-Norra.')]),
-    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Módulos.'),
+    ('img', 'settings-notch-translate', 'Eduka-Settings → Eduka-Norra → Funções → Tradução: chaves da escola (só o DeepL '
+                                        'precisa de uma) e o servidor LibreTranslate.'),
     ('note', 'O estilo "O tema do Eduka-Desktop" segue o tema do ambiente de trabalho (claro, escuro, Liquid Glass, Transparan). '
              'O Eduka-Norra começa desligado; o interruptor Ligado/Desligado no topo de cada separador de Eduka-Settings → '
              'Eduka-Norra liga-o. A ideia vem do Poni de Alim AJ (poni.web.id).'),
-    ('warn', 'A conversa com IA e a tradução só enviam o que lá se escreve. O Claude, o ChatGPT e o Gemini precisam da internet e '
-             'de uma chave da escola (Funções → IA); as chaves e os tokens ficam em ficheiros que só a sua conta pode ler.'),
+    ('warn', 'A tradução e a conversa com IA só enviam o que lá se escreve, para o tradutor ou a IA que escolheu. As chaves da '
+             'escola (Funções → Conversa com IA e Tradução) ficam em ficheiros que só a sua conta pode ler.'),
 ]),
 ('notifications', 'Notificações', [
     ('p', 'Os programas mostram mensagens curtas em baixo à direita, por cima do relógio. Desaparecem sozinhas passados alguns '
           'segundos; o ícone das notificações no painel guarda as últimas. Clique nele para as ler outra vez ou para as apagar. '
-          'Enquanto o Eduka-Norra está ligado, as mensagens aparecem lá, na cor do seu programa (veja Eduka-Norra).'),
+          'Enquanto o Eduka-Norra está ligado, todas as mensagens aparecem lá, na cor do seu programa, e o sino sai do painel '
+          '(veja Eduka-Norra); desligue o Eduka-Norra e as mensagens voltam ao painel.'),
+    ('p', 'Quando o Eduka Update System encontra atualizações, uma notificação diz quantas há; **Abrir** inicia o Eduka Update '
+          'System. Chega uma vez para cada novo número de atualizações.'),
     ('img', 'recording-saved', 'Uma notificação: a gravação do ecrã foi guardada.', 'half'),
     ('p', '**Não incomodar** (no Centro de ações e na lista de notificações) deixa as mensagens em silêncio; só as urgentes continuam a '
           'aparecer. Eduka-Settings → Eduka-Panel → Notificações define quanto tempo as mensagens ficam e se são guardadas.'),
@@ -738,12 +787,11 @@ SECTIONS = [
     ('img', 'settings-users', 'Utilizadores.'),
     ('h3', 'Idioma e hora'),
     ('p', '**Idioma e arranque**: a língua do Eduka-Desktop e dos outros programas e os programas que iniciam depois da entrada. '
-          'A lista tem todos os idiomas instalados no computador, cada um com o seu próprio nome, e o tétum. O Eduka-Desktop, o '
-          'Eduka-Panel e o Eduka-Norra mudam logo; o Eduka-Settings oferece depois terminar a sessão, para que os outros '
-          'programas também mudem. **Idiomas no ecrã de entrada**: marque os idiomas que o ecrã de entrada oferece (nenhum '
-          'marcado: todos); o idioma escolhido lá é usado nessa sessão. Guardar a lista pede a palavra-passe de um '
-          'administrador. **Data e hora**: o fuso horário, a hora pela rede e o relógio.'),
-    ('img', 'settings-language', 'Idioma e arranque: os idiomas no ecrã de entrada.'),
+          'A lista tem todos os idiomas instalados no computador, cada um com o seu próprio nome (também o tétum, quando o seu '
+          'pacote de idioma do Debian estiver instalado). O Eduka-Desktop, o Eduka-Panel e o Eduka-Norra mudam logo; o '
+          'Eduka-Settings oferece depois terminar a sessão, para que os outros programas também mudem. O ecrã de entrada não tem '
+          'menu de idiomas: fala o idioma do computador. **Data e hora**: o fuso horário, a hora pela rede e o relógio.'),
+    ('img', 'settings-language', 'Idioma e arranque: o idioma da sua conta.'),
     ('h3', 'Acessibilidade'),
     ('ul', [
         '**Visão**: contraste forte, texto grande, um ponteiro maior, menos movimento, a lupa e o teclado no ecrã.',
