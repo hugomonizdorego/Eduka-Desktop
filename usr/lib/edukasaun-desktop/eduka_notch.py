@@ -23,7 +23,7 @@ Eduka-Settings → Eduka-Norra.
 Around it: the dock of Eduka-Panel, snap zones, animations and liquid
 glass, and Buddy.
 
-Closed, it shows two things the user picks (time, date, battery, weather,
+Closed, it shows two things the user picks (time, date, weather,
 next event or to-do, temperature, processor, memory, disk, Wi-Fi, day
 progress, world clock, screen time), a running timer, a little wave while
 music plays, and new notifications for a moment. Pointing at it, clicking
@@ -71,9 +71,12 @@ except (ImportError, TypeError):
 
 # ---------------------------------------------------------------- modules
 # (key, name, icon, group, on from the start)
-# 1.2.7 (Eduka-Norra): the order of the tabs. The important modules are on
-# from the start, the others can be switched on in Eduka-Settings → Eduka-Norra
-# → Modules; Control and Settings (the end) open Eduka-Settings.
+# 1.2.7 (Eduka-Norra): the order of the tabs; Control and Settings (the end)
+# open Eduka-Settings. 1.2.8: only the important tabs are on from the start
+# (and once for a choice saved before); the others are switched on in
+# Eduka-Settings → Eduka-Norra → Modules when they are needed. Notifications
+# is on: while Eduka-Norra is on it keeps the notifications (the bell of
+# Eduka-Panel steps aside).
 MODULES = (
     ('dashboard', 'Dashboard', 'go-home', 'Main', True),
     ('calendar', 'Calendar', 'x-office-calendar', 'Main', True),
@@ -84,21 +87,22 @@ MODULES = (
     ('shelf', 'Shelf & drop', 'folder-open', 'Main', False),
     ('network', 'Wi-Fi & Bluetooth', 'network-wireless', 'Main', True),
     ('music', 'Music & lyrics', 'audio-x-generic', 'Main', True),
+    ('notifications', 'Notifications', 'preferences-system-notifications', 'Main', True),
     ('faith', 'Faith', 'emblem-favorite', 'Faith', False),
-    ('system', 'System', 'computer', 'Information', True),
-    ('weather', 'Weather', 'weather-few-clouds', 'Information', True),
-    ('world', 'World clock', 'preferences-system-time', 'Information', True),
-    ('currency', 'Currency', 'accessories-calculator', 'Information', True),
-    ('progress', 'Day progress', 'view-calendar-day', 'Information', True),
-    ('translate', 'Translation', 'preferences-desktop-locale', 'AI & code', True),
-    ('ai', 'AI chat', 'dialog-messages', 'AI & code', True),
-    ('aiusage', 'AI usage', 'utilities-system-monitor', 'AI & code', True),
-    ('claudecode', 'Claude Code', 'utilities-terminal', 'AI & code', True),
-    ('github', 'GitHub', 'vcs-pull-request', 'AI & code', True),
-    ('bookmarks', 'Bookmarks', 'bookmarks', 'More', True),
-    ('health', 'Health', 'emblem-favorite', 'More', True),
-    ('phone', 'Receive from a phone', 'phone', 'More', True),
-    ('edukasaun', 'Edukasaun', 'applications-education', 'More', True),
+    ('system', 'System', 'computer', 'Information', False),
+    ('weather', 'Weather', 'weather-few-clouds', 'Information', False),
+    ('world', 'World clock', 'preferences-system-time', 'Information', False),
+    ('currency', 'Currency', 'accessories-calculator', 'Information', False),
+    ('progress', 'Day progress', 'view-calendar-day', 'Information', False),
+    ('translate', 'Translation', 'preferences-desktop-locale', 'AI & code', False),
+    ('ai', 'AI chat', 'dialog-messages', 'AI & code', False),
+    ('aiusage', 'AI usage', 'utilities-system-monitor', 'AI & code', False),
+    ('claudecode', 'Claude Code', 'utilities-terminal', 'AI & code', False),
+    ('github', 'GitHub', 'vcs-pull-request', 'AI & code', False),
+    ('bookmarks', 'Bookmarks', 'bookmarks', 'More', False),
+    ('health', 'Health', 'emblem-favorite', 'More', False),
+    ('phone', 'Receive from a phone', 'phone', 'More', False),
+    ('edukasaun', 'Edukasaun', 'applications-education', 'More', False),
     ('todo', 'To-do', 'view-task', 'More', False),
     ('teleprompter', 'Teleprompter', 'x-office-presentation', 'More', False),
     ('radio', 'Radio', 'radio', 'More', False),
@@ -106,7 +110,6 @@ MODULES = (
     ('screentime', 'Screen time', 'preferences-desktop-screensaver', 'More', False),
     ('away', 'When the PC is left', 'system-suspend', 'More', False),
     ('grab', 'Text from the screen', 'edit-select-text', 'More', False),
-    ('notifications', 'Notifications', 'preferences-system-notifications', 'More', False),
     ('control', 'Control', 'preferences-system', 'Main', True),
     ('settings', 'Settings', 'preferences-desktop', 'Main', True),
 )
@@ -116,7 +119,7 @@ ACTION_TABS = {'control': 'overview', 'settings': 'notch'}
 # Modules that came with 1.2.7: switched on once for a saved choice of modules.
 NEW_127 = ('apps', 'folder', 'aiusage', 'claudecode', 'github', 'edukasaun', 'settings')
 MODULE_NAMES = {k: n for k, n, *_r in MODULES}
-SLOTS = (('clock', 'The time'), ('date', 'The date'), ('battery', 'The battery'), ('weather', 'The weather'),
+SLOTS = (('clock', 'The time'), ('date', 'The date'), ('weather', 'The weather'),
          ('event', 'The next event'), ('task', 'The next to-do'), ('temperature', 'The processor temperature'),
          ('cpu', 'The processor'), ('memory', 'The memory'), ('disk', 'The disk'), ('wifi', 'The Wi-Fi'),
          ('progress', 'The day progress'), ('world', 'The first world clock'), ('screentime', 'Screen time today'),
@@ -163,12 +166,12 @@ OPTIONS = {
     'position': ('attached', 'choice', POSITIONS), 'size': ('normal', 'choice', SIZES),
     'open_on': ('hover', 'choice', OPEN_ON), 'autohide': ('never', 'choice', AUTOHIDE),
     'layer': ('behind', 'choice', LAYERS), 'opacity': (100, 'int', (30, 100)),
-    'flag': (True, 'bool', None), 'ip': (True, 'bool', None), 'greetings': (True, 'bool', None),
+    'flag': (True, 'bool', None), 'ip': (False, 'bool', None), 'greetings': (True, 'bool', None),
     'holidays': (True, 'bool', None),
     'holiday_country': ('', 'text', None),
     'autohide_programs': ('vlc, libreoffice-impress', 'text', None), 'hide_fullscreen': (True, 'bool', None),
     'animations': (True, 'bool', None),
-    'left': ('clock', 'choice', SLOTS), 'right': ('battery', 'choice', SLOTS), 'show_music': (True, 'bool', None),
+    'left': ('clock', 'choice', SLOTS), 'right': ('date', 'choice', SLOTS), 'show_music': (True, 'bool', None),
     # 1.2.3: 'song_under' (its old name is kept for saved settings) runs the
     # song inside the pill; 'ticker' runs the news of the day when nothing plays.
     'song_under': (True, 'bool', None), 'lyrics_closed': (False, 'bool', None), 'show_timer': (True, 'bool', None),
@@ -203,7 +206,7 @@ OPTIONS = {
     'buddy': (False, 'bool', None), 'buddy_kind': ('cat', 'choice', BUDDIES), 'buddy_color': ('orange', 'choice', BUDDY_COLORS),
     'buddy_size': ('normal', 'choice', SIZES), 'buddy_sleep': (2, 'int', (1, 30)),
     # 1.2.7 (Eduka-Norra)
-    'modules_version': (127, 'int', (0, 9999)),
+    'modules_version': (128, 'int', (0, 9999)),
     'panel_network': (False, 'bool', None),        # Wi-Fi and Bluetooth also in Eduka-Panel
     'notify_colors': (True, 'bool', None),         # notifications in the color of their program
     'calendar_desktop': (False, 'bool', None),     # reminders also as desktop notifications
@@ -267,9 +270,13 @@ def notch_config(raw=None, light=False):
             except Exception:
                 value = default
         cfg[key] = value
-    # 1.2.7: the new modules are switched on once for a saved choice.
-    if isinstance(raw.get('modules'), list) and int(raw.get('modules_version', 0) or 0) < 127:
-        cfg['modules'] = [k for k, *_r in MODULES if k in cfg['modules'] or k in NEW_127]
+    # 1.2.8: too many tabs were on. A choice saved before 1.2.8 gets the
+    # important tabs once (the others are switched on again when needed), and
+    # the internet address beside the flag is off once.
+    if isinstance(raw.get('modules'), list) and int(raw.get('modules_version', 0) or 0) < 128:
+        cfg['modules'] = [k for k, *_r, on in MODULES if on]
+        cfg['ip'] = False
+    cfg['modules_version'] = OPTIONS['modules_version'][0]     # saved as done
     # A chosen religion shows its tab (Eduka-Settings → Eduka-Norra → Religion).
     if cfg['religions'] and 'faith' not in cfg['modules'] and not raw.get('faith_hidden'):
         cfg['modules'] = [k for k, *_r in MODULES if k in cfg['modules'] or k == 'faith']
@@ -1712,8 +1719,7 @@ class NotchWindow(QWidget):
     def set_status(self, st):
         old = self.status or {}
         self.status = st or {}
-        if not self.is_open and (old.get('battery') != self.status.get('battery')
-                                 or old.get('connection') != self.status.get('connection')):
+        if not self.is_open and old.get('connection') != self.status.get('connection'):
             self.place(); self.update()
 
     def set_active_program(self, wm_class):
@@ -1766,9 +1772,6 @@ class NotchWindow(QWidget):
         if kind == 'date':
             from PyQt5.QtCore import QDate, QLocale
             return QLocale().toString(QDate.currentDate(), 'ddd d')
-        if kind == 'battery':
-            b = st.get('battery')
-            return f"{b['capacity']}%" if b else ''
         if kind == 'weather':
             w = self.helpers.get('weather', lambda: None)()
             return f"{round(w['temp'])}°" if w else ''
@@ -1809,9 +1812,9 @@ class NotchWindow(QWidget):
         return ''
 
     def right_slot(self):
-        """The right side; when it has nothing to show (no battery on a
-        desktop computer, no weather yet, no event) the date (or the time)
-        takes its place instead of an empty half."""
+        """The right side; when it has nothing to show (no weather yet, no
+        event) the date (or the time) takes its place instead of an empty
+        half. 1.2.8: no battery (Eduka-Panel shows it)."""
         slot = self.cfg['right']
         if slot != 'none' and not self.slot_text(slot):
             return 'date' if self.cfg['left'] != 'date' else 'clock'
@@ -1899,9 +1902,6 @@ class NotchWindow(QWidget):
             p.setPen(QPen(QColor(sub), self.s(2))); p.drawEllipse(ring)
             p.setPen(QPen(accent, self.s(2))); p.drawArc(ring, 90 * 16, -int(360 * 16 * self.timer.fraction()))
             rx -= self.s(20); p.setPen(accent if self.timer.running else sub)
-        elif self.right_slot() == 'battery' and right:
-            self._paint_battery(p, QRectF(rx - self.s(22), (ph - self.s(11)) / 2, self.s(20), self.s(11)), text)
-            rx -= self.s(28); p.setPen(text)
         else:
             p.setPen(text)
         if right:
@@ -1911,18 +1911,6 @@ class NotchWindow(QWidget):
         if self._mq.get('item'):
             # 1.2.3: the song, its lyrics or the news run in the middle.
             self._paint_marquee(p, QRectF(x + self.s(4), 0, rx - x - self.s(14), ph), text, accent)
-
-    def _paint_battery(self, p, box, text):
-        b = (self.status or {}).get('battery') or {}
-        cap = max(0, min(100, int(b.get('capacity', 0) or 0)))
-        status = str(b.get('status', '')).lower()
-        charging = 'charg' in status and 'dis' not in status
-        p.setPen(QPen(text, self.s(1.3))); p.setBrush(Qt.NoBrush); p.drawRoundedRect(box, 2.5, 2.5)
-        p.setPen(Qt.NoPen); p.setBrush(text)
-        p.drawRect(QRectF(box.right() + 1, box.center().y() - box.height() * 0.2, self.s(2), box.height() * 0.4))
-        p.setBrush(QColor('#e5484d') if cap <= 15 and not charging else (QColor('#2fb171') if charging else text))
-        inner = box.adjusted(2, 2, -2, -2)
-        p.drawRoundedRect(QRectF(inner.left(), inner.top(), inner.width() * cap / 100, inner.height()), 1.5, 1.5)
 
     def _paint_wave(self, p, box, accent):
         p.setPen(Qt.NoPen); p.setBrush(accent)
@@ -2887,9 +2875,6 @@ class NotchWindow(QWidget):
                 parts.append(_('Memory') + f' {round(mem[0] * 100)}%')
             if temp:
                 parts.append(f'{round(temp)}°C')
-            b = (self.status or {}).get('battery')
-            if b:
-                parts.append(_('Battery') + f" {b['capacity']}%")
             self.take_notification(_('System'), ' · '.join(parts), 'computer', lambda: self.open(focus=True, tab='system'), 6)
         if self.module_on('currency') and self.cfg['currency_auto'] and time.time() - st['rates'] > 6 * 3600:
             st['rates'] = time.time()

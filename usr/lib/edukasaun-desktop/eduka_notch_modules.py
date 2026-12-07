@@ -2509,8 +2509,9 @@ class SystemPage(Page):
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
         stats, sl = self.card()
         self.rows = {}
+        # 1.2.8: no battery here; Eduka-Panel shows it.
         for key, title in (('cpu', _('Processor')), ('temp', _('Temperature')), ('mem', _('Memory')), ('disk', _('Disk')),
-                           ('battery', _('Battery')), ('net', _('Network'))):
+                           ('net', _('Network'))):
             name = QLabel(title); name.setMinimumWidth(self.s(92))
             bar = QProgressBar(); bar.setRange(0, 100); bar.setTextVisible(False)
             value = self.sub(); value.setMinimumWidth(self.s(120)); value.setWordWrap(False)
@@ -2547,8 +2548,6 @@ class SystemPage(Page):
         disk = nd.disk_use(str(Path.home()))
         if disk:
             self.set_row('disk', disk[0] * 100, _('{n} GB free').replace('{n}', f'{disk[1]:.0f}'))
-        b = (self.notch.status or {}).get('battery')
-        self.set_row('battery', b['capacity'] if b else 0, f"{b['capacity']} %" if b else '', b is not None)
         # 1.2.7: the speed of the connection, the bar is the Wi-Fi signal.
         import eduka_network as en
         if getattr(self, 'meter', None) is None:

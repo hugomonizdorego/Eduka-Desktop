@@ -117,7 +117,7 @@ TEXT = {
     'faith_remind_minutes': 'Remind before', 'faith_service': 'Sunday Mass or service',
 }
 
-SLOT_SAMPLES = {'clock': '09:41', 'date': 'Mon 30', 'battery': '87%', 'weather': '29°', 'event': '08:00',
+SLOT_SAMPLES = {'clock': '09:41', 'date': 'Mon 30', 'weather': '29°', 'event': '08:00',
                 'task': '☐ 2', 'temperature': '48°C', 'cpu': '12%', 'memory': '41%', 'disk': '28 GB', 'wifi': 'Wi-Fi',
                 'progress': '62%', 'world': 'Dili 09:41', 'screentime': '2 h', 'none': ''}
 
@@ -388,6 +388,9 @@ class NotchPages:
                 raw[key] = get()
             except RuntimeError:                       # its page is gone
                 self._nt_widgets.pop(key, None)
+        # 1.2.8: these controls show the settings after the changes of a new
+        # version (fewer tabs on), so what is saved needs no change again.
+        raw['modules_version'] = self._en.OPTIONS['modules_version'][0]
         return raw
 
     def _nt_save(self):
