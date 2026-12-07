@@ -34,8 +34,8 @@ def exit_now(code=0):
 
 # Edukasaun Desktop Suite 1.1.29: the version number alone, without words
 # like alpha, RC or stable (since 1.1.28). The package version is the same.
-VERSION = "1.2.7"
-DEB_VERSION = "1.2.7"
+VERSION = "1.2.8"
+DEB_VERSION = "1.2.8"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"

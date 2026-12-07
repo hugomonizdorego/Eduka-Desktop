@@ -53,7 +53,7 @@ CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-de
 NOT_FOUND_HOURS = 12
 CACHE_VERSION = 3          # 1.2.3, 1.2.7: "not found" of older versions is looked up again
 LEAD = 0.15                # a line shows this much earlier (seconds)
-USER_AGENT = 'Eduka-Norra/1.2.7 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 NETEASE = 'https://music.163.com/api'
 # Lines of NetEase that are credits, not lyrics.
 _CREDIT = re.compile(r'^\s*(?:作词|作詞|作曲|编曲|編曲|制作人|製作人|制作|混音|母带|母帶|和声|和聲|吉他|贝斯|貝斯|鼓|录音|錄音|'

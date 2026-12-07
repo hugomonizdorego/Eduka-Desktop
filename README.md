@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.7** (package 1.2.7). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.8** (package 1.2.8). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.7_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.8_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.7_all.deb
+   rm ./edukasaun-desktop-menu_1.2.8_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.7.txt` (release notes of 1.2.7; those of 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.8.txt` (release notes of 1.2.8; those of 1.2.7, 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.7.txt`, `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -132,12 +132,14 @@ and other greeters.
   differ from `pt.json`). Edit `tools/i18n/catalog_full.py` (pt, id, tet) or
   `tools/i18n/catalog_core.py` (ms, tl, th, vi, zh_CN, zh_TW) and run
   `python3 tools/i18n/build-catalogs.py`.
-- Tetun has no system language pack: Eduka-Settings → Language & Startup →
-  Tetun (or Tetun on the login screen) sets `LANGUAGE=tet:pt:...` at login.
-- From 1.2.7 on Eduka-Settings → Language & Startup lists every UTF-8 locale of
-  `locale -a` (generate them in the ISO with the `locales` package) and Tetun.
-  The login screen offers only the languages ticked there (`languages=` in
-  `theme.conf.user`, written by `eduka-sddm-apply --languages`).
+- Eduka-Settings → Language & Startup lists every UTF-8 locale of `locale -a`
+  (generate them in the ISO with the `locales` package); `eduka-desktop-session`
+  sets `LANG` and `LANGUAGE` of the chosen one at login.
+- 1.2.8: Tetun comes with its official Debian language package. Eduka no longer
+  adds Tetun to the list or sets `LANGUAGE=tet:pt:...`; a `tet` locale is
+  offered like any other, and `tet.json` is used for it (`_catalog()` loads the
+  language without its country). The login screen has no language menu: it
+  speaks the language of the system.
 
 ## Window manager and transparency
 
@@ -227,6 +229,67 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.8: notifications in one place, Wi-Fi QR in the panel, clicks in Eduka-Norra, translators, AI choice, calendar, seconds, login languages
+
+- Notifications: `EdukaPanel.norra_notifications()` is true while Eduka-Norra is
+  on with option `notifications` and its Notifications tab;
+  `NotificationServer.notify()` then hands every notification to
+  `NotchWindow.take_notification()` and `apply_status()` hides the bell.
+  `update_notification_badge()` calls `NotchWindow.set_unread()` (a red dot with
+  the number on the tab, `_badge_tab()`). `NotchWindow.stop()` sets `enabled`
+  to false first, so a switched-off Eduka-Norra no longer keeps them.
+  `update_eus_status()` turns a new `count` of the EUS v1 `panel-status.json`
+  into one `notify_local()` with an Open action (`eus_notified` in
+  `panel-state.json`); the update button of the Action Center is gone.
+- Opening things: `eduka_common.open_target()` (URLs, `file://`, `trash:` and
+  other remote folders, `mailto:`, folders, files by MIME type),
+  `mime_default_desktop()` (Default Applications of `mimeapps.list` and
+  `<desktop>-mimeapps.list` in the config and data dirs, Added Associations,
+  `mimeinfo.cache`), `desktop_command()` (field codes, `Terminal=true`),
+  `set_mime_default()` (atomic `mimeapps.list`, also `lxqt-mimeapps.list`),
+  `open_folder()` and `open_website()` start the program themselves and fall back
+  to `gio open` and `xdg-open`. `eduka_notch.open_path()` uses `open_target()`;
+  `run_detached()` passes `_child_env()`. Recommends `qtxdg-tools`.
+- `eduka_translate` (new, standard library only): `PROVIDERS` google (web `gtx`
+  endpoint, or Cloud Translation v2 with a key), bing (the tokens of
+  bing.com/translator and `ttranslatev3`, or Microsoft Translator v3 with
+  `key:region`), deepl (`api-free` for keys ending in `:fx`), libre (option
+  `libre_url`); `CODES` per service (`None`: not known), `translate()` raises
+  `TranslateError` (`offline`, `busy`, `key`, `language`, `server`),
+  `web_page()`. `TranslatePage` keeps the choice in
+  `~/.config/eduka-desktop/notch/translate.json`; keys via `eduka_norra_ai`
+  (`google_translate`, `microsoft_translator`, `deepl`, `libretranslate`).
+- AI: `eduka_notch.PROVIDERS` adds copilot, deepseek and grok (options
+  `deepseek_model`, `grok_model`); `eduka_norra_ai.OPENAI_LIKE` (OpenAI,
+  `api.deepseek.com`, `api.x.ai/v1`). `eduka_notch_modules.ai_in_browser()`:
+  Copilot always, the others without a key; `AI_WEB` are their chat pages
+  (`?q=` where the page reads it, the question also goes to the clipboard).
+  `AiPage` has its own picker (saved in `panel.json`). The AI translation of
+  `eduka_notch_claude` is gone.
+- Defaults: `MODULES` marks only the important tabs; `modules_version` 128
+  resets a list saved before once (Eduka-Settings writes 128). Option `ip` is
+  off; the battery left `SLOTS`, the System tab and the summary.
+- Calendar of the Action Center: `HOLIDAY_RED`, `calendar_country()` (option
+  `holiday_country` of Eduka-Norra, the place found, the time zone),
+  `holiday_label()`; `ModernCalendar` paints the holidays of
+  `eduka_holidays`, `CalendarCard` lists them and the next holiday.
+- Wi-Fi QR in Eduka-Panel: `NetworkPopup.scan_qr(ssid)` opens
+  `eduka_wifi_qr.WifiQrDialog(mode='scan', auto_connect=True, ssid=...)`;
+  `offer()` connects at once or asks when the code names another network.
+- Clock: `panel_clock_seconds` is true in `DEFAULT_PANEL`; `CLOCK_REVISION`
+  switches it on once in `read_panel_config()`.
+- Login languages removed: `Main.qml` has no language button, menu or file
+  (`lang` is `Qt.locale().name`); `10-edukasaun.conf` keeps only
+  `QML_XHR_ALLOW_FILE_READ`; postinst gives `/var/lib/edukasaun-desktop/login`
+  back to root, removes its `language` file and the `languages=` line of
+  `theme.conf.user`. `eduka-sddm-apply` knows `--look` and `--autologin` only;
+  `ui_language()` reads the choice of Eduka-Settings, else the system.
+- Tetun: `installed_languages()` lists `locale -a` only; `system_language()`
+  accepts `tet` like any code; `tetun_pack_installed()` and
+  `sync_session_language()` are gone; `read_menu_config()` turns a `tet`
+  choice into the installed Tetun locale or `system` once (`LANGUAGE_REVISION`)
+  and removes `LANGUAGE=tet…` of `~/.config/lxqt/session.conf`.
 
 ## 1.2.7: Eduka-Norra, its tabs, Faith, colored notifications, connection, Wi-Fi QR, NetEase, languages
 

@@ -22,11 +22,11 @@ import configparser, json, os, re, subprocess, sys
 sys.path.insert(0, '/usr/lib/edukasaun-desktop')
 from pathlib import Path
 
-from PyQt5.QtCore import Qt, QProcess, QTimer, QSize
+from PyQt5.QtCore import Qt, QProcess, QSize
 from PyQt5.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout)
 
 from eduka_common import (DESKTOP_DIRS, get_icon, install_translations, send_menu_command, ensure_dirs,
-                          theme_accent, is_dark_theme, _)
+                          theme_accent, _)
 from eduka_ipc import notify
 
 HELPER = '/usr/lib/edukasaun-desktop/eduka-uninstall-apply'

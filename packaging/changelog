@@ -1,3 +1,59 @@
+edukasaun-desktop-menu (1.2.8) trixie; urgency=medium
+
+  * Notifications in one place: Eduka-Panel shows every notification while
+    Eduka-Norra is off; while it is on with its Notifications tab (on by
+    default) Eduka-Norra takes all of them, its tab shows the unread ones
+    as a red number and the bell leaves the panel. Switching Eduka-Norra
+    off gives them back to the panel at once. The update notice of Eduka
+    Update System (EUS v1 panel-status) is a notification with an Open
+    button, once per number of updates; the Action Center shows none.
+  * Eduka-Panel Wi-Fi: "Scan a Wi-Fi QR code..." in the Wi-Fi popup and
+    "Scan its QR code instead" beside the password of a network: the camera
+    starts (zbarcam), the code is read and the computer connects at once;
+    a code of another network asks first.
+  * Eduka-Norra opens folders, files, links and programs again: on LXQt
+    xdg-open needs qtxdg-mat (qtxdg-tools), without it a click on Home only
+    closed Eduka-Norra. eduka_common finds the program itself (mimeapps.list
+    and lxqt-mimeapps.list, mimeinfo.cache, the Exec of the .desktop file),
+    then gio and xdg-open; Eduka-Desktop, Eduka-Quick, Eduka-Settings, the
+    shortcuts, About and the AI chat use it too. Recommends qtxdg-tools;
+    depends on sensible-utils (sensible-browser is one of the browsers
+    tried).
+  * Translation by a translator, not an AI (eduka_translate): Google
+    Translate, Microsoft Bing Translator, DeepL or LibreTranslate of the
+    school, chosen in the tab and remembered; Google and Bing without a
+    key, keys of the school in Eduka-Settings -> Eduka-Norra -> Features ->
+    Translation; "In the browser" opens the page of the translator.
+  * The AI chat: Claude, ChatGPT, Gemini, Microsoft Copilot, DeepSeek, Grok,
+    an OpenAI-API server or Ollama, chosen in the tab or in Eduka-Settings.
+    Without a key the question opens in the chat page of that AI in the web
+    browser (and goes to the clipboard); Copilot always opens there.
+    DeepSeek and Grok answer in Eduka-Norra with a key (OpenAI API).
+  * Eduka-Norra starts with only the important tabs on (Dashboard,
+    Calendar, Apps, Folders, Notes, Wi-Fi & Bluetooth, Music & lyrics,
+    Notifications, Control, Settings); a choice saved before gets these
+    once. No battery in Eduka-Norra (Eduka-Panel shows it); the address
+    beside the flag is off by default.
+  * The calendar of the Action Center marks holidays in red and remembrance
+    days like Eduka-Norra (same country), with their names in the agenda
+    and the next holiday.
+  * The clock of Eduka-Panel shows the seconds (switched on once).
+  * The login screen has no language menu: the greeter writes nothing any
+    more (no QML_XHR_ALLOW_FILE_WRITE; /var/lib/edukasaun-desktop/login
+    belongs to root), the session no longer reads a login language, and
+    eduka-sddm-apply --languages, its polkit action and the card of
+    Eduka-Settings are gone. Each account chooses its language in
+    Eduka-Settings -> Language & Startup.
+  * Tetun comes with its official Debian language package: Eduka no longer
+    adds Tetun to the list of languages or sets LANGUAGE=tet:pt:en, and no
+    longer points to eduka-language-pack-tet; its own Tetun translation
+    stays for a session in Tetun. A Tetun choice of 1.2.7 becomes the Tetun
+    locale when there is one, else the system language, once.
+  * Translations, About (new in 1.2.8, credits of the translators, AI
+    services and qtxdg-tools) and user guides.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Mon, 07 Dec 2026 18:00:00 +0000
+
 edukasaun-desktop-menu (1.2.7) trixie; urgency=medium
 
   * Eduka-Notch is now Eduka-Norra (Notch Overlay for Responsive Regions &

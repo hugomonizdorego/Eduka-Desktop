@@ -33,6 +33,7 @@ from catalog_121 import ROWS_121
 from catalog_122 import ROWS_122
 from catalog_123 import ROWS_123
 from catalog_127 import ROWS_127
+from catalog_128 import ROWS_128
 from fix_tetun import TETUN_FIX, TETUN_WORDS
 
 OUT = HERE.parents[1]/'usr'/'share'/'edukasaun-desktop'/'i18n'
@@ -138,7 +139,12 @@ def main():
     have |= {r[0] for r in new_123}
     renamed = {rename(k) for k in have}
     new_127 = [r for r in ROWS_127 if r[0] not in have and rename(r[0]) not in renamed]
-    for row in prior + new_0112 + new_0113 + new_1128 + new_1129 + new_1130 + new_121 + new_122 + new_123 + new_127:
+    # Edukasaun Desktop Suite 1.2.8: the same for its texts.
+    have |= {r[0] for r in new_127}
+    renamed = {rename(k) for k in have}
+    new_128 = [r for r in ROWS_128 if r[0] not in have and rename(r[0]) not in renamed]
+    for row in (prior + new_0112 + new_0113 + new_1128 + new_1129 + new_1130 + new_121 + new_122 + new_123 + new_127
+                + new_128):
         # 1.2.7: Eduka-Notch is called Eduka-Norra (in every language).
         en, pt, idn, tet = (rename(x) for x in row)
         tet = TETUN_FIX.get(en, tet)

@@ -279,7 +279,7 @@ def github_reviews(token, timeout=8):
     q = urllib.parse.quote('is:open is:pr review-requested:@me archived:false')
     req = urllib.request.Request(f'https://api.github.com/search/issues?q={q}&per_page=30&sort=updated',
                                  headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',
-                                          'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Eduka-Norra/1.2.7'})
+                                          'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Eduka-Norra/1.2.8'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read(4_000_000).decode('utf-8', 'replace'))
