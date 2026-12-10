@@ -236,12 +236,15 @@ the whole program is GPL-3.0-or-later. The About window
 ## 1.2.10: eight favorites, Eduka-Norra apps and clocks, the Wi-Fi camera, world warnings, lyrics, display scale, education news
 
 - Favorites: `MAX_FAVORITES = 8` in `eduka_common.py`; `refresh_side()` of
-  Eduka-Desktop makes the buttons smaller with more than five, and
-  `ElideLabel` keeps each value of System Information on one line.
+  Eduka-Desktop makes the buttons smaller with more than five,
+  `ElideLabel` keeps each value of System Information on one line and
+  `ElideButton` ends a long favorite name with "…" (style contents rect).
 - Eduka-Norra: `DashboardPage` (a `QStackedWidget`) shows the favorites of
-  Eduka-Desktop (`npg.AppPicker` adds one) and the places of option
-  `dash_places` (kind `zones`, three at most, `ChoicePicker` with the cities
-  of `eduka_notch_data.CITIES`, `place_lines()` rotates the third); `AppsPage`
+  Eduka-Desktop two in a row (`npg.AppPicker` adds one) and the places of
+  option `dash_places` (kind `zones`, three at most, `ChoicePicker` with the
+  cities of `eduka_notch_data.CITIES`; `show_places()` runs every second,
+  `place_lines()` makes two lines at most and rotates the third, again on
+  a resize of the label, which does not wrap by itself); `AppsPage`
   shows only `eduka_norra_apps.read_apps()`. Module `settings` is gone
   (`ACTION_TABS = {'control': 'overview'}`); `modules_version` 1210 adds
   `weather` once to a saved choice.

@@ -19,7 +19,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import QDate, QFileInfo, QLocale, QMimeData, QPointF, QRectF, QSize, Qt, QTime, QTimer, QUrl, pyqtSignal
+from PyQt5.QtCore import QDate, QEvent, QFileInfo, QLocale, QMimeData, QPointF, QRectF, QSize, Qt, QTime, QTimer, QUrl, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QFontMetrics, QIcon, QImageReader, QPainter, QPen, QPixmap, QPolygonF, QTextCharFormat
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QFileIconProvider, QFrame,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
@@ -340,7 +340,10 @@ class DashboardPage(Page):
         self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
         self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setObjectName('notchSub')
         self.next_task = QLabel()
-        self.world = self.sub()          # 1.2.10: up to three places, on two lines at most
+        # 1.2.10: up to three places, on two lines at most; place_lines()
+        # makes the lines, so the label itself never wraps them.
+        self.world = QLabel(); self.world.setObjectName('notchSub'); self._place_parts = None
+        self.world.installEventFilter(self)
         for lab in (self.next_event, self.next_task, self.world):
             lab.setMinimumWidth(1); lab.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         for lab in (self.next_event, self.next_task):
@@ -363,8 +366,10 @@ class DashboardPage(Page):
         row.addWidget(quick)
         apps, al = self.card(_('Favorites'))     # 1.2.7: the favorites of Eduka-Desktop (both ways)
         self.app_grid = QGridLayout(); self.app_grid.setSpacing(self.s(5)); al.addLayout(self.app_grid); al.addStretch(1)
-        # 1.2.10: up to eight favorites and the +, three in a row.
-        apps.setFixedWidth(3 * self.s(40) + 2 * self.s(5) + 2 * self.s(12))
+        # 1.2.10: up to eight favorites (or seven and the +), two in a row on
+        # four rows, so the clock card keeps its width for the date, the
+        # places and a warning.
+        apps.setFixedWidth(2 * self.s(40) + self.s(5) + 2 * self.s(12))
         row.addWidget(apps)
         self.apply_config()
 
@@ -426,13 +431,13 @@ class DashboardPage(Page):
             b.clicked.connect(lambda _c=False, a=app: (self.notch.close_notch(), npg._launch(a)))
             b.setContextMenuPolicy(Qt.CustomContextMenu)
             b.customContextMenuRequested.connect(lambda pos, a=app, w=b: self.favorite_menu(a, w, pos))
-            self.app_grid.addWidget(b, i // 3, i % 3)
+            self.app_grid.addWidget(b, i // 2, i % 2)
         if len(favs) < most:
             add = QToolButton(); add.setObjectName('notchToggle'); add.setIcon(icon('list-add'))
             add.setIconSize(QSize(self.s(20), self.s(20))); add.setFixedSize(self.s(40), self.s(40))
             add.setToolTip(_('Add a favorite (Eduka-Desktop too)')); add.setAccessibleName(add.toolTip())
             add.setCursor(Qt.PointingHandCursor); add.clicked.connect(self.add_favorite)
-            n = len(favs); self.app_grid.addWidget(add, n // 3, n % 3)
+            n = len(favs); self.app_grid.addWidget(add, n // 2, n % 2)
 
     def favorite_menu(self, app, widget, pos):
         import eduka_norra_pages as npg
@@ -569,21 +574,34 @@ class DashboardPage(Page):
         self.set_line(self.next_event, text)
         t = nd.next_todo(self.notch.todos)
         self.set_line(self.next_task, ('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
-        # 1.2.10: the places chosen with + (Dili at first); − removes one.
+        self.show_places()
+
+    def show_places(self):
+        """1.2.10: the places chosen with + (Dili at first); − removes one.
+        Every second while open, so the times go on and the third place
+        takes its turn."""
         places = self.places()
         self.place_lines([f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places])
         self.world_add.setEnabled(len(places) < DASH_PLACES_MAX)
         self.world_del.setEnabled(bool(places))
+
+    def eventFilter(self, obj, event):
+        # The first layout can come before the card has its width: lay the
+        # places out again when the label gets its real width.
+        if obj is self.world and event.type() == QEvent.Resize and self._place_parts is not None:
+            QTimer.singleShot(0, lambda: self.place_lines(self._place_parts))
+        return super().eventFilter(obj, event)
 
     def place_lines(self, parts, most=2):
         """The times of the places beside + and −: as many on a line as fit,
         on two lines at most; with more, the last line shows the others in
         turn (four seconds each). A line is shortened with … when needed."""
         label = self.world
+        self._place_parts = list(parts)
         fm = QFontMetrics(label.font())
         width = label.width() if label.width() > self.s(40) else self.today.width() - self.s(84)
         lines = []
-        for part in parts:
+        for part in self._place_parts:
             if lines and fm.horizontalAdvance(lines[-1] + ' · ' + part) <= width:
                 lines[-1] += ' · ' + part
             else:
@@ -591,9 +609,11 @@ class DashboardPage(Page):
         if len(lines) > most:
             rest = lines[most - 1:]
             lines = lines[:most - 1] + [rest[int(time.monotonic() // 4) % len(rest)]]
-        label.setText('\n'.join(fm.elidedText(t, Qt.ElideRight, max(self.s(40), width)) for t in lines))
-        label.setToolTip('\n'.join(parts))
-        label.setVisible(bool(parts))
+        text = '\n'.join(fm.elidedText(t, Qt.ElideRight, max(self.s(40), width)) for t in lines)
+        if text != label.text():
+            label.setText(text)
+        label.setToolTip('\n'.join(self._place_parts))
+        label.setVisible(bool(self._place_parts))
 
     def set_line(self, label, text):
         """At most one line (two for the next event and to-do), shortened
@@ -623,6 +643,7 @@ class DashboardPage(Page):
         self.big.setText(time.strftime('%H:%M'))
         self.date.setText(loc.toString(QDate.currentDate(), 'dddd, d MMMM'))
         self.daybar.setValue(int(nd.progress()['day'] * 100))
+        self.show_places()
 
 
 # ---------------------------------------------------------------- Music & lyrics

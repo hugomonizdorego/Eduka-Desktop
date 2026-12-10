@@ -780,6 +780,34 @@ class ElideLabel(QLabel):
         QLabel.setText(self, self.fontMetrics().elidedText(self.full, Qt.ElideRight, max(20, self.width())))
 
 
+class ElideButton(QPushButton):
+    """A favorite whose long name ends with "…" inside the button, so the
+    icon and both ends stay visible (1.2.10: "GNU Image Manipulation
+    Program" was cut on both sides); the whole name is the tooltip."""
+    def __init__(self, text):
+        super().__init__()
+        self.full=str(text); self.setToolTip(self.full); self.setMinimumWidth(1)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self._elide()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event); self._elide()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.FontChange, QEvent.StyleChange):
+            self._elide()
+
+    def _elide(self):
+        opt=QStyleOptionButton(); self.initStyleOption(opt)
+        room=self.style().subElementRect(QStyle.SE_PushButtonContents, opt, self).width()
+        if not self.icon().isNull():
+            room-=self.iconSize().width()+4
+        text=self.fontMetrics().elidedText(' '+self.full, Qt.ElideRight, max(24, room-6))
+        if text != self.text():
+            QPushButton.setText(self, text)
+
+
 class EdukaMenu(QWidget):
     def __init__(self, daemon=False, start_visible=False):
         super().__init__()
@@ -1376,7 +1404,7 @@ class EdukaMenu(QWidget):
             lab.setWordWrap(True); lab.setObjectName('mutedText')
             self.side_layout.addWidget(lab)
         for app in fav_apps[:MAX_FAVORITES]:
-            btn=QPushButton(' '+app.get('name','Application')[:23])
+            btn=ElideButton(app.get('name','Application'))
             btn.setIcon(get_icon(app.get('icon')))
             btn.setAccessibleName(app.get('name','Application')); btn.setAccessibleDescription(app_description(app)); btn.setFocusPolicy(Qt.StrongFocus); btn.installEventFilter(self)
             btn.setContextMenuPolicy(Qt.CustomContextMenu)
