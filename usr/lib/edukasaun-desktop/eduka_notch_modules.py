@@ -2489,10 +2489,13 @@ class ControlPage(Page):
             b.setEnabled(value is not None)
 
         def fill(devs):
+            # 1.2.10: an error of the thread (no PulseAudio) no longer stops here.
+            devs = devs if isinstance(devs, dict) else {}
             self.output.clear()
-            for d in (devs or {}).get('sinks', []):
-                self.output.addItem(icon('audio-speakers', 'audio-card'), d['description'], d['name'])
-            self.output.setCurrentIndex(max(0, self.output.findData((devs or {}).get('default', ''))))
+            for d in devs.get('sinks', []):
+                if isinstance(d, dict) and d.get('name'):
+                    self.output.addItem(icon('audio-speakers', 'audio-card'), str(d.get('description') or d['name']), d['name'])
+            self.output.setCurrentIndex(max(0, self.output.findData(devs.get('default', ''))))
         outs = self.notch.helpers.get('output_devices')
         if outs:
             run_in_thread(self, outs, fill)

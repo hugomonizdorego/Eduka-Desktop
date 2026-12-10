@@ -831,6 +831,13 @@ class EdukaMenu(QWidget):
             self.cmd_timer = QTimer(self); self.cmd_timer.timeout.connect(self.check_command); self.cmd_timer.start(250)
             self._compositor_watch = watch_compositor(self, initial=self._composited)
             self._update_watch = watch_package_update(self, busy=lambda: self.isVisible())
+            # 1.2.10: a program installed or removed in another way (apt, a
+            # .deb, Flatpak) shows at once, and so does its category (before,
+            # only after the next login).
+            self.apps_watch=QFileSystemWatcher([d for d in (os.path.expanduser(x) for x in DESKTOP_DIRS) if os.path.isdir(d)], self)
+            self.apps_timer=QTimer(self); self.apps_timer.setSingleShot(True); self.apps_timer.setInterval(2500)
+            self.apps_timer.timeout.connect(self.apps_changed)
+            self.apps_watch.directoryChanged.connect(lambda *_: self.apps_timer.start())
             QTimer.singleShot(0, ensure_compositor)
             # 1.2.2: draw the menu once off the screen a moment after login,
             # so the first opening is as quick as the next ones (fonts,
@@ -1605,6 +1612,27 @@ class EdukaMenu(QWidget):
             item=SettingsHit(hit, app_highlight_color({'categories': 'Settings'}, 'Settings', i)); item._color_pos=i
             item.set_accessibility_mode(high_contrast, orca_enabled); self.stack_layout.addWidget(item)
 
+    def apps_changed(self):
+        """The folders of the programs changed (1.2.10): the list and the
+        categories again, only when a program came or went."""
+        watch=getattr(self, 'apps_watch', None)
+        if watch is not None:
+            have=set(watch.directories())
+            new=[d for d in (os.path.expanduser(x) for x in DESKTOP_DIRS) if os.path.isdir(d) and d not in have]
+            if new:
+                watch.addPaths(new)            # a folder of programs that came later
+        try:
+            apps=load_apps(force=False)
+        except Exception:
+            return
+        def ids(items):
+            return sorted(str(a.get('path') or a.get('name') or '') for a in items or [])
+        if ids(apps) == ids(self.apps):
+            return
+        self.apps=apps
+        self.rebuild_categories(preserve=True)
+        self.refresh_apps()
+
     def ensure_apps_loaded(self):
         if self._loading_apps: return
         self._loading_apps = True
@@ -1688,6 +1716,10 @@ class EdukaMenu(QWidget):
         QTimer.singleShot(40, lambda: self.search.setFocus(Qt.PopupFocusReason))
         # Bookkeeping after the window is on the screen (1.1.28).
         QTimer.singleShot(250, lambda t=now: self.note_visible(True, t))
+        # 1.2.10: a program installed since (also in a folder of programs
+        # that came later, like the first Flatpak one) with its category.
+        if self.daemon:
+            QTimer.singleShot(450, self.apps_changed)
         if not self.apps: QTimer.singleShot(10, self.ensure_apps_loaded)
 
     def prewarm(self):

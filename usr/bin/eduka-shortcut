@@ -273,11 +273,16 @@ def screenshot(kind):
         for cmd in ((['scrot', str(target)] if shutil.which('scrot') else None),
                     (['maim', str(target)] if shutil.which('maim') else None),
                     (['import', '-window', 'root', str(target)] if shutil.which('import') else None)):
-            if cmd and subprocess.run(cmd, capture_output=True).returncode == 0:
+            try:
+                done = bool(cmd) and subprocess.run(cmd, capture_output=True, timeout=30).returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                done = False
+            if done:
                 try:
-                    import eduka_common
+                    # 1.2.10: in the language of Eduka-Desktop (it was always English).
+                    from eduka_common import _
                     import eduka_ipc
-                    eduka_ipc.notify('Screenshot saved', str(target), 'camera-photo')
+                    eduka_ipc.notify(_('Screenshot saved'), str(target), 'camera-photo')
                 except Exception:
                     pass
                 return
