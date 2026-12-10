@@ -452,7 +452,13 @@ def apply_rendering(render):
     aa = new['antialias'] != 'none'
     hint = new['hinting'] != 'none'
     rgba = new['rgba'] if new['antialias'] == 'rgba' else 'none'
-    dpi = int(round(96 * new['scale']))
+    try:
+        # 1.2.10: the display scale of Eduka-Settings → Display as well
+        # (Qt programs keep the text size through QT_FONT_DPI).
+        import eduka_device
+        dpi = eduka_device.dpi()
+    except Exception:
+        dpi = int(round(96 * new['scale']))
     try:
         for path in (GTK3, GTK4):
             _set_ini_if(path, 'Settings', 'gtk-xft-antialias', '1' if aa else '0')
@@ -469,6 +475,11 @@ def apply_rendering(render):
         fonts = read_saved().get('fonts') or {}
         _write_fontconfig(new, fonts.get('monospace') or current_fonts().get('monospace'))
         _update_lxqt_fontconfig(new, dpi)
+        try:
+            import eduka_device
+            eduka_device.follow_saved_scale()     # QT_FONT_DPI for the next login
+        except Exception:
+            pass
         iface = 'org.gnome.desktop.interface'
         _gsettings_set(iface, 'text-scaling-factor', '%g' % new['scale'])
         _gsettings_set(iface, 'font-antialiasing', 'none' if not aa else ('rgba' if rgba != 'none' else 'grayscale'))

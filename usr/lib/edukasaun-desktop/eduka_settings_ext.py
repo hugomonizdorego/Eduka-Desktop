@@ -700,9 +700,11 @@ class ExtPages:
         sc = p.new_card('Scale')
         sc.addWidget(UI.hint_label('Makes text, icons, panels and windows bigger together. 100 % is the normal size.'))
         # 1.2.2: used at once, without logging out.
-        sc.addWidget(UI.hint_label('A new size is used at once: Eduka-Panel, Eduka-Desktop, the desktop icons and '
-                                   'Eduka-Settings start again in it. Programs that are open keep their size until '
-                                   'they are started again.'))
+        # 1.2.10: every program and the window buttons follow (eduka_device, eduka_wm_scale).
+        sc.addWidget(UI.hint_label('A new size is used at once: Eduka-Panel, Eduka-Desktop, the desktop icons, the '
+                                   'title bars and buttons of the windows and Eduka-Settings start again in it. '
+                                   'Programs that are open keep their size until they are started again; after '
+                                   'logging out every program follows (also Firefox, Chromium and GTK programs).'))
         cur = edev.read_display() or {'scale': 1.0, 'auto': False}
         rec = prof.get('recommended_scale', 1.0)
         from PyQt5.QtWidgets import QButtonGroup

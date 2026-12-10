@@ -318,12 +318,118 @@ def read_display(cfg=None):
     return None
 
 
-def scale_environment(scale):
-    """Qt programs (Eduka, LXQt) scale everything; GTK programs scale whole
-    pixels (GDK_SCALE) and the rest of the way with their text."""
-    gdk = 2 if scale >= 2 else 1
-    env = {'QT_SCALE_FACTOR': f'{scale:g}', 'GDK_SCALE': str(gdk), 'GDK_DPI_SCALE': f'{scale / gdk:g}'}
-    return env
+def text_scale(cfg=None):
+    """The text size of Eduka-Settings → Appearance → Fonts (1.0: normal)."""
+    try:
+        data = json.loads((Path(cfg or config_home())/'eduka-desktop'/'desktop'/'fonts.json').read_text(encoding='utf-8'))
+        return min(2.0, max(0.8, float(((data or {}).get('render') or {}).get('scale', 1.0))))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 1.0
+
+
+def gdk_scale(scale):
+    """GTK draws whole pixels only: twice the size from 175 % (1.2.10;
+    from 200 % before: at 175 % GTK programs looked far too small)."""
+    return 2 if scale >= 1.75 - 1e-9 else 1
+
+
+def dpi(scale=None, cfg=None):
+    """Xft.dpi of this account (1.2.10): 96 x the text size x the display
+    scale. GTK, Chromium and Electron programs, older X programs and the
+    titles of the windows read it."""
+    if scale is None:
+        data = read_display(cfg)
+        # A scale set later with LXQt's own settings: not ours to carry.
+        scale = data['scale'] if data and _saved_scale({}, cfg) else 1.0
+    return int(round(96 * text_scale(cfg) * float(scale)))
+
+
+def wayland_session():
+    return os.environ.get('EDUKA_DESKTOP_SESSION') == 'wayland' or os.environ.get('XDG_SESSION_TYPE') == 'wayland'
+
+
+def scale_environment(scale, cfg=None):
+    """Qt programs (Eduka, LXQt) scale everything (QT_SCALE_FACTOR); 1.2.10:
+    their text keeps the text size (QT_FONT_DPI), as Xft.dpi now carries the
+    scale for the other programs. GTK programs scale whole pixels
+    (GDK_SCALE) and read the rest from Xft.dpi (GDK_DPI_SCALE takes back
+    what GDK_SCALE gives twice). A Wayland session has no Xft.dpi: GTK's
+    text follows GDK_DPI_SCALE there (as before 1.2.10). A value None means
+    "not set"."""
+    gdk = gdk_scale(scale)
+    if wayland_session():
+        return {'QT_SCALE_FACTOR': f'{scale:g}', 'QT_FONT_DPI': None, 'GDK_SCALE': str(gdk),
+                'GDK_DPI_SCALE': f'{scale / gdk:g}'}
+    return {'QT_SCALE_FACTOR': f'{scale:g}', 'QT_FONT_DPI': str(int(round(96 * text_scale(cfg)))),
+            'GDK_SCALE': str(gdk), 'GDK_DPI_SCALE': f'{1 / gdk:g}'}
+
+
+def write_dpi(value, home=None, merge=True):
+    """Xft.dpi in ~/.Xresources (read at every login) and, with `merge`, in
+    the X server at once (programs that start now)."""
+    home = Path(home or Path.home())
+    path = home/'.Xresources'
+    try:
+        old = path.read_text(encoding='utf-8', errors='ignore') if path.exists() else ''
+        lines = [line for line in old.splitlines() if not line.replace(' ', '').startswith('Xft.dpi:')]
+        lines.append(f'Xft.dpi: {int(value)}')
+        text = '\n'.join(lines) + '\n'
+        if text != old:
+            path.write_text(text, encoding='utf-8')
+    except OSError:
+        return False
+    if merge and os.environ.get('DISPLAY') and shutil.which('xrdb'):
+        try:
+            subprocess.run(['xrdb', '-merge', str(path)], timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return True
+
+
+def _follow_scale(scale, cfg=None, restart=True):
+    """1.2.10: Xft.dpi and the window buttons and titles of Openbox for
+    `scale` (eduka_wm_scale); Openbox starts again when it runs. Not in a
+    Wayland session (no Xft.dpi, no Openbox): the next X11 login does it."""
+    if wayland_session():
+        return
+    cfg = Path(cfg or config_home())
+    home = cfg.parent
+    try:
+        mine = home.resolve() == Path.home().resolve()
+    except OSError:
+        mine = False
+    write_dpi(dpi(scale, cfg), home, merge=mine)
+    if mine:
+        try:
+            import eduka_wm_scale
+            eduka_wm_scale.apply(scale, restart=restart)
+        except Exception:
+            pass
+
+
+def follow_saved_scale(cfg=None, restart=False):
+    """At every login (eduka-session-prepare) and after a new text size:
+    the environment of the session, Xft.dpi and the window buttons for the
+    saved scale. 1.2.10: GDK_DPI_SCALE and QT_FONT_DPI follow Xft.dpi (the
+    values of older versions are replaced). A scale set later with LXQt's
+    own settings stays as it is."""
+    cfg = Path(cfg or config_home())
+    data = read_display(cfg)
+    if data is None or not _saved_scale({}, cfg):
+        return False
+    scale = data['scale']
+    conf = cfg/'lxqt'/'session.conf'
+    want = scale_environment(scale, cfg) if scale != 1.0 else {k: None for k in SCALE_KEYS}
+    try:
+        text = conf.read_text(encoding='utf-8', errors='ignore')
+    except OSError:
+        text = ''
+    have = {k: (m.group(1).strip() if m else None)
+            for k in SCALE_KEYS for m in [re.search(r'^\s*%s\s*=\s*(.*)$' % k, text, re.M)]}
+    if any(have.get(k) != v for k, v in want.items()):
+        _set_environment(conf, want)
+    _follow_scale(scale, cfg, restart=restart)
+    return True
 
 
 def _set_environment(conf, values):
@@ -379,15 +485,16 @@ def apply_scale(scale, auto=False, cfg=None):
         raise ValueError('the scale must be 100 to 200 % in steps of 5 %')
     scale = value
     cfg = Path(cfg or config_home())
-    env = scale_environment(scale) if scale != 1.0 else {k: None for k in scale_environment(1.5)}
+    env = scale_environment(scale, cfg) if scale != 1.0 else {k: None for k in SCALE_KEYS}
     _set_environment(cfg/'lxqt'/'session.conf', env)
     path = display_file(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({'scale': scale, 'auto': bool(auto)}) + '\n', encoding='utf-8')
+    _follow_scale(scale, cfg)               # 1.2.10: Xft.dpi, the window buttons and titles
     return True
 
 
-SCALE_KEYS = ('QT_SCALE_FACTOR', 'GDK_SCALE', 'GDK_DPI_SCALE')
+SCALE_KEYS = ('QT_SCALE_FACTOR', 'QT_FONT_DPI', 'GDK_SCALE', 'GDK_DPI_SCALE')
 
 
 def too_small(value):
@@ -450,7 +557,11 @@ def _saved_scale(env, cfg=None):
         for key in SCALE_KEYS:
             env.pop(key, None)
     else:
-        env.update(scale_environment(scale))
+        for key, value in scale_environment(scale, cfg).items():
+            if value is None:
+                env.pop(key, None)
+            else:
+                env[key] = value
     return True
 
 

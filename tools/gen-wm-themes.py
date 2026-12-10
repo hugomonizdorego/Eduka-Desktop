@@ -12,6 +12,10 @@ import math, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / 'usr' / 'share' / 'themes'
+# 1.2.10: the button pictures of Openbox (eduka_wm_scale draws them for
+# every display scale; these are the ones of 100 %).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'usr' / 'lib' / 'edukasaun-desktop'))
+import eduka_wm_scale  # noqa: E402
 TITLE_H = 30
 BTN = 30          # button image size (square)
 DOT = 18          # button circle diameter
@@ -294,6 +298,7 @@ osd.hilight.bg.color: {p['accent']}
 osd.unhilight.bg: flat solid
 osd.unhilight.bg.color: {p['btn']}
 """, encoding='utf-8')
+    eduka_wm_scale.write_masks(d, eduka_wm_scale.BASE_GLYPH)
 
 
 if __name__ == '__main__':

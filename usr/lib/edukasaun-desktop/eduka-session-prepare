@@ -226,14 +226,18 @@ def display_scale(cfg):
     recommended for it (eduka_device, 0.11 RC3), once; Eduka-Settings →
     Display changes it later. 1.2.3: a scale below 100 % (offered before)
     is set back to 100 % first; Qt 5 cut the panel, the menu and the Action
-    Center with it."""
+    Center with it. 1.2.10: every program and the window buttons follow the
+    scale (eduka_device.follow_saved_scale)."""
     if '/usr/lib/edukasaun-desktop' not in sys.path:
         sys.path.insert(0, '/usr/lib/edukasaun-desktop')
     import eduka_device
     eduka_device.repair_scale(cfg)
-    if not os.environ.get('DISPLAY'):
-        return
-    eduka_device.first_login_scale(cfg)
+    if os.environ.get('DISPLAY'):
+        eduka_device.first_login_scale(cfg)
+    # 1.2.10: the environment of the session, Xft.dpi and the window
+    # buttons and titles for the saved scale, at every login (a new theme
+    # version is followed; the values of older versions are replaced).
+    eduka_device.follow_saved_scale(cfg)
 
 
 def touch(cfg):
