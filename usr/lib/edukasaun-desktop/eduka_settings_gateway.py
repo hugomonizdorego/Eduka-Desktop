@@ -353,8 +353,13 @@ class GatewayPages:
 
     def cn_qr(self, mode):
         import eduka_wifi_qr as wq
-        dlg = wq.open_dialog(self, 'scan' if mode == 'scan' else mode)
-        dlg.finished.connect(lambda _r: QTimer.singleShot(500, self.cn_tick))
+        # 1.2.10: the camera runs in a program of its own (never Eduka-Settings).
+        proc = wq.launch(mode, parent=self)
+        if proc:
+            proc.finished.connect(lambda *_a: QTimer.singleShot(500, self.cn_tick))
+        else:
+            dlg = wq.open_dialog(self, mode)
+            dlg.finished.connect(lambda _r: QTimer.singleShot(500, self.cn_tick))
 
     def cn_tick(self):
         import time

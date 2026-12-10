@@ -3399,15 +3399,20 @@ class NetworkPopup(PopupFrame):
 
     def scan_qr(self, ssid=''):
         """1.2.8: the QR code of a Wi-Fi instead of its password: the camera
-        starts (eduka_wifi_qr, zbarcam), the code is read and the computer
-        connects at once (remembered); the window closes when it is done."""
+        starts, the code is read and the computer connects at once
+        (remembered); the window closes when it is done. 1.2.10: a small
+        window at the bottom right, as a program of its own (eduka_wifi_qr
+        --connect --corner): the camera can never take Eduka-Panel down."""
         self.close()
         try:
             import eduka_wifi_qr
-            self.panel._wifi_qr=eduka_wifi_qr.open_dialog(None, 'scan', auto_connect=True, ssid=ssid)
-            self.panel._wifi_qr.finished.connect(lambda _r: QTimer.singleShot(400, self.panel.update_status_icons))
+            started=eduka_wifi_qr.launch('scan', auto_connect=True, ssid=ssid, corner=True)
         except Exception:
-            launch_app('eduka-settings --page connection')
+            started=False
+        if not started:
+            launch_app('eduka-settings --page connection'); return
+        for ms in (8000, 20000, 45000):
+            QTimer.singleShot(ms, self.panel.update_status_icons)
 
     @staticmethod
     def status_text(st):
@@ -6880,7 +6885,11 @@ if __name__ == '__main__':
     except Exception:
         pass
     if in_eduka_session(): wait_for_compositor()
-    app=QApplication(sys.argv); install_translations(app); app.setApplicationName('eduka-panel'); app.setStyleSheet(tooltip_qss()); icon_theme_setup(); panel=EdukaPanel(); PANEL_REF['panel']=panel
+    app=QApplication(sys.argv); install_translations(app); app.setApplicationName('eduka-panel'); app.setStyleSheet(tooltip_qss()); icon_theme_setup()
+    # 1.2.10: Eduka-Panel never ends because a window of it was closed (a
+    # dialog closed while the panel itself was hidden ended the whole panel).
+    app.setQuitOnLastWindowClosed(False)
+    panel=EdukaPanel(); PANEL_REF['panel']=panel
     try:
         import eduka_touch; eduka_touch.enable_long_press(app)   # long press = right click (0.11 RC3)
     except Exception:

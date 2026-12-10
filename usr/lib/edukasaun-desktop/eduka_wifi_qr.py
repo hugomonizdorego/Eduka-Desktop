@@ -8,10 +8,15 @@ https://github.com/kokoye2007/wifi-qr): a phone or a router shows the
 Wi-Fi as a QR code, the camera reads it and the computer connects; and
 the other way round, the computer shows its own Wi-Fi as a code for a phone.
 
-* Scan: zbarcam (package zbar-tools) reads the camera (V4L2) and shows
-  what it sees in a window of its own; only QR codes are read. A code
-  like WIFI:T:WPA;S:<name>;P:<password>;H:true;; is understood (WPA and
-  WPA2, WPA3 (SAE), WEP and open networks, hidden networks too).
+* Scan (1.2.10): ffmpeg reads the camera (V4L2) a few pictures a second
+  and shows them in a small window; zbarimg (package zbar-tools) reads the
+  code in them. Without ffmpeg, zbarcam reads the camera without a window
+  of its own. The camera window of zbarcam is no longer used, and the
+  scanner runs as a program of its own (launch()), so a camera or its
+  driver can never take Eduka-Panel, Eduka-Norra or Eduka-Settings down
+  with it. Only QR codes are read. A code like
+  WIFI:T:WPA;S:<name>;P:<password>;H:true;; is understood (WPA and WPA2,
+  WPA3 (SAE), WEP and open networks, hidden networks too).
 * From a picture: zbarimg reads a photo or a screenshot of a code.
 * By hand: the name, the kind of security and the password typed in.
 * Connect: NetworkManager (eduka_network.connect); the person chooses
@@ -23,15 +28,18 @@ the other way round, the computer shows its own Wi-Fi as a code for a phone.
 Every value is passed to the programs as one argument (never a shell);
 the password goes to qrencode through its input, not its command line.
 """
+import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
-from PyQt5.QtCore import QProcess, QSize, Qt, QThread, QTimer, pyqtSignal
+from PyQt5.QtCore import QObject, QProcess, QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
-from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-                             QLineEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
+                             QLabel, QLineEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 try:
     from eduka_common import _, dialog_qss
@@ -166,7 +174,108 @@ def cameras():
 
 
 def scanner_ready():
-    return bool(shutil.which('zbarcam'))
+    """The camera can be read: ffmpeg with zbarimg (a small picture of the
+    camera in the window), or zbarcam alone (1.2.10)."""
+    return bool((shutil.which('ffmpeg') and shutil.which('zbarimg')) or shutil.which('zbarcam'))
+
+
+class CameraFeed(QObject):
+    """The camera through ffmpeg (1.2.10): five pictures a second for the
+    small window, and every half second one of them for zbarimg. Nothing of
+    the camera runs inside the window's own program but the decoding of
+    JPEG pictures."""
+    picture = pyqtSignal(QImage)
+    found = pyqtSignal(str)
+    failed = pyqtSignal(str)
+
+    def __init__(self, device, parent=None):
+        super().__init__(parent)
+        self.device = str(device)
+        self.proc = None; self.reader = None
+        self.buf = bytearray(); self.last = b''; self.errors = b''
+        self.tmp = tempfile.TemporaryDirectory(prefix='eduka-wifi-qr-')
+        self.timer = QTimer(self); self.timer.setInterval(500); self.timer.timeout.connect(self._decode)
+
+    def args(self):
+        return ['-hide_banner', '-loglevel', 'error', '-f', 'v4l2', '-i', self.device,
+                '-vf', 'fps=5,scale=640:-2', '-f', 'image2pipe', '-c:v', 'mjpeg', '-q:v', '5', '-']
+
+    def start(self):
+        self.proc = QProcess(self)
+        self.proc.readyReadStandardOutput.connect(self._read)
+        self.proc.readyReadStandardError.connect(self._err)
+        self.proc.finished.connect(self._ended)
+        self.proc.start('ffmpeg', self.args())
+        self.timer.start()
+
+    def stop(self):
+        self.timer.stop()
+        for proc in (self.proc, self.reader):
+            if proc is not None and proc.state() != QProcess.NotRunning:
+                try:
+                    proc.finished.disconnect()
+                except TypeError:
+                    pass
+                proc.terminate()
+                if not proc.waitForFinished(1000):
+                    proc.kill(); proc.waitForFinished(500)
+        self.proc = self.reader = None
+
+    def _err(self):
+        if self.proc is not None:
+            self.errors = (self.errors + bytes(self.proc.readAllStandardError()))[-2000:]
+
+    def _read(self):
+        if self.proc is None:
+            return
+        self.buf += bytes(self.proc.readAllStandardOutput())
+        newest = None
+        while True:
+            start = self.buf.find(b'\xff\xd8')
+            if start < 0:
+                self.buf.clear(); break
+            end = self.buf.find(b'\xff\xd9', start + 2)
+            if end < 0:
+                del self.buf[:start]; break
+            newest = bytes(self.buf[start:end + 2]); del self.buf[:end + 2]
+        if len(self.buf) > 4_000_000:           # never a picture: start again
+            self.buf.clear()
+        if newest:
+            self.last = newest
+            img = QImage.fromData(newest, 'JPG')
+            if not img.isNull():
+                self.picture.emit(img)
+
+    def _decode(self):
+        if not self.last or (self.reader is not None and self.reader.state() != QProcess.NotRunning):
+            return
+        path = os.path.join(self.tmp.name, 'frame.jpg')
+        try:
+            with open(path, 'wb') as f:
+                f.write(self.last)
+        except OSError:
+            return
+        self.last = b''
+        self.reader = QProcess(self)
+        self.reader.finished.connect(self._decoded)
+        self.reader.start('zbarimg', ['--raw', '-q', '-Sdisable', '-Sqrcode.enable', '--', path])
+
+    def _decoded(self, _code=0, _status=None):
+        reader = self.reader
+        if reader is None:
+            return
+        out = bytes(reader.readAllStandardOutput()).decode('utf-8', 'replace')
+        for line in out.splitlines():
+            if line.strip():
+                self.found.emit(line.strip())
+                return
+
+    def _ended(self, code, _status=None):
+        if self.proc is None:
+            return
+        self.proc = None; self.timer.stop()
+        last = [line for line in self.errors.decode('utf-8', 'replace').splitlines() if line.strip()]
+        self.failed.emit(last[-1][:120] if last else '')
 
 
 def decode_picture(path):
@@ -236,6 +345,18 @@ class _Job(QThread):
         self.done.emit(result)
 
 
+class _PageStack(QStackedWidget):
+    """A stack as big as the page it shows (1.2.10: the scanner window stays
+    small; the other pages make it bigger only while they show)."""
+    def sizeHint(self):
+        w = self.currentWidget()
+        return w.sizeHint() if w is not None else super().sizeHint()
+
+    def minimumSizeHint(self):
+        w = self.currentWidget()
+        return w.minimumSizeHint() if w is not None else super().minimumSizeHint()
+
+
 class WifiQrDialog(QDialog):
     """Scan, type or share a Wi-Fi QR code. mode: 'scan' or 'share'.
     1.2.8: `auto_connect` (Eduka-Panel → Wi-Fi → "Scan QR code"): a code that
@@ -243,25 +364,30 @@ class WifiQrDialog(QDialog):
     internet works; `ssid`: the network that was chosen in the list (a code
     of another network is shown first)."""
 
-    def __init__(self, parent=None, mode='scan', auto_connect=False, ssid=''):
+    def __init__(self, parent=None, mode='scan', auto_connect=False, ssid='', corner=False):
         super().__init__(parent)
-        self.auto_connect, self.wanted = bool(auto_connect), str(ssid or '')
+        self.auto_connect, self.wanted, self.corner = bool(auto_connect), str(ssid or ''), bool(corner)
         self.setWindowTitle(_('Wi-Fi with a QR code'))
         self.setWindowIcon(QIcon.fromTheme('network-wireless'))
         self.setObjectName('wifiQr'); self.setStyleSheet(dialog_qss(scoped=False))
-        self.setMinimumWidth(420)
-        self.proc = None; self.found = None; self.jobs = []; self.buffer = b''
+        # 1.2.10: a small window (in a corner above Eduka-Panel when it
+        # comes from there) that stays in front while the camera is on.
+        self.setMinimumWidth(360)
+        if self.corner:
+            self.setWindowFlags(self.windowFlags() | Qt.WindowStaysOnTopHint)
+        self.proc = None; self.feed = None; self.found = None; self.jobs = []; self.buffer = b''
         v = QVBoxLayout(self); v.setContentsMargins(18, 16, 18, 14); v.setSpacing(10)
-        self.stack = QStackedWidget(); v.addWidget(self.stack, 1)
+        self.stack = _PageStack(); v.addWidget(self.stack, 1)
         self.status = QLabel(''); self.status.setWordWrap(True); self.status.setObjectName('wifiQrStatus')
         v.addWidget(self.status)
         self.pages = {}
         for key, build in (('scan', self._build_scan), ('confirm', self._build_confirm), ('manual', self._build_manual),
                            ('share', self._build_share)):
             w = QWidget(); build(w); self.pages[key] = w; self.stack.addWidget(w)
-        bottom = QHBoxLayout(); bottom.addStretch(1)
+        bottom = QHBoxLayout(); bottom.addWidget(self.scan_button); bottom.addStretch(1)
         self.close_button = QPushButton(_('Close')); self.close_button.clicked.connect(self.reject)
         bottom.addWidget(self.close_button); v.addLayout(bottom)
+        self.stack.currentChanged.connect(self._page_changed)
         self.show_page(mode if mode in self.pages else 'scan')
 
     # -------------------------------------------------------- pages
@@ -274,23 +400,39 @@ class WifiQrDialog(QDialog):
     def _build_scan(self, w):
         lay = QVBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(8)
         self._title(lay, _('Scan the QR code of a Wi-Fi'), 'camera-web')
-        self.scan_hint = QLabel(_('Hold the code of the router or of a phone in front of the camera. The camera picture '
-                                  'opens in its own window; the code is read by itself.'))
+        self.scan_hint = QLabel(_('Hold the QR code of the router or of a phone in front of the camera; it is read by '
+                                  'itself.'))
         self.scan_hint.setWordWrap(True); lay.addWidget(self.scan_hint)
+        # 1.2.10: what the camera sees, small, in this window.
+        self.preview = QLabel(); self.preview.setAlignment(Qt.AlignCenter); self.preview.setFixedSize(288, 216)
+        self.preview.setStyleSheet('background:#10161a;border-radius:12px;color:#d7e3e0;')
+        lay.addWidget(self.preview, 0, Qt.AlignHCenter)
         self.camera = QComboBox(); self.camera.setAccessibleName(_('Camera')); lay.addWidget(self.camera)
         self.camera.activated.connect(lambda _i: self.start_scan())
         row = QHBoxLayout(); row.setSpacing(8)
+        # 1.2.10: "Scan again" sits beside Close, so the window stays narrow.
         self.scan_button = QPushButton(QIcon.fromTheme('camera-web'), ' ' + _('Scan again'))
         self.scan_button.clicked.connect(self.start_scan)
         picture = QPushButton(QIcon.fromTheme('image-x-generic'), ' ' + _('From a picture…'))
         picture.clicked.connect(self.from_picture)
         manual = QPushButton(QIcon.fromTheme('input-keyboard'), ' ' + _('Type it in…'))
         manual.clicked.connect(lambda: self.show_page('manual'))
-        row.addWidget(self.scan_button); row.addWidget(picture); row.addWidget(manual); row.addStretch(1)
+        row.addStretch(1); row.addWidget(picture); row.addWidget(manual); row.addStretch(1)
         lay.addLayout(row)
-        big = QLabel(); big.setAlignment(Qt.AlignCenter)
-        big.setPixmap(QIcon.fromTheme('view-barcode-qr', QIcon.fromTheme('camera-web')).pixmap(QSize(96, 96)))
-        lay.addStretch(1); lay.addWidget(big); lay.addStretch(1)
+        self.camera_icon(_('The camera starts…'))
+
+    def camera_icon(self, text):
+        """The preview area without a picture: an icon and a line."""
+        pm = QPixmap(288, 216); pm.fill(QColor('#10161a'))
+        p = QPainter(pm); p.setRenderHint(QPainter.Antialiasing)
+        QIcon.fromTheme('camera-web', QIcon.fromTheme('view-barcode-qr')).paint(p, 112, 52, 64, 64)
+        p.setPen(QColor('#d7e3e0'))
+        p.drawText(12, 134, 264, 76, Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap, text)
+        p.end()
+        self.preview.setPixmap(pm)
+
+    def show_picture(self, img):
+        self.preview.setPixmap(QPixmap.fromImage(img.scaled(288, 216, Qt.KeepAspectRatio, Qt.SmoothTransformation)))
 
     def _build_confirm(self, w):
         lay = QVBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(8)
@@ -373,20 +515,35 @@ class WifiQrDialog(QDialog):
         if not scanner_ready():
             self.status.setText(_('Scanning with the camera needs the package zbar-tools. A picture of the code or '
                                   'typing it in works without it.'))
+            self.camera_icon(_('No camera reader'))
             self.scan_button.setEnabled(False); return
         if self.camera.count() == 0:
             self.status.setText(_('No camera was found. Choose a picture of the code, or type the network in.'))
+            self.camera_icon(_('No camera was found.'))
             self.scan_button.setEnabled(False); return
         self.scan_button.setEnabled(True)
         self.buffer = b''; self.errors = b''
-        self.proc = QProcess(self)
-        self.proc.readyReadStandardOutput.connect(self._read)
-        self.proc.readyReadStandardError.connect(lambda: setattr(self, 'errors', (self.errors + bytes(self.proc.readAllStandardError()))[-2000:]) if self.proc else None)
-        self.proc.finished.connect(self._ended)
-        self.proc.start('zbarcam', ['--raw', '-Sdisable', '-Sqrcode.enable', str(self.camera.currentData())])
+        if shutil.which('ffmpeg') and shutil.which('zbarimg'):
+            # 1.2.10: the picture of the camera in this window (ffmpeg).
+            self.feed = CameraFeed(self.camera.currentData(), self)
+            self.feed.picture.connect(self.show_picture)
+            self.feed.found.connect(self._code)
+            self.feed.failed.connect(lambda detail: self._ended(1, None, detail))
+            self.feed.start()
+        else:
+            # zbarcam without its own window (it crashed some graphics drivers).
+            self.proc = QProcess(self)
+            self.proc.readyReadStandardOutput.connect(self._read)
+            self.proc.readyReadStandardError.connect(lambda: setattr(self, 'errors', (self.errors + bytes(self.proc.readAllStandardError()))[-2000:]) if self.proc else None)
+            self.proc.finished.connect(self._ended)
+            self.proc.start('zbarcam', ['--nodisplay', '--raw', '-Sdisable', '-Sqrcode.enable', str(self.camera.currentData())])
+            self.camera_icon(_('The camera is on: hold the code in front of it.'))
         self.status.setText(_('Looking for a code…'))
 
     def stop_scan(self):
+        feed, self.feed = self.feed, None
+        if feed is not None:
+            feed.stop()
         proc, self.proc = self.proc, None
         if proc is not None and proc.state() != QProcess.NotRunning:
             try:
@@ -403,20 +560,29 @@ class WifiQrDialog(QDialog):
         self.buffer += bytes(self.proc.readAllStandardOutput())
         *lines, self.buffer = self.buffer.split(b'\n')
         for raw in lines:
-            text = raw.decode('utf-8', 'replace').strip()
-            if not text:
-                continue
-            info = parse(text)
-            if info:
-                self.stop_scan(); self.offer(info); return
-            self.status.setText(_('This QR code is not for a Wi-Fi network.'))
+            if self._code(raw.decode('utf-8', 'replace')):
+                return
 
-    def _ended(self, code, _status):
-        if self.proc is None:
+    def _code(self, text):
+        """A code was read: True when it is a Wi-Fi (scanning stops)."""
+        text = str(text or '').strip()
+        if not text:
+            return False
+        info = parse(text)
+        if info:
+            self.stop_scan(); self.offer(info); return True
+        self.status.setText(_('This QR code is not for a Wi-Fi network.'))
+        return False
+
+    def _ended(self, code, _status, detail=None):
+        if self.proc is None and self.feed is None:
             return
-        self.proc = None
-        last = [line for line in self.errors.decode('utf-8', 'replace').splitlines() if line.strip()]
-        self.status.setText(_('The camera could not be opened.') + (f' ({last[-1][:120]})' if code and last else ''))
+        self.stop_scan()
+        if detail is None:
+            last = [line for line in self.errors.decode('utf-8', 'replace').splitlines() if line.strip()]
+            detail = last[-1][:120] if code and last else ''
+        self.status.setText(_('The camera could not be opened.') + (f' ({detail})' if detail else ''))
+        self.camera_icon(_('The camera could not be opened.'))
 
     def offer(self, info):
         self.found = info
@@ -529,19 +695,81 @@ class WifiQrDialog(QDialog):
             job.wait(200)
         super().done(code)
 
+    def _page_changed(self, _index=0):
+        self.scan_button.setVisible(self.stack.currentWidget() is self.pages['scan'])
+        self.stack.updateGeometry()
+        QTimer.singleShot(0, self._fit)
+
+    def _fit(self):
+        self.adjustSize()
+        if self.corner and self.isVisible():
+            self.place_in_corner()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.corner and not getattr(self, '_placed', False):
+            self._placed = True
+            QTimer.singleShot(0, self.place_in_corner)
+
+    def place_in_corner(self):
+        """Bottom right, above Eduka-Panel (the work area leaves it free)."""
+        screen = QApplication.primaryScreen()
+        if screen is None:
+            return
+        area = screen.availableGeometry()
+        self.adjustSize()
+        self.move(area.right() - self.width() - 16, area.bottom() - self.height() - 16)
+
 
 def open_dialog(parent=None, mode='scan', auto_connect=False, ssid=''):
-    """Show the window (not modal; it closes by itself with its parent)."""
+    """Show the window in this program (not modal; it closes by itself with
+    its parent). Eduka-Panel and Eduka-Norra use launch() instead."""
     dlg = WifiQrDialog(parent, mode, auto_connect, ssid)
     dlg.setAttribute(Qt.WA_DeleteOnClose, True)
     dlg.show(); dlg.raise_(); dlg.activateWindow()
     return dlg
 
 
+def launch(mode='scan', auto_connect=False, ssid='', corner=False, parent=None):
+    """1.2.10: the window as a program of its own, so the camera, its
+    driver or a closed window can never take the calling program down.
+    With `parent` a QProcess is returned (its finished signal tells when the
+    window closed); else it is started detached. False when it could not
+    start."""
+    args = [os.path.abspath(__file__), mode if mode in ('scan', 'share', 'manual') else 'scan']
+    if auto_connect:
+        args.append('--connect')
+    if ssid:
+        args += ['--ssid', str(ssid)[:64]]
+    if corner:
+        args.append('--corner')
+    if parent is not None:
+        proc = QProcess(parent)
+        proc.start(sys.executable or 'python3', args)
+        return proc if proc.waitForStarted(3000) else False
+    return QProcess.startDetached(sys.executable or 'python3', args)
+
+
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog='eduka_wifi_qr', description='Wi-Fi with a QR code (Edukasaun Desktop Suite).')
+    ap.add_argument('mode', nargs='?', default='scan', choices=('scan', 'share', 'manual'))
+    ap.add_argument('--connect', action='store_true', help='connect at once to the network of a code that was read')
+    ap.add_argument('--ssid', default='', help='the network that was chosen (a code of another one asks first)')
+    ap.add_argument('--corner', action='store_true', help='a small window at the bottom right, in front')
+    opts = ap.parse_args(argv[1:])
+    app = QApplication(argv[:1])
+    app.setApplicationName('eduka-wifi-qr')
+    try:
+        from eduka_common import icon_theme_setup, install_translations
+        install_translations(app); icon_theme_setup()
+    except Exception:
+        pass
+    dlg = WifiQrDialog(None, opts.mode, auto_connect=opts.connect, ssid=opts.ssid, corner=opts.corner)
+    dlg.show(); dlg.raise_(); dlg.activateWindow()
+    return app.exec_()
+
+
 if __name__ == '__main__':
-    import sys
-    from PyQt5.QtWidgets import QApplication
-    app = QApplication(sys.argv)
-    d = WifiQrDialog(None, sys.argv[1] if len(sys.argv) > 1 else 'scan')
-    d.show()
-    sys.exit(app.exec_())
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.exit(main(sys.argv))

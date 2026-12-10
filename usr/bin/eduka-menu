@@ -1916,6 +1916,9 @@ def start_daemon(start_visible=False):
         return 0
     if in_eduka_session(): wait_for_compositor()
     app=QApplication(sys.argv); install_translations(app); app.setStyleSheet(tooltip_qss()); icon_theme_setup()
+    # 1.2.10: the Eduka-Desktop daemon never ends because a window of it closed.
+    if '--daemon' in sys.argv:
+        app.setQuitOnLastWindowClosed(False)
     try:
         import eduka_touch; eduka_touch.enable_long_press(app)   # long press = right click (0.11 RC3)
     except Exception:

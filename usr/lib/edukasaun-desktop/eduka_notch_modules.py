@@ -2634,9 +2634,11 @@ class NetworkPage(Page):
         """1.2.7: Wi-Fi with a QR code (eduka_wifi_qr, after wifi-qr by Kokoye)."""
         self.notch.close_notch()
         try:
-            import eduka_wifi_qr
-            self._qr = eduka_wifi_qr.open_dialog(None, mode)
+            import eduka_wifi_qr                 # 1.2.10: a program of its own
+            started = eduka_wifi_qr.launch(mode, corner=True)
         except Exception:
+            started = False
+        if not started:
             self.notch.settings_requested.emit('connection')
 
     def tick(self):
