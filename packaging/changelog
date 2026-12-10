@@ -1,3 +1,57 @@
+edukasaun-desktop-menu (1.2.10) trixie; urgency=medium
+
+  * Eight favorites (five before) in Eduka-Desktop, Eduka-Quick and the
+    dashboard of Eduka-Norra; the side of Eduka-Desktop stays whole with
+    eight (smaller buttons, the computer facts on one line each).
+  * Eduka-Norra: the dashboard shows exactly the favorites of
+    Eduka-Desktop; the Apps tab only the programs chosen for Eduka-Norra.
+    The Settings tab is gone (the gear opens Eduka-Settings). The world
+    clock of the dashboard starts with Dili: + adds a place, - removes one
+    (three at most, two lines, the others in turn). The weather tab is on
+    again and shows at once.
+  * Eduka-Desktop hides the categories without a program; a program
+    installed or removed with apt, a .deb or Flatpak shows (with its
+    category) at once instead of after the next login.
+  * The Wi-Fi QR scan runs in a small window of its own in the corner with
+    the picture of the camera (ffmpeg and zbarimg, zbarcam without them):
+    closing it can no longer close Eduka-Panel, which quit with its last
+    visible window (quitOnLastWindowClosed); Eduka-Desktop keeps running
+    the same way.
+  * Warnings: small earthquakes count near this computer only and tsunami
+    warnings for this region (1500 km); earthquakes of magnitude 7 or more
+    and red GDACS alerts (droughts excepted) of the whole world come as
+    news in a calm blue with an "i", once per event, quiet with Do Not
+    Disturb and over a full screen program. Eduka-Settings -> Clock &
+    Weather can switch the world news off.
+  * Lyrics of Eduka-Norra keep running on time: PyQt5 gave NameOwnerChanged
+    to the slot of PropertiesChanged, so the players were read four times
+    a second and a 0 of players that do not say where they are was always
+    believed; one slot now takes the signals by name. A player that
+    answers late is kept, a 0 in the middle of a song is not believed, the
+    position comes through QtDBus from the player that plays, the next
+    line wakes a precise timer, a new song is looked up at once, a lookup
+    takes 25 s at most, a lost answer means ask again (not "not found" for
+    12 hours), a short pause keeps the line before it.
+  * Display scale for every program: Xft.dpi carries the scale (window
+    titles, GTK, Chromium, Electron and X programs follow), QT_FONT_DPI and
+    GDK_DPI_SCALE keep Qt and GTK from scaling twice, GTK draws twice the
+    size from 175 %. The Eduka window themes ship clear buttons; another
+    scale gets a copy of each theme with buttons, padding and borders of
+    that scale in ~/.local/share/themes (again at every login, removed at
+    100 %), and the stock title font becomes the Edukasaun one once.
+  * Education news in Eduka-Norra (eduka_edu_facts): once a day an
+    inventor, discovery, invention, the climate, space, health or a day of
+    the world (124 events, 31 facts), in English, Portuguese, Indonesian
+    and Tetun, without internet; a click looks it up on Wikipedia.
+    Eduka-Settings -> Eduka-Norra switches it off.
+  * Fixes: the output devices of Eduka-Norra no longer stop at an error of
+    the sound server; the screenshot notice is translated and a capture
+    tool that hangs is stopped.
+  * Translations (and older texts without one), About (new in 1.2.10) and
+    user guides.
+
+ -- Edukasaun OS <dev@edukasaun.org>  Thu, 10 Dec 2026 18:00:00 +0000
+
 edukasaun-desktop-menu (1.2.8) trixie; urgency=medium
 
   * Notifications in one place: Eduka-Panel shows every notification while

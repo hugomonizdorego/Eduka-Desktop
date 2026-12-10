@@ -60,7 +60,7 @@ CACHE_VERSION = 3          # 1.2.3, 1.2.7: "not found" of older versions is look
 LEAD = 0.15                # a line shows this much earlier (seconds)
 FETCH_SECONDS = 25         # 1.2.10: one lookup takes this long at most
 HOLD = 8.0                 # 1.2.10: a pause this short keeps the line before it
-USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.2.10 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 NETEASE = 'https://music.163.com/api'
 # Lines of NetEase that are credits, not lyrics.
 _CREDIT = re.compile(r'^\s*(?:作词|作詞|作曲|编曲|編曲|制作人|製作人|制作|混音|母带|母帶|和声|和聲|吉他|贝斯|貝斯|鼓|录音|錄音|'

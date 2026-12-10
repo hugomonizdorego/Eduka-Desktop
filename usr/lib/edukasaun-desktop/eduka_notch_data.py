@@ -39,7 +39,7 @@ except Exception:                       # pragma: no cover
 
 CONFIG_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'eduka-desktop'/'notch'
 CACHE_DIR = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'notch'
-USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
+USER_AGENT = 'Eduka-Norra/1.2.10 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 FILES = {k: CONFIG_DIR/f'{k}.json' for k in ('todo', 'shelf', 'notes', 'bookmarks', 'radio', 'health', 'screentime',
                                               'grabbed', 'chat', 'buddy', 'radio_last', 'translate')}
 

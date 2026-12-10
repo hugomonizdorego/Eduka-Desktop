@@ -2,7 +2,7 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.8** (package 1.2.8). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.10** (package 1.2.10). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -28,14 +28,14 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.8_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.10_all.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.8_all.deb
+   rm ./edukasaun-desktop-menu_1.2.10_all.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +48,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.8.txt` (release notes of 1.2.8; those of 1.2.7, 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.2.7.txt`, `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.10.txt` (release notes of 1.2.10; those of 1.2.8, 1.2.7, 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.8.txt`, `README_1.2.7.txt`, `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -140,6 +140,9 @@ and other greeters.
   offered like any other, and `tet.json` is used for it (`_catalog()` loads the
   language without its country). The login screen has no language menu: it
   speaks the language of the system.
+- 1.2.10: the education news of Eduka-Norra (`eduka_edu_facts.py`) carries its
+  own texts in English, Portuguese, Indonesian and Tetun (other languages get
+  English); `tools/i18n/catalog_1210.py` holds the new texts of the programs.
 
 ## Window manager and transparency
 
@@ -229,6 +232,60 @@ separate programs; none of their code is copied into this
 package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.10: eight favorites, Eduka-Norra apps and clocks, the Wi-Fi camera, world warnings, lyrics, display scale, education news
+
+- Favorites: `MAX_FAVORITES = 8` in `eduka_common.py`; `refresh_side()` of
+  Eduka-Desktop makes the buttons smaller with more than five, and
+  `ElideLabel` keeps each value of System Information on one line.
+- Eduka-Norra: `DashboardPage` (a `QStackedWidget`) shows the favorites of
+  Eduka-Desktop (`npg.AppPicker` adds one) and the places of option
+  `dash_places` (kind `zones`, three at most, `ChoicePicker` with the cities
+  of `eduka_notch_data.CITIES`, `place_lines()` rotates the third); `AppsPage`
+  shows only `eduka_norra_apps.read_apps()`. Module `settings` is gone
+  (`ACTION_TABS = {'control': 'overview'}`); `modules_version` 1210 adds
+  `weather` once to a saved choice.
+- Eduka-Desktop: `category_entries()` leaves out categories without a program;
+  `apps_watch` (`QFileSystemWatcher` on `DESKTOP_DIRS`) and `apps_changed()`
+  (also 450 ms after `show_menu()`) reload the programs and the categories
+  when a program comes or goes.
+- Wi-Fi QR: `eduka_wifi_qr.launch()` starts the scan as a program of its own
+  (`QProcess.startDetached`; `--corner` puts the window in the corner);
+  `CameraFeed` reads MJPEG frames of ffmpeg (v4l2) for the picture and
+  zbarimg every 500 ms, else `zbarcam --nodisplay`. Eduka-Panel and the
+  Eduka-Desktop daemon call `setQuitOnLastWindowClosed(False)`: Qt ended them
+  when their last visible window (the scan) closed.
+- Warnings: `eduka_alerts.check(place, world=True)`; `usgs_quakes()` and
+  `gdacs_events()` give `world: True` items (level `info`, `WORLD_HOURS` 24)
+  for magnitude 7 or more (`WORLD_QUAKE_MAG`) and red alerts (no droughts, one
+  id per event); `seen` keeps an event that goes on. Panel option
+  `alerts_world`; `eduka_weather_fx.alert_colors()`/`alert_mark()` draw them
+  blue with an "i".
+- Lyrics: `MediaWatch` connects PropertiesChanged, Seeked and
+  NameOwnerChanged to one slot (`_bus_signal`, by `member()`): with three
+  slots PyQt5 delivered NameOwnerChanged to the first one. `eduka_mpris.scan()`
+  returns the names on the bus too: a player that did not answer is kept
+  (`MISSES`, `retry`). `_stray_zero()` never believes a 0 mid-song (but at the
+  end or within 3 s of Seeked); `_ask_position()` uses `QDBusPendingReply`;
+  `sampled_at()` stamps a slow answer near its end; `lyric_line` is a
+  `Qt.PreciseTimer`; `fetch_lyrics()` runs up to `LYRIC_JOBS` lookups at once;
+  `eduka_lyrics.fetch()` has `FETCH_SECONDS` and caches "not found" only when
+  every server answered; `around()`/`line_shown()` keep a line over a short
+  pause (`HOLD`).
+- Display scale: `eduka_device.scale_environment()` gives `QT_FONT_DPI` (96 x
+  text size) and `GDK_DPI_SCALE = 1/GDK_SCALE` (GDK_SCALE 2 from 175 %), and
+  `dpi()`/`write_dpi()` put Xft.dpi = 96 x text size x scale into
+  `~/.Xresources`; `follow_saved_scale()` runs at every login
+  (eduka-session-prepare) and after a new text size. `eduka_wm_scale.py`
+  draws the Openbox button masks (`masks(n)`, written for 100 % by
+  `tools/gen-wm-themes.py`), writes scaled copies of the Eduka themes to
+  `~/.local/share/themes` (marked `.eduka-scaled`) and restarts Openbox.
+  Wayland sessions keep `GDK_DPI_SCALE = scale` and no Xft.dpi.
+- Education news: `eduka_edu_facts.fact(day, lang)` (124 dated entries, 31
+  facts; `wiki_url()`); `NotchWindow.edu_news()` once a day from
+  `_services()` (state `~/.config/eduka-desktop/notch/edu-news.json`), a peek
+  of three lines (`take_notification(..., lines=3)`) and a ticker item `edu`.
+  Option `edu_news`.
 
 ## 1.2.8: notifications in one place, Wi-Fi QR in the panel, clicks in Eduka-Norra, translators, AI choice, calendar, seconds, login languages
 

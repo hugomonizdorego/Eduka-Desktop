@@ -31,7 +31,7 @@ import urllib.parse
 import urllib.request
 
 USER_AGENT = ('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
-              'Chrome/124.0 Safari/537.36 Eduka-Norra/1.2.8')
+              'Chrome/124.0 Safari/537.36 Eduka-Norra/1.2.10')
 PROVIDERS = (('google', 'Google Translate'), ('bing', 'Microsoft Bing Translator'), ('deepl', 'DeepL (a key)'),
              ('libre', 'LibreTranslate (a server of the school)'))
 NAMES = {'google': 'Google Translate', 'bing': 'Microsoft Bing Translator', 'deepl': 'DeepL',

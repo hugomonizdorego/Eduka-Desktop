@@ -51,7 +51,7 @@ OPENAI_LIKE = {'openai': (OPENAI_URL, 'gpt-4o-mini'), 'deepseek': (DEEPSEEK_URL,
 SERVICES = ('openai', 'gemini', 'compatible', 'github', 'deepseek', 'grok',
             # 1.2.8: the keys of the translation services (eduka_translate)
             'google_translate', 'microsoft_translator', 'deepl', 'libretranslate')
-USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite)'
+USER_AGENT = 'Eduka-Norra/1.2.10 (Edukasaun Desktop Suite)'
 
 
 # ---------------------------------------------------------------- keys

@@ -40,7 +40,7 @@ GDACS = 'https://www.gdacs.org/xml/rss.xml'
 OPEN_METEO = ('https://api.open-meteo.com/v1/forecast?latitude={lat:.3f}&longitude={lon:.3f}'
               '&hourly=weather_code,precipitation,wind_gusts_10m,temperature_2m&forecast_days=2&timezone=UTC')
 STATE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'alerts.json'
-USER_AGENT = 'Eduka-Desktop/1.2.8 (Edukasaun OS)'
+USER_AGENT = 'Eduka-Desktop/1.2.10 (Edukasaun OS)'
 QUAKE_HOURS = 6           # an earthquake older than this is not new any more
 WORLD_HOURS = 24          # 1.2.10: the news of the world stays a day
 WORLD_QUAKE_MAG = 7.0     # 1.2.10: an earthquake this strong is news anywhere

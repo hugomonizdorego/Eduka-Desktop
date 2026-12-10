@@ -64,6 +64,14 @@ class AboutDialog(QDialog):
         details.anchorClicked.connect(lambda url: open_target(url.toString()))
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('Eight favorites in Eduka-Desktop, Eduka-Quick and the dashboard of Eduka-Norra, which shows exactly the favorites of Eduka-Desktop; the Apps tab of Eduka-Norra keeps only the programs you choose for it.'),
+            _('Eduka-Norra: the time of other places on the dashboard (+ adds one, − removes one), the Weather tab on again, and the Settings tab gone (the gear opens Eduka-Settings).'),
+            _('Education news in Eduka-Norra once a day: an inventor, a discovery, the climate, space, health or a day of the world, in English, Portuguese, Indonesian and Tetun, without internet; a click opens Wikipedia. Eduka-Settings → Eduka-Norra switches it off.'),
+            _('Eduka-Desktop shows only categories that have programs, and a program installed in any way comes with its category at once.'),
+            _('The Wi-Fi QR scan opens a small camera window in the corner and can no longer close Eduka-Panel.'),
+            _('Small earthquakes and tsunami warnings count near this computer; the big earthquakes and disasters of the whole world come as news in blue (Eduka-Settings → Clock & Weather).'),
+            _('The lyrics of Eduka-Norra no longer stop, come late or go away.'),
+            _('The display scale reaches every program (also Firefox, Chromium and GTK programs) and the buttons of the windows, which are bigger and clearer now.'),
             _('Notifications in one place: in Eduka-Panel (the bell) while Eduka-Norra is off; when Eduka-Norra is on it takes over every notification (a red number on its Notifications tab) and the bell leaves the panel. The update notices of Eduka Update System come as notifications too; the Action Center shows none.'),
             _('Wi-Fi in Eduka-Panel: type the password, or choose "Scan its QR code instead": the camera starts, show it the QR code of the router or of a phone, and the computer connects at once.'),
             _('Eduka-Norra opens folders, files, links and programs again (a click on Home only closed it): Eduka finds the program itself when xdg-open does not work on LXQt.'),
@@ -145,6 +153,7 @@ class AboutDialog(QDialog):
             ('NetEase Cloud Music', 'NetEase', 'https://music.163.com', _('Free service'), _('Synced lyrics of many Asian songs')),
             ('wifi-qr', 'Kokoye (kokoye2007)', 'https://github.com/kokoye2007/wifi-qr', _('Idea only (no code)'), _('Wi-Fi with a QR code')),
             ('ZBar', _('ZBar developers'), 'https://github.com/mchehab/zbar', 'LGPL-2.1+', _('Reading QR codes (zbar-tools)')),
+            ('FFmpeg', _('FFmpeg developers'), 'https://ffmpeg.org', 'LGPL-2.1+, GPL-2.0+', _('The picture of the camera while a Wi-Fi QR code is scanned (installed separately)')),
             ('libqrencode', 'Kentaro Fukuchi', 'https://fukuchi.org/works/qrencode/', 'LGPL-2.1+', _('Making QR codes')),
             ('Astronomical Algorithms', 'Jean Meeus', 'https://www.willbell.com', _('Method (book)'), _('Phases of the moon, equinoxes and the sun for prayer times')),
             ('Calendrical Calculations', 'Edward M. Reingold, Nachum Dershowitz', 'https://www.cs.tau.ac.il/~nachum/calendar-book/', _('Method (book)'), _('The Hebrew calendar')),

@@ -71,7 +71,7 @@ _METHOD = {'kemenag': (20.0, 18.0, 0, 2, True), 'mwl': (18.0, 17.0, 0, 0, False)
            'muis': (20.0, 18.0, 0, 2, True), 'jakim': (20.0, 18.0, 0, 2, True), 'diyanet': (18.0, 17.0, 0, 0, False)}
 KAABA = (21.4225, 39.8262)
 CACHE_DIR = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-norra'/'faith'
-USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite)'
+USER_AGENT = 'Eduka-Norra/1.2.10 (Edukasaun Desktop Suite)'
 # When the place of the weather is not known: the capital of the time zone.
 TZ_PLACES = {'Asia/Dili': ('Dili', -8.5569, 125.5603), 'Asia/Jakarta': ('Jakarta', -6.2088, 106.8456),
              'Asia/Pontianak': ('Pontianak', -0.0263, 109.3425), 'Asia/Makassar': ('Makassar', -5.1477, 119.4327),
