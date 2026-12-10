@@ -45,7 +45,7 @@ ASSET_REVISION = "1.1.29-edukasaunos"
 CLOCK_REVISION = "1.2.8-seconds"
 # 1.2.8: Eduka no longer offers its own Tetun (a choice of it is undone once).
 LANGUAGE_REVISION = "1.2.8-tetun-package"
-MAX_FAVORITES = 5
+MAX_FAVORITES = 8          # 1.2.10: eight favorites (five before)
 APP_ID = "eduka-desktop"
 THEME_DEFAULT = "Eduka-Default-Theme"
 THEME_PASTEL = "Eduka-Pastel"          # the default: the soft blue of the logo (0.11; mint before), round and raised

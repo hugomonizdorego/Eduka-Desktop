@@ -764,6 +764,22 @@ class SettingsHit(AppListItem):
             win.hide_menu(force=True)
         QTimer.singleShot(35, lambda k=self.page: safe_popen(['eduka-settings', '--page', k]))
 
+class ElideLabel(QLabel):
+    """One line that ends with "…" when the column is narrow; the whole text
+    is the tooltip (1.2.10: System Information beside eight favorites)."""
+    def __init__(self, text):
+        super().__init__()
+        self.full=_(str(text)); self.setToolTip(self.full); self.setMinimumWidth(1)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self._elide()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event); self._elide()
+
+    def _elide(self):
+        QLabel.setText(self, self.fontMetrics().elidedText(self.full, Qt.ElideRight, max(20, self.width())))
+
+
 class EdukaMenu(QWidget):
     def __init__(self, daemon=False, start_visible=False):
         super().__init__()
@@ -874,6 +890,11 @@ class EdukaMenu(QWidget):
         # Favorites are shown in the right-side Favorites panel; only when that
         # column is hidden (a narrow screen) they are a category of their own.
         entries=[(name, icon, needles) for name, icon, needles in CATEGORY_ORDER if name != 'Favorites']
+        # 1.2.10: a category without installed programs is left out until a
+        # program of it is installed (All always stays).
+        apps=getattr(self, 'apps', None)
+        if apps:
+            entries=[e for e in entries if e[0] == 'All' or any(app_matches_category(a, e[0]) for a in apps)]
         if getattr(self, '_compact', False):
             entries.insert(1, ('Favorites', 'emblem-favorite', []))
         return entries
@@ -1277,11 +1298,12 @@ class EdukaMenu(QWidget):
     def add_favorite(self, app):
         key=pin_app_key(app)
         favs=read_favorites()
+        limit_text=_('Favorites are limited to {n} programs. Remove one favorite before adding another.').replace('{n}', str(MAX_FAVORITES))
         if key and key not in favs and len(favs) >= MAX_FAVORITES:
-            QMessageBox.information(self, 'Favorites limit', 'Favorites are limited to 5 selected apps only. Remove one favorite before adding another app.')
+            QMessageBox.information(self, _('Favorites limit'), limit_text)
             return
         if not favorite_app(app):
-            QMessageBox.information(self, 'Favorites limit', 'Favorites are limited to 5 selected apps only. Remove one favorite before adding another app.')
+            QMessageBox.information(self, _('Favorites limit'), limit_text)
             return
         self.refresh_side()
         self.rebuild_categories(preserve=True)
@@ -1292,7 +1314,10 @@ class EdukaMenu(QWidget):
         for i in range(self.cats.count()):
             if self.cats.item(i).text().strip()==cat:
                 self.cats.setCurrentRow(i); return
+        # 1.2.10: the category is gone (no program of it): the first one, All.
         self.cats.setCurrentRow(0)
+        if self.cats.count():
+            self.current_category=self.cats.item(0).text().strip()
 
     def change_category(self):
         if getattr(self, '_built', False) and self.cats.currentRow() >= 0:
@@ -1335,6 +1360,10 @@ class EdukaMenu(QWidget):
         fav_title.setStyleSheet('font-weight:900;color:#d49a00;font-size:14px;')
         self.side_layout.addWidget(fav_title)
         fav_apps=self.favorite_apps()
+        # 1.2.10: up to eight favorites; from six on they sit closer, so
+        # System Information keeps its room below them.
+        compact=len(fav_apps) > 5
+        self.side_layout.setSpacing(5 if compact else 10)
         if not fav_apps:
             lab=QLabel('No favorites yet. Right-click an app and choose Add to Favorites.')
             lab.setWordWrap(True); lab.setObjectName('mutedText')
@@ -1346,9 +1375,11 @@ class EdukaMenu(QWidget):
             btn.setContextMenuPolicy(Qt.CustomContextMenu)
             btn.clicked.connect(lambda _,a=app: (self.hide_menu(force=True), launch_entry(a)))
             btn.customContextMenuRequested.connect(lambda pos,a=app,b=btn: self.favorite_context(a,b,pos))
+            if compact:
+                btn.setFixedHeight(32)
             self.side_layout.addWidget(btn)
         if len(fav_apps) > MAX_FAVORITES:
-            note=QLabel('Only 5 favorites are shown to keep the launcher clean.')
+            note=QLabel(_('Only {n} favorites are shown to keep the launcher clean.').replace('{n}', str(MAX_FAVORITES)))
             note.setWordWrap(True); note.setObjectName('mutedSmall')
             self.side_layout.addWidget(note)
 
@@ -1363,7 +1394,11 @@ class EdukaMenu(QWidget):
         rows=[('OS:', di['os']), ('Version:', di['version']), ('Base OS:', di['base']), ('Desktop:', di['desktop'])]
         for r,(k,v) in enumerate(rows):
             lk=QLabel(k); lk.setObjectName('infoKey'); lk.setWordWrap(True); lk.setMaximumWidth(76)
-            lv=QLabel(str(v)); lv.setWordWrap(True); lv.setObjectName('infoValue')
+            if compact:
+                lv=ElideLabel(str(v))
+            else:
+                lv=QLabel(str(v)); lv.setWordWrap(True)
+            lv.setObjectName('infoValue')
             grid.addWidget(lk,r,0,Qt.AlignTop); grid.addWidget(lv,r,1)
         grid.setColumnStretch(1, 1)
         # Card look comes from the window stylesheet (light or Edukasaun-Dark).

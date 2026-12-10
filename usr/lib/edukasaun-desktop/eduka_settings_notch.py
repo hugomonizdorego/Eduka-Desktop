@@ -26,7 +26,7 @@ from eduka_common import _, get_icon, hardware_tier, read_panel_config, save_pan
 UI = None          # eduka_settings_ext.UI, set by eduka-settings
 
 MODULE_HINTS = {
-    'dashboard': 'The time, quick switches and favorite programs',
+    'dashboard': 'The time, quick switches and the favorites of Eduka-Desktop',
     'music': 'The song playing, its picture and synced lyrics',
     'radio': 'Internet radio stations',
     'calendar': 'The agenda of the Action Center and school calendars',
@@ -52,7 +52,7 @@ MODULE_HINTS = {
     'system': 'Processor, temperature, memory, disk and battery',
     'weather': 'The weather now and the next days',
     # 1.2.7 (Eduka-Norra)
-    'apps': 'Your programs and the favorites of Eduka-Desktop',
+    'apps': 'The programs you choose for Eduka-Norra',
     'folder': 'The home folder, its folders and USB drives',
     'faith': 'The religion chosen in the Religion tab',
     'aiusage': 'What Claude Code, Codex and the AI chat used',
@@ -60,7 +60,6 @@ MODULE_HINTS = {
     'github': 'Pull requests that wait for your review',
     'edukasaun': 'The learning programs, by class level',
     'buddy': 'Talk with the Buddy',
-    'settings': 'Opens Eduka-Settings → Eduka-Norra',
 }
 
 TEXT = {

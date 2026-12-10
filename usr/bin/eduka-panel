@@ -4647,6 +4647,7 @@ class EdukaPanel(QWidget):
             set_brightness(value, method or read_brightness()[1]); QTimer.singleShot(300, self.update_status_icons)
         return {'players': mpris_players, 'chime': lambda times=2: play_alarm_sound(times),
                 'weather': lambda: self.weather if getattr(self, '_weather_on', True) else None,
+                'weather_on': lambda: getattr(self, '_weather_on', True),       # 1.2.10
                 'dnd': dnd_enabled, 'set_dnd': set_dnd, 'favorites': favorites, 'notifications': self.notifications,
                 'output_devices': output_devices, 'choose_output': choose_output_device,
                 'read_brightness': read_brightness, 'set_brightness': set_bright,

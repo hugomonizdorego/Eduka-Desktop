@@ -7,8 +7,8 @@ Eduka-Norra (before 1.2.7: Eduka-Notch) has an Apps tab with the programs a
 person adds to it: with "Add app to Eduka-Norra" in the right-click menu of
 Eduka-Desktop and of the file manager (a .desktop file), or with the +
 button of the tab. They are kept as the names of their .desktop files in
-~/.config/eduka-norra/apps.json. The favorites of Eduka-Desktop are shown
-too, first, and can be changed from Eduka-Norra (both ways).
+~/.config/eduka-norra/apps.json. 1.2.10: they are the person's own choice;
+the favorites of Eduka-Desktop are on the Dashboard of Eduka-Norra.
 
 Only the standard library is used (the file manager starts this module as a
 command: eduka-norra-add FILE.desktop).

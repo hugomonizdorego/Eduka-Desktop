@@ -615,12 +615,17 @@ def zone_difference(zone, at=None):
     return ('+' if hours >= 0 else '-') + (f'{abs(hours):g}')
 
 
-def clean_places(places):
+def clean_places(places, fallback=True, most=8):
+    """[[name, zone]] checked; an empty list gives the default places unless
+    `fallback` is False (1.2.10: the Dashboard may show none)."""
     out = []
     for p in places if isinstance(places, list) else []:
         if isinstance(p, (list, tuple)) and len(p) == 2 and str(p[0]).strip() and str(p[1]).strip():
-            out.append([str(p[0]).strip()[:30], str(p[1]).strip()[:40]])
-    return out[:8] or [list(p) for p in DEFAULT_PLACES]
+            place = [str(p[0]).strip()[:30], str(p[1]).strip()[:40]]
+            if place not in out:
+                out.append(place)
+    out = out[:most]
+    return out or ([list(p) for p in DEFAULT_PLACES] if fallback else [])
 
 
 # ---------------------------------------------------------------- currency

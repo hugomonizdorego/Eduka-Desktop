@@ -284,9 +284,52 @@ def set_dark_theme(on):
 
 
 # ---------------------------------------------------------------- Dashboard
+class ChoicePicker(QWidget):
+    """A list to choose from, with a search line (1.2.10: the places of the
+    world clock of the Dashboard)."""
+    chosen = pyqtSignal(object)
+    closed = pyqtSignal()
+
+    def __init__(self, page, placeholder):
+        super().__init__()
+        self.setObjectName('notchClear')
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(page.s(6))
+        self.search = QLineEdit(); self.search.setPlaceholderText(placeholder); self.search.setClearButtonEnabled(True)
+        v.addLayout(page.row(self.search, page.button(_('Back'), 'go-previous', self.closed.emit), stretch_at=0))
+        self.list = QListWidget()
+        self.list.itemActivated.connect(lambda it: self.chosen.emit(it.data(Qt.UserRole)))
+        self.list.itemClicked.connect(lambda it: self.chosen.emit(it.data(Qt.UserRole)))
+        v.addWidget(self.list, 1)
+        self.items = []
+        self.search.textChanged.connect(self.fill)
+        self.search.returnPressed.connect(lambda: self.list.count() and self.chosen.emit(self.list.item(0).data(Qt.UserRole)))
+
+    def start(self, items):
+        """items: [(text, data)]."""
+        self.items = list(items)
+        self.search.clear(); self.fill(''); self.search.setFocus()
+
+    def fill(self, text):
+        q = str(text or '').casefold().strip()
+        self.list.clear()
+        for label, data in self.items:
+            if q and q not in label.casefold():
+                continue
+            it = QListWidgetItem(label); it.setData(Qt.UserRole, data); self.list.addItem(it)
+
+
+DASH_PLACES_MAX = 3          # the times of other places on the Dashboard (1.2.10)
+
+
 class DashboardPage(Page):
     def build(self):
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
+        # 1.2.10: a stack, so the + of the favorites and of the world clock
+        # choose here, also when the Apps tab is switched off.
+        outer = QVBoxLayout(self); outer.setContentsMargins(0, 0, 0, 0)
+        self.stack = QStackedWidget(); outer.addWidget(self.stack)
+        main = QWidget(); main.setObjectName('notchClear'); self.stack.addWidget(main)
+        self.app_picker = None; self.place_picker = None
+        row = QHBoxLayout(main); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(self.s(10))
         # 1.2.3: the weather and the warnings move behind the clock, as in
         # the Action Center; the flag and the internet address at the bottom.
         today = SkyFrame(self.notch, chip=True, label_at='bottom')
@@ -297,13 +340,20 @@ class DashboardPage(Page):
         self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
         self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setObjectName('notchSub')
         self.next_task = QLabel()
-        self.world = self.sub(); self.world.setWordWrap(False)
+        self.world = self.sub(); self.world.setWordWrap(True)        # 1.2.10: up to three places, two lines
         for lab in (self.next_event, self.next_task, self.world):
             lab.setMinimumWidth(1); lab.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         for lab in (self.next_event, self.next_task):
             lab.setWordWrap(True)
-        for w in (self.big, self.date, self.daybar, self.weather, self.next_event, self.next_task, self.world):
+        for w in (self.big, self.date, self.daybar, self.weather, self.next_event, self.next_task):
             tl.addWidget(w)
+        # 1.2.10: the times of other places, with + to add one and − to remove one.
+        world_row = QHBoxLayout(); world_row.setContentsMargins(0, 0, 0, 0); world_row.setSpacing(self.s(4))
+        world_row.addWidget(self.world, 1)
+        self.world_add = self.mini_button('+', _('Add the time of another place'), self.pick_place)
+        self.world_del = self.mini_button('−', _('Remove the time of a place'), self.remove_place)
+        world_row.addWidget(self.world_add); world_row.addWidget(self.world_del)
+        tl.addLayout(world_row)
         tl.addStretch(1)
         row.addWidget(today, 1)
         quick, ql = self.card(_('Quick'))
@@ -312,10 +362,17 @@ class DashboardPage(Page):
         self.toggles = {}
         row.addWidget(quick)
         apps, al = self.card(_('Favorites'))     # 1.2.7: the favorites of Eduka-Desktop (both ways)
-        self.app_grid = QGridLayout(); self.app_grid.setSpacing(self.s(6)); al.addLayout(self.app_grid); al.addStretch(1)
-        apps.setFixedWidth(2 * self.s(46) + self.s(6) + 2 * self.s(12))
+        self.app_grid = QGridLayout(); self.app_grid.setSpacing(self.s(5)); al.addLayout(self.app_grid); al.addStretch(1)
+        # 1.2.10: up to eight favorites and the +, three in a row.
+        apps.setFixedWidth(3 * self.s(40) + 2 * self.s(5) + 2 * self.s(12))
         row.addWidget(apps)
         self.apply_config()
+
+    def mini_button(self, text, tip, slot):
+        b = QToolButton(); b.setObjectName('notchIcon'); b.setText(text); b.setCursor(Qt.PointingHandCursor)
+        b.setToolTip(tip); b.setAccessibleName(tip); b.setFixedSize(self.s(22), self.s(22))
+        b.clicked.connect(lambda _c=False: slot())
+        return b
 
     def apply_config(self):
         while self.grid.count():
@@ -354,24 +411,28 @@ class DashboardPage(Page):
             if w is not None:
                 w.deleteLater()
         import eduka_norra_pages as npg
+        try:
+            from eduka_common import MAX_FAVORITES as most
+        except Exception:
+            most = 8
         apps = npg._apps()
-        favs = [a for a in (npg._app_by_key(k, apps) for k in npg.favorites()) if a is not None]
+        favs = [a for a in (npg._app_by_key(k, apps) for k in npg.favorites()) if a is not None][:most]
         self._fav_keys = [a.get('desktop_id') for a in favs]
-        for i, app in enumerate(favs[:5]):
+        for i, app in enumerate(favs):
             name = str(app.get('name') or '')
             b = QToolButton(); b.setObjectName('notchToggle'); b.setIcon(npg._app_icon(app))
-            b.setIconSize(QSize(self.s(26), self.s(26))); b.setToolTip(name); b.setAccessibleName(name)
-            b.setFixedSize(self.s(46), self.s(46)); b.setCursor(Qt.PointingHandCursor)
+            b.setIconSize(QSize(self.s(24), self.s(24))); b.setToolTip(name); b.setAccessibleName(name)
+            b.setFixedSize(self.s(40), self.s(40)); b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(lambda _c=False, a=app: (self.notch.close_notch(), npg._launch(a)))
             b.setContextMenuPolicy(Qt.CustomContextMenu)
             b.customContextMenuRequested.connect(lambda pos, a=app, w=b: self.favorite_menu(a, w, pos))
-            self.app_grid.addWidget(b, i // 2, i % 2)
-        if len(favs) < 5:
+            self.app_grid.addWidget(b, i // 3, i % 3)
+        if len(favs) < most:
             add = QToolButton(); add.setObjectName('notchToggle'); add.setIcon(icon('list-add'))
-            add.setIconSize(QSize(self.s(22), self.s(22))); add.setFixedSize(self.s(46), self.s(46))
+            add.setIconSize(QSize(self.s(20), self.s(20))); add.setFixedSize(self.s(40), self.s(40))
             add.setToolTip(_('Add a favorite (Eduka-Desktop too)')); add.setAccessibleName(add.toolTip())
             add.setCursor(Qt.PointingHandCursor); add.clicked.connect(self.add_favorite)
-            n = min(len(favs), 5); self.app_grid.addWidget(add, n // 2, n % 2)
+            n = len(favs); self.app_grid.addWidget(add, n // 3, n % 3)
 
     def favorite_menu(self, app, widget, pos):
         import eduka_norra_pages as npg
@@ -382,12 +443,69 @@ class DashboardPage(Page):
         m.exec_(widget.mapToGlobal(pos))
 
     def add_favorite(self):
-        """The Apps tab chooses the program; it becomes a favorite of
-        Eduka-Desktop (and so of this Dashboard)."""
-        self.notch.show_tab('apps')
-        page = self.notch.pages.get('apps')
-        if page is not None and hasattr(page, 'pick'):
-            page.pick(favorite=True)
+        """Choose a program here; it becomes a favorite of Eduka-Desktop
+        (and so of this Dashboard). 1.2.10: the Apps tab keeps its own
+        programs, apart from the favorites."""
+        import eduka_norra_pages as npg
+        if self.app_picker is None:
+            self.app_picker = npg.AppPicker(self)
+            self.app_picker.chosen.connect(self.favorite_chosen)
+            self.app_picker.closed.connect(lambda: self.stack.setCurrentIndex(0))
+            self.stack.addWidget(self.app_picker)
+        self.stack.setCurrentWidget(self.app_picker); self.app_picker.start()
+
+    def favorite_chosen(self, app):
+        import eduka_norra_pages as npg
+        self.stack.setCurrentIndex(0)
+        if isinstance(app, dict) and app.get('desktop_id'):
+            npg.set_favorite(app, True)
+        self.fill_favorites()
+
+    # ------------------------------------------------ 1.2.10: other places
+    def places(self):
+        return [list(p) for p in self.cfg.get('dash_places', [])][:DASH_PLACES_MAX]
+
+    def save_places(self, places):
+        places = [list(p) for p in places][:DASH_PLACES_MAX]
+        self.cfg['dash_places'] = places
+        try:
+            from eduka_common import read_panel_config, save_panel_config
+            n = dict(read_panel_config().get('notch') or {}); n['dash_places'] = places
+            save_panel_config({'notch': n})
+        except Exception:
+            pass
+        self.tick()
+
+    def pick_place(self):
+        have = {p[0] for p in self.places()}
+        if len(have) >= DASH_PLACES_MAX:
+            return
+        if self.place_picker is None:
+            self.place_picker = ChoicePicker(self, _('Search a place…'))
+            self.place_picker.chosen.connect(self.place_chosen)
+            self.place_picker.closed.connect(lambda: self.stack.setCurrentIndex(0))
+            self.stack.addWidget(self.place_picker)
+        here = dt.datetime.now().astimezone()
+        items = [(f"{name}   {nd.zone_now(zone, here).strftime('%H:%M')}   ({nd.zone_difference(zone, here)} h)", [name, zone])
+                 for name, zone in nd.CITIES if name not in have]
+        self.stack.setCurrentWidget(self.place_picker); self.place_picker.start(items)
+
+    def place_chosen(self, place):
+        self.stack.setCurrentIndex(0)
+        if isinstance(place, list) and len(place) == 2:
+            self.save_places([p for p in self.places() if p[0] != place[0]] + [place])
+
+    def remove_place(self):
+        places = self.places()
+        if not places:
+            return
+        if len(places) == 1:
+            self.save_places([])
+            return
+        m = QMenu(self)
+        for name, zone in places:
+            m.addAction(icon('list-remove'), name, lambda n=name: self.save_places([p for p in self.places() if p[0] != n]))
+        m.exec_(self.world_del.mapToGlobal(self.world_del.rect().bottomLeft()))
 
     def toggle(self, key, on):
         if key == 'wifi':
@@ -433,8 +551,11 @@ class DashboardPage(Page):
         if 'bluetooth' in self.toggles:
             self.toggles['bluetooth'].setEnabled(bool(st.get('bt_hw', True)))
         w = self.notch.helpers.get('weather', lambda: None)()
-        # The weather is the chip at the bottom of the card; without it, how to switch it on.
-        self.weather.setText('' if w else _('Weather: switch it on in Eduka-Settings → Clock & Weather.'))
+        # The weather is the chip at the bottom of the card; without it, how to
+        # switch it on (1.2.10: or that it waits for the internet).
+        on = self.notch.helpers.get('weather_on', lambda: True)()
+        self.weather.setText('' if w else (_('Weather: it comes when the internet is there.') if on else
+                                           _('Weather: switch it on in Eduka-Settings → Clock & Weather.')))
         self.weather.setVisible(not w)
         self.show_sky()
         nxt = self.notch.next_event(2)
@@ -448,9 +569,11 @@ class DashboardPage(Page):
         self.set_line(self.next_event, text)
         t = nd.next_todo(self.notch.todos)
         self.set_line(self.next_task, ('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
-        # Two world clocks fit on one line (the World clock page has all).
-        places = self.cfg['places'][:2]
+        # 1.2.10: the places chosen with + (Dili at first); − removes one.
+        places = self.places()
         self.set_line(self.world, '  ·  '.join(f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places))
+        self.world_add.setEnabled(len(places) < DASH_PLACES_MAX)
+        self.world_del.setEnabled(bool(places))
 
     def set_line(self, label, text):
         """At most one line (two for the next event and to-do), shortened

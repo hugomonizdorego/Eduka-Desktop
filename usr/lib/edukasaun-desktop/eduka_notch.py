@@ -90,7 +90,7 @@ MODULES = (
     ('notifications', 'Notifications', 'preferences-system-notifications', 'Main', True),
     ('faith', 'Faith', 'emblem-favorite', 'Faith', False),
     ('system', 'System', 'computer', 'Information', False),
-    ('weather', 'Weather', 'weather-few-clouds', 'Information', False),
+    ('weather', 'Weather', 'weather-few-clouds', 'Information', True),      # 1.2.10: on again
     ('world', 'World clock', 'preferences-system-time', 'Information', False),
     ('currency', 'Currency', 'accessories-calculator', 'Information', False),
     ('progress', 'Day progress', 'view-calendar-day', 'Information', False),
@@ -111,13 +111,11 @@ MODULES = (
     ('away', 'When the PC is left', 'system-suspend', 'More', False),
     ('grab', 'Text from the screen', 'edit-select-text', 'More', False),
     ('control', 'Control', 'preferences-system', 'Main', True),
-    ('settings', 'Settings', 'preferences-desktop', 'Main', True),
 )
 GROUPS = ('Main', 'Faith', 'Information', 'AI & code', 'More')
 # Tabs that open Eduka-Settings instead of a page of their own (1.2.7).
-ACTION_TABS = {'control': 'overview', 'settings': 'notch'}
-# Modules that came with 1.2.7: switched on once for a saved choice of modules.
-NEW_127 = ('apps', 'folder', 'aiusage', 'claudecode', 'github', 'edukasaun', 'settings')
+# 1.2.10: the Settings tab is gone; the gear of Eduka-Norra opens its settings.
+ACTION_TABS = {'control': 'overview'}
 MODULE_NAMES = {k: n for k, n, *_r in MODULES}
 SLOTS = (('clock', 'The time'), ('date', 'The date'), ('weather', 'The weather'),
          ('event', 'The next event'), ('task', 'The next to-do'), ('temperature', 'The processor temperature'),
@@ -194,6 +192,8 @@ OPTIONS = {
     'water_every': (0, 'int', (0, 240)), 'water_goal': (8, 'int', (1, 20)), 'break_every': (0, 'int', (0, 240)),
     'eyes': (False, 'bool', None),
     'places': ([list(p) for p in nd.DEFAULT_PLACES], 'places', None), 'hourly_chime': (False, 'bool', None),
+    # 1.2.10: the times of other places on the Dashboard (+ and −), Dili at first
+    'dash_places': ([['Dili', 'Asia/Dili']], 'zones', None),
     'currency_from': ('USD', 'choice', nd.CURRENCIES), 'currency_to': ('IDR', 'choice', nd.CURRENCIES),
     'currency_auto': (False, 'bool', None),
     'prompter_speed': (4, 'int', (1, 10)), 'prompter_size': (26, 'int', (14, 56)),
@@ -214,7 +214,7 @@ OPTIONS = {
     'buddy': (False, 'bool', None), 'buddy_kind': ('cat', 'choice', BUDDIES), 'buddy_color': ('orange', 'choice', BUDDY_COLORS),
     'buddy_size': ('normal', 'choice', SIZES), 'buddy_sleep': (2, 'int', (1, 30)),
     # 1.2.7 (Eduka-Norra)
-    'modules_version': (128, 'int', (0, 9999)),
+    'modules_version': (1210, 'int', (0, 99999)),
     'panel_network': (False, 'bool', None),        # Wi-Fi and Bluetooth also in Eduka-Panel
     'notify_colors': (True, 'bool', None),         # notifications in the color of their program
     'calendar_desktop': (False, 'bool', None),     # reminders also as desktop notifications
@@ -264,6 +264,8 @@ def notch_config(raw=None, light=False):
             value = [k for k, _t in extra if k in (value if isinstance(value, (list, tuple)) else default)]
         elif kind == 'places':
             value = nd.clean_places(value)
+        elif kind == 'zones':
+            value = nd.clean_places(value, fallback=False, most=3)
         elif kind == 'religions':
             try:
                 import eduka_religion
@@ -281,9 +283,13 @@ def notch_config(raw=None, light=False):
     # 1.2.8: too many tabs were on. A choice saved before 1.2.8 gets the
     # important tabs once (the others are switched on again when needed), and
     # the internet address beside the flag is off once.
-    if isinstance(raw.get('modules'), list) and int(raw.get('modules_version', 0) or 0) < 128:
+    version = int(raw.get('modules_version', 0) or 0)
+    if isinstance(raw.get('modules'), list) and version < 128:
         cfg['modules'] = [k for k, *_r, on in MODULES if on]
         cfg['ip'] = False
+    elif isinstance(raw.get('modules'), list) and version < 1210:
+        # 1.2.10: the Weather tab is on again (off by default in 1.2.8).
+        cfg['modules'] = [k for k, *_r in MODULES if k in cfg['modules'] or k == 'weather']
     cfg['modules_version'] = OPTIONS['modules_version'][0]     # saved as done
     # A chosen religion shows its tab (Eduka-Settings → Eduka-Norra → Religion).
     if cfg['religions'] and 'faith' not in cfg['modules'] and not raw.get('faith_hidden'):

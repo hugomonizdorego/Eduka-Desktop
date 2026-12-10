@@ -6,8 +6,8 @@
 Eduka-Notch is called Eduka-Norra from 1.2.7 on (Notch Overlay for
 Responsive Regions & Activities). These pages are its new tabs:
 
-    apps        the programs added to Eduka-Norra and the favorites of
-                Eduka-Desktop (changed from here too, both ways)
+    apps        the programs added to Eduka-Norra (1.2.10: only these; the
+                favorites of Eduka-Desktop are on the Dashboard)
     folder      the home folder and its folders, and the USB drives
     edukasaun   the learning programs of Eduka-Desktop, by class level
     aiusage     what the AI tools used: Claude Code and Codex (from their
@@ -80,19 +80,11 @@ def favorites():
 
 
 def set_favorite(app, on):
-    """Favorite of Eduka-Desktop or not (both ways, 1.2.7); False when the
-    five places of the favorites are taken."""
+    """Favorite of Eduka-Desktop or not (both ways, 1.2.7); False when all
+    places of the favorites are taken (eight from 1.2.10)."""
     try:
         from eduka_common import favorite_app, unfavorite_app
         return favorite_app(app) if on else unfavorite_app(app)
-    except Exception:
-        return False
-
-
-def is_favorite(app):
-    try:
-        from eduka_common import pin_app_key
-        return pin_app_key(app) in favorites()
     except Exception:
         return False
 
@@ -263,8 +255,9 @@ class _Grid(QScrollArea):
 
 # ---------------------------------------------------------------- Apps
 class AppsPage(Page):
-    """The programs of Eduka-Norra: the favorites of Eduka-Desktop (★)
-    first, then the ones added here or with "Add app to Eduka-Norra"."""
+    """The programs of Eduka-Norra: the ones added here or with "Add app to
+    Eduka-Norra". 1.2.10: they are the person's own choice, apart from the
+    favorites of Eduka-Desktop (those are on the Dashboard)."""
 
     def build(self):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(self.s(6))
@@ -275,42 +268,27 @@ class AppsPage(Page):
         self.tiles = _Grid(self, 7, self.s(84)); self.stack.addWidget(self.tiles)
         self.picker = AppPicker(self); self.stack.addWidget(self.picker)
         self.picker.chosen.connect(self.add_app); self.picker.closed.connect(lambda: self.stack.setCurrentIndex(0))
-        self._mtime = None
 
     def refresh(self):
         if self.stack.currentIndex() != 0:
             return
         apps = _apps()
-        favs = [_app_by_key(k, apps) for k in favorites()]
-        favs = [a for a in favs if a is not None]
-        added = [_app_by_key(k, apps) for k in na.read_apps()]
-        added = [a for a in added if a is not None and a not in favs]
+        added = [a for a in (_app_by_key(k, apps) for k in na.read_apps()) if a is not None]
         self.tiles.clear()
-        for a in favs:
-            t = AppTile(self, a, star=True); t.menu_wanted.connect(self.menu); self.tiles.add(t)
         for a in added:
             t = AppTile(self, a); t.menu_wanted.connect(self.menu); self.tiles.add(t)
-        if not favs and not added:
+        if not added:
             self.tiles.add(self.sub(_('No programs yet. "Add an app", or right-click a program in Eduka-Desktop or a '
                                       '.desktop file in the file manager: "Add app to Eduka-Norra".')), span=7)
-        self.status_line.setText(_('★ favorites of Eduka-Desktop: {n} of 5').replace('{n}', str(len(favs))))
+        self.status_line.setText(_('Your programs in Eduka-Norra: {n}. The favorites of Eduka-Desktop are on the '
+                                   'Dashboard.').replace('{n}', str(len(added))))
 
-    def pick(self, favorite=False):
-        """Choose a program to add (favorite: as a favorite of Eduka-Desktop,
-        from the + of the Dashboard)."""
-        self._as_favorite = bool(favorite)
+    def pick(self):
         self.stack.setCurrentIndex(1); self.picker.start()
 
     def add_app(self, app):
-        favorite = getattr(self, '_as_favorite', False); self._as_favorite = False
         self.stack.setCurrentIndex(0)
         if isinstance(app, dict) and app.get('desktop_id'):
-            if favorite:
-                if not set_favorite(app, True):
-                    self.refresh()
-                    self.status_line.setText(_('Eduka-Desktop has five favorites already: remove one first.'))
-                    return
-                self.notch.show_tab('dashboard'); return
             na.add_app(app['desktop_id'])
         self.refresh()
 
@@ -318,21 +296,9 @@ class AppsPage(Page):
         app = tile.app
         m = QMenu(self)
         m.addAction(icon('system-run'), _('Open'), lambda: (self.notch.close_notch(), _launch(app)))
-        if is_favorite(app):
-            m.addAction(icon('list-remove'), _('Remove from the favorites of Eduka-Desktop'),
-                        lambda: (set_favorite(app, False), self.refresh()))
-        else:
-            m.addAction(icon('emblem-favorite', 'starred'), _('Favorite in Eduka-Desktop'), lambda: self.favorite(app))
-        if na.has_app(app.get('desktop_id')):
-            m.addAction(icon('edit-delete', 'list-remove'), _('Remove from Eduka-Norra'),
-                        lambda: (na.remove_app(app.get('desktop_id')), self.refresh()))
+        m.addAction(icon('edit-delete', 'list-remove'), _('Remove from Eduka-Norra'),
+                    lambda: (na.remove_app(app.get('desktop_id')), self.refresh()))
         m.exec_(tile.mapToGlobal(pos))
-
-    def favorite(self, app):
-        if not set_favorite(app, True):
-            self.status_line.setText(_('Eduka-Desktop has five favorites already: remove one first.'))
-            return
-        self.refresh()
 
 
 # ---------------------------------------------------------------- Folders
