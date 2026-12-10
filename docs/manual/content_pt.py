@@ -9,7 +9,7 @@ COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
 TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7 e 1.2.8. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+             'das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8 e 1.2.10. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -29,6 +29,25 @@ SECTIONS = [
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.10'),
+    ('ul', [
+        '**Oito favoritos** (antes cinco) no Eduka-Desktop, no Eduka-Quick e no painel geral do Eduka-Norra; um nome longo '
+        'termina com "…".',
+        '**Eduka-Norra**: o painel geral mostra exatamente os favoritos do Eduka-Desktop, o separador **Aplicações** (Apps) só '
+        'os programas que escolhe para o Eduka-Norra. A **hora de outros lugares** está no painel geral: primeiro Díli, **+** '
+        'acrescenta um lugar e **−** retira um.',
+        '**Já não há o separador Definições** (Settings) no Eduka-Norra (a roda dentada abre o Eduka-Settings; o **Controlo** '
+        'fica), e a **Meteorologia** está de novo ligada desde o início.',
+        '**Notícias de educação** uma vez por dia: um inventor, uma descoberta, o clima, o espaço, a saúde ou um dia do mundo, '
+        'em inglês, português, indonésio e tétum, sem internet (podem desligar-se).',
+        '**Avisos perto e longe**: os sismos pequenos e os avisos de tsunami contam perto deste computador; os grandes sismos '
+        'e desastres do mundo inteiro chegam como notícias a azul.',
+        '**As letras continuam a tempo**, também com leitores que respondem tarde.',
+        '**A escala do ecrã chega a todos os programas** (também ao Firefox, ao Chromium e aos programas GTK), e os **botões '
+        'das janelas** (minimizar, maximizar, fechar) são nítidos e crescem com a escala.',
+        '**Código QR do Wi-Fi**: a câmara abre numa pequena janela no canto, e fechá-la nunca fecha o Eduka-Panel.',
+        '**As categorias sem programas ficam escondidas** até ser instalado um programa delas, de qualquer forma.',
+    ]),
     ('h3', 'Novidades da versão 1.2.8'),
     ('ul', [
         '**As notificações num só lugar**: no Eduka-Panel enquanto o Eduka-Norra está desligado, no Eduka-Norra enquanto está '
@@ -162,11 +181,13 @@ SECTIONS = [
     ('p', 'Clique em **MENU**, à esquerda no painel, ou prima a tecla [[Super]] (a tecla com o logótipo do Windows), para abrir o '
           'Eduka-Desktop. Clique outra vez em MENU, prima outra vez [[Super]] ou prima [[Esc]] para o fechar. O menu também abre com um '
           'só clique quando o Centro de ações ou outra janela do painel está aberta.'),
-    ('img', 'menu', 'O Eduka-Desktop com a categoria Tudo (All) na vista Grelha.'),
+    ('img', 'menu', 'O Eduka-Desktop com a categoria Tudo (All) na vista Grelha e oito favoritos à direita.'),
     ('h3', 'Categorias'),
     ('p', 'A coluna da esquerda lista as categorias. **Edukasaun** reúne os programas para aprender, ciência e jogos; as outras seguem '
           'os grupos habituais: Acessórios, Gráficos, Internet, Escritório, Programação, Som e vídeo, Ferramentas do sistema, Acesso '
-          'universal e Preferências. **Tudo** mostra todos os programas. As categorias vazias ficam escondidas. Em **Edukasaun** '
+          'universal e Preferências. **Tudo** mostra todos os programas. Uma categoria sem nenhum programa (por exemplo '
+          '**Edukasaun** ou Programação num computador novo) não é mostrada; aparece logo que um programa dela é instalado, '
+          'também com o apt, um ficheiro .deb ou o Flatpak, e desaparece de novo com o seu último programa. Em **Edukasaun** '
           'os programas estão ordenados por nível de ensino (ver abaixo).'),
     ('h3', 'Pesquisa'),
     ('p', 'Com o menu aberto, comece simplesmente a escrever. A pesquisa procura em todos os programas, seja qual for a categoria '
@@ -196,7 +217,8 @@ SECTIONS = [
     ('h3', 'Grelha, Lista e favoritos'),
     ('ul', [
         '**Grelha** mostra mosaicos grandes; **Lista** mostra os nomes com uma descrição curta (boa para leitores de ecrã e ecrãs pequenos).',
-        'A coluna **Favoritos**, à direita, guarda os programas que usa mais. Clique com o botão direito num programa → **Adicionar aos favoritos**.',
+        'A coluna **Favoritos**, à direita, guarda até oito programas que usa mais. Clique com o botão direito num programa → '
+        '**Adicionar aos favoritos**. Um nome longo termina com "…"; pouse o ponteiro sobre ele para ler o nome inteiro.',
         '**Informação do sistema** mostra a versão do Edukasaun OS e do ambiente de trabalho.',
         'Os botões em baixo abrem o Gestor de ficheiros, o Terminal (os programas escolhidos em Eduka-Settings → Programas '
         'predefinidos), o Eduka-Settings e o Sobre.',
@@ -253,13 +275,16 @@ SECTIONS = [
     ('tip', 'Enquanto o ecrã é gravado aparece no painel um pequeno botão vermelho **REC**; clique nele para parar.'),
     ('h3', 'Wi-Fi com palavra-passe ou código QR'),
     ('p', 'Clique no ícone da rede e depois num Wi-Fi. Uma rede com palavra-passe mostra um campo: escreva-a e prima **Ligar**, '
-          'ou clique em **Ler antes o código QR** (Scan its QR code instead). A câmara liga-se; segure à frente dela o código QR '
-          'do router, de um cartaz ou de um telemóvel que partilha o seu Wi-Fi, e o computador liga-se logo. **Ler o código QR '
+          'ou clique em **Ler antes o código QR** (Scan its QR code instead). Abre-se uma pequena janela com a imagem da câmara '
+          'no canto inferior direito, por cima das outras janelas; segure à frente dela o código QR do router, de um cartaz '
+          'ou de um telemóvel que partilha o seu Wi-Fi, e o computador liga-se logo. O Eduka-Panel continua a funcionar quando '
+          'a janela fecha. **Ler o código QR '
           'de um Wi-Fi…** no fim da lista faz o mesmo para qualquer rede. Quando o código é de outra rede que não a que clicou, '
           'o Eduka-Panel pergunta primeiro. (Enquanto o Eduka-Norra mostra o Wi-Fi e o Bluetooth, o ícone da rede está no '
           'Eduka-Norra.)'),
-    ('img', 'panel-wifi-qr', 'O Wi-Fi do Eduka-Panel: a palavra-passe ou o código QR com a câmara. O relógio mostra os '
-                             'segundos.', 'half'),
+    ('img2', [('panel-wifi-qr', 'O Wi-Fi do Eduka-Panel: a palavra-passe ou o código QR com a câmara. O relógio mostra '
+                                'os segundos.'),
+              ('wifi-qr-camera', 'A pequena janela da câmara no canto: procura o código QR sozinha.')]),
     ('h3', 'Posição e aspeto do painel'),
     ('p', 'Clique com o botão direito numa parte vazia do painel para o mudar para outro lado do ecrã, para mudar as pontas (ovais, '
           'arredondadas ou quadradas) e para abrir as definições do painel. O Eduka-Panel mantém o seu lugar por cima das janelas '
@@ -329,25 +354,31 @@ SECTIONS = [
           'clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se enquanto um vídeo ou uma apresentação '
           'ocupa o ecrã.'),
     ('img', 'notch-open', 'O Eduka-Norra aberto com o painel geral: a meteorologia em movimento atrás do relógio (uma noite '
-                          'com a lua), o feriado do dia, a bandeira, interruptores rápidos e os favoritos do Eduka-Desktop.'),
+                          'com a lua), o próximo feriado, a hora de outros lugares com + e −, a bandeira, interruptores '
+                          'rápidos e os oito favoritos do Eduka-Desktop.'),
     ('p', 'Atrás do relógio do **painel geral** (Dashboard) a meteorologia de hoje move-se como no Centro de ações: um sol com '
           'raios que giram, a lua e as estrelas à noite, nuvens, chuva, neve, nevoeiro ou relâmpagos. Em baixo no relógio estão '
           'a temperatura e, à esquerda, a **bandeira** do país (Eduka-Settings → Eduka-Norra → Aspeto → **O endereço de '
-          'internet ao lado da bandeira** acrescenta o endereço de internet da ligação). Os **Favoritos** são os '
-          'favoritos do Eduka-Desktop: **+** acrescenta um e um clique direito retira-o, também no Eduka-Desktop.'),
+          'internet ao lado da bandeira** acrescenta o endereço de internet da ligação). Por baixo da data está a **hora de '
+          'outros lugares**: primeiro Díli; **+** acrescenta um lugar de uma lista (escreva parte do nome; a lista mostra a '
+          'hora e a diferença para aqui), **−** retira um (escolha qual), três no máximo. Ocupam duas linhas; com três lugares, '
+          'a última linha mostra os outros dois à vez. Os **Favoritos** são os favoritos do Eduka-Desktop, até oito, dois por '
+          'linha: **+** acrescenta um e um clique direito retira-o, também no Eduka-Desktop.'),
     ('h3', 'Os separadores'),
     ('p', 'Os separadores vêm por esta ordem: **Painel geral**, **Calendário**, **Aplicações** (Apps), **Pastas** (Folders), '
           '**Notas**, **Pomodoro e temporizador**, **Prateleira** (Shelf & drop), **Wi-Fi e Bluetooth**, **Música e letras** e '
-          '**Fé** (Faith), depois os separadores de informação, IA e outros e, no fim, **Controlo** e **Definições** (Settings), '
-          'que abrem o Eduka-Settings. Só os separadores importantes estão ligados desde o início: Painel geral, Calendário, '
-          'Aplicações, Pastas, Notas, Wi-Fi e Bluetooth, Música e letras, Notificações, Controlo e Definições. Ligue os outros em '
-          'Eduka-Settings → Eduka-Norra → **Módulos** quando forem precisos.'),
-    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Módulos: os separadores ligados desde o início.'),
+          '**Fé** (Faith), depois os separadores de informação, IA e outros e, no fim, **Controlo**, que abre o Eduka-Settings '
+          '(a roda dentada na ponta direita abre as definições do Eduka-Norra; o separador Definições das versões anteriores '
+          'fazia o mesmo e já não existe). Só os separadores importantes estão ligados desde o início: Painel geral, '
+          'Calendário, Aplicações, Pastas, Notas, Wi-Fi e Bluetooth, Música e letras, Notificações, Meteorologia e Controlo. '
+          'Ligue os outros em Eduka-Settings → Eduka-Norra → **Módulos** quando forem precisos.'),
+    ('img', 'settings-notch-modules', 'Eduka-Settings → Eduka-Norra → Módulos: os separadores ligados desde o início (a '
+                                      'Meteorologia está mais abaixo, em Informação).'),
     ('table', ['Grupo', 'Separadores'], [
         ['Principal', '**Painel geral**, **Calendário** (a agenda do Centro de ações e calendários da escola), **Aplicações**, '
                       '**Pastas**, **Notas** com cartões, **Pomodoro e temporizador** (temporizador de aula, Pomodoro, '
                       'cronómetro), **Prateleira** (largue ficheiros no entalhe; zip, fotos, vídeos e PDF mais pequenos), '
-                      '**Wi-Fi e Bluetooth**, **Música e letras**, **Notificações**, **Controlo** e **Definições**.'],
+                      '**Wi-Fi e Bluetooth**, **Música e letras**, **Notificações** e **Controlo**.'],
         ['Fé', '**Fé**: as religiões escolhidas no Eduka-Settings (nenhuma no início).'],
         ['Informação', '**Sistema** (processador, memória, disco, rede), **Meteorologia** (as próximas horas ou sete dias), '
                        '**Relógio mundial** com planeador de reuniões, **Moeda**, **Progresso do dia** com a hora de dormir.'],
@@ -364,13 +395,13 @@ SECTIONS = [
             '"aban tuku 10", "besok jam 2 siang" ou "Ler todos os dias". Nas notas, linhas como "pergunta :: resposta" tornam-se '
             'cartões. Cada nota é um ficheiro próprio na pasta .config/eduka-norra/notes da sua pasta pessoal.'),
     ('h3', 'Aplicações e Pastas'),
-    ('p', '**Aplicações** (Apps) mostra os favoritos do Eduka-Desktop (com uma estrela) e os programas acrescentados ao '
-          'Eduka-Norra. **Adicionar uma aplicação** (Add an app) escolhe um de uma lista; no Eduka-Desktop clique com o botão '
-          'direito num programa e no gestor de ficheiros num ficheiro de programa (.desktop): **Adicionar a aplicação ao '
-          'Eduka-Norra**. Um clique abre o programa; um clique direito retira-o ou torna-o favorito do Eduka-Desktop. **Pastas** '
+    ('p', '**Aplicações** (Apps) mostra só os programas que escolhe para o Eduka-Norra (os favoritos do Eduka-Desktop estão '
+          'no painel geral). **Adicionar uma aplicação** (Add an app) escolhe um de uma lista; no Eduka-Desktop clique com o '
+          'botão direito num programa e no gestor de ficheiros num ficheiro de programa (.desktop): **Adicionar a aplicação ao '
+          'Eduka-Norra**. Um clique abre o programa; um clique direito abre-o ou retira-o do Eduka-Norra. **Pastas** '
           '(Folders) abre a pasta pessoal, Ambiente de trabalho, Documentos, Transferências, Imagens, Música, Vídeos, o Lixo e as '
           'pens USB ligadas, cada uma com um clique, no seu gestor de ficheiros.'),
-    ('img2', [('notch-apps', 'Aplicações: os favoritos do Eduka-Desktop (★) e os programas acrescentados ao Eduka-Norra.'),
+    ('img2', [('notch-apps', 'Aplicações: os programas escolhidos para o Eduka-Norra; + Adicionar uma aplicação acrescenta um.'),
               ('notch-folders', 'Pastas: as pastas da conta e o Lixo.')]),
     ('h3', 'Notificações a cores'),
     ('p', 'Enquanto o Eduka-Norra está ligado com o seu separador **Notificações**, todas as notificações aparecem nele, por '
@@ -390,14 +421,16 @@ SECTIONS = [
           'o Wi-Fi e o Bluetooth, o Eduka-Panel deixa de mostrar os seus dois ícones; Eduka-Settings → Eduka-Norra → '
           'Notificações e teclas → **Wi-Fi e Bluetooth também no Eduka-Panel** mantém-nos lá.'),
     ('img', 'notch-network', 'Wi-Fi e Bluetooth: a bandeira, os endereços, o sinal e a velocidade, as redes e o Bluetooth.'),
-    ('p', 'O botão da câmara lê o **código QR de uma rede Wi-Fi** (num router, num cartaz ou num telemóvel que partilha o seu '
+    ('p', 'O botão da câmara abre a mesma pequena janela da câmara no canto e lê o **código QR de uma rede Wi-Fi** (num '
+          'router, num cartaz ou num telemóvel que partilha o seu '
           'Wi-Fi); também se pode abrir a imagem de um código, e **Escrever…** (Type it in…) recebe à mão o nome, a segurança '
           '(WPA/WPA2, WPA3, WEP ou aberta) e a palavra-passe, também para uma rede oculta. Antes de ligar escolhe se a rede fica '
           'guardada. O botão QR mostra o código do Wi-Fi que este computador usa, e um telemóvel entra apontando a câmara para '
           'ele. Os mesmos botões estão em Eduka-Settings → Rede e Bluetooth → **Ligação** (Connection).'),
     ('img', 'wifi-qr', 'Partilhar este Wi-Fi com um telemóvel: o código QR da rede.', 'half'),
     ('h3', 'Meteorologia, música, letras, cumprimentos e feriados'),
-    ('p', '**Meteorologia** mostra as próximas horas (o céu, a temperatura e a probabilidade de chuva) ou, com **Dias** (Days), '
+    ('p', '**Meteorologia** (ligada desde o início) mostra as próximas horas (o céu, a temperatura e a probabilidade de '
+          'chuva) ou, com **Dias** (Days), '
           'até sete dias; numa noite limpa aparece a lua. O **Relógio mundial** mostra um sol ou uma lua em cada lugar: dia ou '
           'noite lá.'),
     ('img', 'notch-weather', 'Meteorologia: as próximas horas com a probabilidade de chuva.'),
@@ -407,7 +440,9 @@ SECTIONS = [
           'acompanham a música; **−0.5 s** e **+0.5 s** deslocam-nas quando um vídeo começa com uma introdução. As letras vêm de '
           'um servidor Lyrica da escola (o endereço em Features), do LRCLIB ou, quando estes não as têm, do **NetEase Cloud '
           'Music**, que conhece muitas canções da Ásia (Features pode desligá-lo). Cada linha chega quando é cantada, também '
-          'depois de uma pausa ou de um salto na música; sem internet, a letra é pedida de novo pouco depois.'),
+          'depois de uma pausa ou de um salto na música e com leitores que respondem tarde ou não dizem onde estão na música; '
+          'numa pausa curta fica a linha anterior. Sem internet, ou quando um servidor não responde, a letra é pedida de novo '
+          'pouco depois.'),
     ('img', 'notch-music', 'Música e letras: o leitor, a música e a linha que está a ser cantada.'),
     ('p', 'De manhã, ao meio-dia, à tarde e à noite, o Eduka-Norra **cumprimenta** com a data e a meteorologia, na língua do '
           'Eduka-Desktop. O seu **calendário** marca a vermelho os feriados nacionais do país (Timor-Leste está incluído, os outros '
@@ -420,6 +455,26 @@ SECTIONS = [
           'aviso atrás do relógio. Um clique marca-o como lido.'),
     ('img', 'notch-alert', 'A notificação de um aviso no Eduka-Norra: um sismo a 60 km.', 'half'),
     ('img', 'notch-dashboard-alert', 'O aviso atrás do relógio do painel geral até ser lido.'),
+    ('p', 'Os sismos pequenos só contam **perto deste computador** (o que as pessoas podem sentir aqui) e os avisos de '
+          'tsunami só para esta região. Os sismos de magnitude 7 ou mais e os maiores desastres do **mundo inteiro** (alertas '
+          'vermelhos do GDACS: ciclones, cheias, vulcões, incêndios florestais, tsunamis) chegam como **notícias**: "No mundo: '
+          '…", num azul calmo com um **i** em vez de um **!** vermelho ou laranja, uma vez por acontecimento, em silêncio com '
+          'Não incomodar e por cima de um programa em ecrã inteiro. Eduka-Settings → Eduka-Panel → Relógio e meteorologia → '
+          '**Também os grandes sismos e desastres do mundo inteiro (como notícias)** desliga as notícias do mundo; os avisos '
+          'perto deste lugar ficam.'),
+    ('img', 'notch-world', 'Notícias do mundo no Eduka-Norra: um grande sismo longe daqui, a azul com um i.', 'half'),
+    ('img', 'settings-clock', 'Eduka-Settings → Eduka-Panel → Relógio e meteorologia: a meteorologia, os avisos e as notícias '
+                              'do mundo.'),
+    ('h3', 'Notícias de educação'),
+    ('p', 'Uma vez por dia, alguns minutos depois do arranque e a partir das 7 horas, o Eduka-Norra fala de um **inventor**, '
+          'de uma **descoberta** ou **invenção**, do **clima**, do **espaço**, da **saúde**, da **educação** ou de um **dia '
+          'mundial** da UNESCO e das Nações Unidas: numa notificação de três linhas e durante todo o dia no texto que corre no '
+          'notch fechado. As notícias estão escritas no Eduka em inglês, português, indonésio e tétum, por isso não é precisa '
+          'internet e nada é enviado, e todos os computadores de uma turma mostram o mesmo no mesmo dia. Espera enquanto um '
+          'programa ocupa o ecrã inteiro ou o Não incomodar está ligado. Um clique procura o assunto na Wikipédia na língua do '
+          'ambiente de trabalho (português para o tétum). Eduka-Settings → Eduka-Norra → Funções → **Dia, país e avisos** → '
+          '**Notícias de educação uma vez por dia** desliga-as.'),
+    ('img', 'notch-edu', 'Notícias de educação: neste dia, em 1815, nasceu Ada Lovelace.', 'half'),
     ('h3', 'Fé'),
     ('p', 'No início o Eduka-Norra não mostra nenhuma religião. Em Eduka-Settings → Eduka-Norra → **Religião** (Religion), marque '
           'uma ou várias: Católica, Protestante, Islão, Hindu, Budista, Judaica, Sikh, Bahá\'í, Jainista, Xintoísmo, Taoísmo, '
@@ -473,7 +528,8 @@ SECTIONS = [
     ('p', 'O pequeno botão ao lado do botão de sincronizar a hora, no topo do Centro de ações, mostra ou esconde o Eduka-Norra; '
           'um clique direito nele abre as definições. **Eduka-Settings → Eduka-Norra** tem cinco separadores: **Eduka-Norra** '
           '(ligar ou desligar, estilo, lugar, tamanho, abrir e esconder, o entalhe fechado, notificações, cópia de segurança), '
-          '**Módulos** (ligue o que precisa), **Funções** (letras, rádio, calendários, lembretes, relógio mundial, moeda, '
+          '**Módulos** (ligue o que precisa), **Funções** (letras, rádio, calendários, lembretes, notícias de educação, '
+          'relógio mundial, moeda, '
           'temporizadores, saúde, ausência, conversa com IA, tradução, ficheiros do telemóvel, meteorologia), **Religião** e '
           '**Buddy e mais** (Buddy, zonas de encaixe e doca).'),
     ('img2', [('action-center-notch', 'O botão do Eduka-Norra no Centro de ações.'), ('settings-notch', 'Eduka-Settings → Eduka-Norra.')]),
@@ -664,8 +720,10 @@ SECTIONS = [
         '**Escala**: 100, 110, 125, 150, 175 ou 200 %, ou **Tamanho à escolha** em passos de 5 % com o controlo '
         'deslizante, **−** e **+** (ou a roda do rato depois de clicar no controlo): torna o texto, os ícones, os painéis e as '
         'janelas maiores ao mesmo tempo. A escala recomendada está marcada. Uma nova escala é usada de imediato: '
-        'o Eduka-Panel, o Eduka-Desktop, os ícones do ambiente de trabalho e o Eduka-Settings reiniciam com ela; os programas '
-        'abertos mantêm o seu tamanho até serem reiniciados. Abaixo de 100 % não é oferecido, porque cortava as janelas; para '
+        'o Eduka-Panel, o Eduka-Desktop, os ícones do ambiente de trabalho, as barras de título e os botões das janelas e o '
+        'Eduka-Settings reiniciam com ela; os programas abertos mantêm o seu tamanho até serem reiniciados e, depois de '
+        'terminar a sessão, todos os programas a seguem, também o Firefox, o Chromium e os programas GTK. Abaixo de 100 % '
+        'não é oferecido, porque cortava as janelas; para '
         'letras mais pequenas use **Tipos de letra → Fator de escala do texto** (Fonts → Text scaling factor).',
         '**Ecrãs, projetores e televisores**: ver abaixo.',
         '**Gráficos**: as placas gráficas e os seus controladores, com conselhos quando falta um controlador ou o seu firmware. Em '
@@ -673,6 +731,8 @@ SECTIONS = [
         'nela a partir do seu menu do botão direito no Eduka-Desktop.',
     ]),
     ('img', 'settings-display-scale', 'Ecrã → Escala: 100 a 200 %; um clique num tamanho usa-o de imediato.'),
+    ('img', 'window-buttons', 'A barra de título de uma janela a 100 % (em cima) e a 150 % (em baixo): os botões minimizar, '
+                              'maximizar e fechar crescem com a escala.'),
     ('h3', 'Projetores, televisores e segundos monitores'),
     ('p', 'Quando se liga um projetor, uma televisão ou um segundo monitor, o Eduka-Panel pergunta o que mostrar: **Só este ecrã**, '
           '**Duplicar** (a mesma imagem nos dois ecrãs, para as aulas), **Estender** (um grande ambiente de trabalho nos dois '
