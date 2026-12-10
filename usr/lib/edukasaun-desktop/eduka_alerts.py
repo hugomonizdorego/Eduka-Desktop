@@ -18,12 +18,17 @@ Sources (public, no account; only the position is sent to Open-Meteo):
 * Open-Meteo (open-meteo.com, CC BY 4.0): thunderstorms, very heavy rain,
   strong gusts and great heat in the next twelve hours.
 
-What counts: an earthquake that people can feel here (its magnitude against
-the distance), any with a tsunami warning in the region, an orange or red
-GDACS alert in this country or near it, and heavy weather here. Only events
-of the last hours count; an event reported by two sources is one warning.
-Every warning names its source and time. Only the standard library is
-used; Eduka-Panel calls this beside its window every five minutes.
+What counts here: an earthquake that people can feel here (its magnitude
+against the distance), any with a tsunami warning in the region (1500 km),
+an orange or red GDACS alert in this country or near it, and heavy weather
+here. 1.2.10: the big ones of the whole world come as news too ("world",
+the level "info", a calm blue): an earthquake of magnitude 7 or more and a
+red GDACS alert anywhere (droughts excepted); Eduka-Settings → Clock &
+Weather switches them off. Small earthquakes stay local. Only events of the
+last hours count (a day for the world news); an event reported by two
+sources is one warning, and an event that goes on is announced once. Every
+warning names its source and time. Only the standard library is used;
+Eduka-Panel calls this beside its window every five minutes.
 """
 import datetime as dt, email.utils, json, math, os, re, time, urllib.request
 import xml.etree.ElementTree as ET
@@ -37,6 +42,8 @@ OPEN_METEO = ('https://api.open-meteo.com/v1/forecast?latitude={lat:.3f}&longitu
 STATE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'alerts.json'
 USER_AGENT = 'Eduka-Desktop/1.2.8 (Edukasaun OS)'
 QUAKE_HOURS = 6           # an earthquake older than this is not new any more
+WORLD_HOURS = 24          # 1.2.10: the news of the world stays a day
+WORLD_QUAKE_MAG = 7.0     # 1.2.10: an earthquake this strong is news anywhere
 LEVELS = {'info': 0, 'warning': 1, 'danger': 2}
 # BMKG covers Indonesia and its neighbours.
 BMKG_AREA = (-12.5, 7.5, 93.0, 142.0)
@@ -70,7 +77,9 @@ def felt_km(mag):
 
 
 def quake_level(mag, dist, tsunami=False):
-    """None (not for here), 'info', 'warning' or 'danger'."""
+    """None (not for here), 'info', 'warning' or 'danger'. A tsunami
+    warning counts in the region (1500 km); far away, a strong earthquake
+    is news of the world (usgs_quakes)."""
     if tsunami and dist <= 1500:
         return 'danger'
     if mag >= 6.0 and dist <= 300 or mag >= 7.0 and dist <= 800:
@@ -83,27 +92,39 @@ def quake_level(mag, dist, tsunami=False):
 
 
 # ---------------------------------------------------------------- earthquakes
-def usgs_quakes(place, now=None, feed='2.5_day'):
+def usgs_quakes(place, now=None, feed='2.5_day', data=None, world=True):
+    """The earthquakes for here and (1.2.10, `world`) those of magnitude 7
+    or more anywhere, as world news."""
     now = now or time.time()
     out = []
-    data = _json(USGS.format(feed=feed))
+    data = data if data is not None else _json(USGS.format(feed=feed))
     for f in data.get('features') or []:
         try:
             pr = f['properties']; lon, lat, depth = f['geometry']['coordinates'][:3]
             mag = float(pr.get('mag')); when = float(pr.get('time')) / 1000.0
+            lat, lon = float(lat), float(lon)
         except (KeyError, TypeError, ValueError):
             continue
-        if pr.get('type') not in (None, 'earthquake') or now - when > QUAKE_HOURS * 3600 or when > now + 300:
+        if pr.get('type') not in (None, 'earthquake') or now - when > WORLD_HOURS * 3600 or when > now + 300:
             continue
-        dist = distance_km(place['lat'], place['lon'], float(lat), float(lon))
+        dist = distance_km(place['lat'], place['lon'], lat, lon)
         tsunami = bool(pr.get('tsunami'))
         level = quake_level(mag, dist, tsunami)
-        if level is None:
+        if level is not None:
+            far = False                 # for here: the last hours only
+            if now - when > QUAKE_HOURS * 3600:
+                continue
+        elif world and mag >= WORLD_QUAKE_MAG:
+            far = True                  # far away and strong: news of the world
+        else:
             continue
-        out.append({'id': 'usgs:' + str(f.get('id') or pr.get('code') or when), 'kind': 'earthquake', 'level': level,
-                    'mag': round(mag, 1), 'depth': round(float(depth or 0)), 'where': str(pr.get('place') or ''),
-                    'time': when, 'lat': float(lat), 'lon': float(lon), 'distance': round(dist), 'tsunami': tsunami,
-                    'source': 'USGS', 'url': str(pr.get('url') or '')})
+        item = {'id': 'usgs:' + str(f.get('id') or pr.get('code') or when), 'kind': 'earthquake',
+                'level': level or 'info', 'mag': round(mag, 1), 'depth': round(float(depth or 0)),
+                'where': str(pr.get('place') or ''), 'time': when, 'lat': lat, 'lon': lon, 'distance': round(dist),
+                'tsunami': tsunami, 'source': 'USGS', 'url': str(pr.get('url') or '')}
+        if far:
+            item['world'] = True
+        out.append(item)
     return out
 
 
@@ -167,6 +188,8 @@ def merge_quakes(items):
             twin['tsunami'] = twin['tsunami'] or q['tsunami']
             if LEVELS[q['level']] > LEVELS[twin['level']]:
                 twin['level'] = q['level']
+            if not (twin.get('world') and q.get('world')):
+                twin.pop('world', None)     # one source finds it near: it is for here
             twin.setdefault('also', []).append(q['source'])
     return out
 
@@ -177,7 +200,9 @@ NS = {'gdacs': 'http://www.gdacs.org', 'geo': 'http://www.w3.org/2003/01/geo/wgs
 GDACS_KINDS = {'TC': 'cyclone', 'FL': 'flood', 'VO': 'volcano', 'DR': 'drought', 'WF': 'wildfire', 'TS': 'tsunami'}
 
 
-def gdacs_events(place, now=None, text=None):
+def gdacs_events(place, now=None, text=None, world=True):
+    """The GDACS alerts for here and (1.2.10, `world`) the red ones
+    anywhere, as world news (once for an event, whatever its episodes)."""
     now = now or time.time()
     root = ET.fromstring(text if text is not None else _http(GDACS))
     iso3 = ISO3.get(str(place.get('cc') or '').upper(), '')
@@ -209,21 +234,28 @@ def gdacs_events(place, now=None, text=None):
             continue                       # over for more than a day and a half
         # "This country" alone is too wide for big countries (Indonesia is
         # 5000 km long): the distance counts as well.
+        far = False
         if level == 'red' and (dist <= 1500 or here and dist <= 3000):
             lv = 'danger'
         elif level == 'orange' and (dist <= 1000 or here and dist <= 1500):
             lv = 'warning'
         elif level == 'green' and dist <= 250:
             lv = 'info'
+        elif level == 'red' and world and kind != 'drought' and now - end <= WORLD_HOURS * 3600:
+            lv, far = 'info', True
         else:
             continue
-        ident = (item.findtext('gdacs:eventid', '', NS) or '') + ':' + (item.findtext('gdacs:episodeid', '', NS) or '')
-        out.append({'id': f'gdacs:{kind}:{ident}', 'kind': kind, 'level': lv, 'time': end,
-                    'where': (item.findtext('gdacs:country', '', NS) or '').strip(),
-                    'name': (item.findtext('title') or '').strip()[:160],
-                    'severity': (item.findtext('gdacs:severity', '', NS) or '').strip()[:160],
-                    'lat': lat, 'lon': lon, 'distance': round(dist), 'source': 'GDACS',
-                    'url': (item.findtext('link') or '').strip()})
+        event = item.findtext('gdacs:eventid', '', NS) or ''
+        ident = event + (':world' if far else ':' + (item.findtext('gdacs:episodeid', '', NS) or ''))
+        found = {'id': f'gdacs:{kind}:{ident}', 'kind': kind, 'level': lv, 'time': end,
+                 'where': (item.findtext('gdacs:country', '', NS) or '').strip(),
+                 'name': (item.findtext('title') or '').strip()[:160],
+                 'severity': (item.findtext('gdacs:severity', '', NS) or '').strip()[:160],
+                 'lat': lat, 'lon': lon, 'distance': round(dist), 'source': 'GDACS',
+                 'url': (item.findtext('link') or '').strip()}
+        if far:
+            found['world'] = True
+        out.append(found)
     return out
 
 
@@ -276,12 +308,15 @@ def weather_warnings(place, now=None, data=None):
 def texts(a, tr=lambda s: s, clock=None):
     """(title, body) of a warning in the language of Eduka-Desktop."""
     when = clock(a['time']) if clock else time.strftime('%H:%M', time.localtime(a['time']))
+    far = bool(a.get('world'))
     if a['kind'] == 'earthquake':
         title = tr('Earthquake M{mag}').replace('{mag}', f"{a['mag']:.1f}")
-        if a.get('tsunami'):
+        if a.get('tsunami') and not far:
             title = tr('Tsunami warning') + ' · ' + title
         bits = [a.get('where') or '', tr('{km} km from here').replace('{km}', str(a['distance'])),
                 tr('depth {km} km').replace('{km}', str(a.get('depth', 0))), when]
+        if a.get('tsunami') and far:
+            bits.insert(1, tr('Tsunami warning for the coasts near it'))
         if a.get('note'):
             bits.append(a['note'])
     elif a['kind'] == 'weather':
@@ -297,6 +332,8 @@ def texts(a, tr=lambda s: s, clock=None):
         title = tr(names.get(a['kind'], 'Disaster'))
         bits = [a.get('name') or a.get('where') or '', a.get('severity') or '',
                 tr('{km} km from here').replace('{km}', str(a['distance'])) if a.get('distance') else '']
+    if far:
+        title = tr('In the world') + ': ' + title
     source = a['source'] + (' + ' + ', '.join(a['also']) if a.get('also') else '')
     return title, ' · '.join(b for b in bits if b) + f'  ({source})'
 
@@ -319,14 +356,17 @@ def _write_state(d):
         pass
 
 
-def check(place, now=None, sources=None):
+def check(place, now=None, sources=None, world=True):
     """(new, active): the warnings for this place. `new` are those not seen
     before (to announce), `active` all of the last hours that were not read
-    (for the Action Center). A source that does not answer is skipped."""
+    (for the Action Center). A source that does not answer is skipped.
+    `world` (1.2.10): the big earthquakes and disasters of the whole world
+    as well."""
     now = now or time.time()
     if not place or place.get('lat') is None or place.get('lon') is None:
         return [], []
-    sources = sources or {'usgs': usgs_quakes, 'bmkg': bmkg_quakes, 'gdacs': gdacs_events, 'weather': weather_warnings}
+    sources = sources or {'usgs': lambda p, n: usgs_quakes(p, n, world=world), 'bmkg': bmkg_quakes,
+                          'gdacs': lambda p, n: gdacs_events(p, n, world=world), 'weather': weather_warnings}
     quakes, others = [], []
     for key, func in sources.items():
         try:
@@ -335,14 +375,21 @@ def check(place, now=None, sources=None):
             continue
         (quakes if key in ('usgs', 'bmkg') else others).extend(found or [])
     found = merge_quakes(quakes) + others
+    if not world:
+        found = [a for a in found if not a.get('world')]
     st = _read_state()
-    seen = {k: v for k, v in (st.get('seen') or {}).items() if now - float(v) < 3 * 86400}
+    # 1.2.10: an event that is still going on is not announced again.
+    ids = {a['id'] for a in found}
+    seen = {k: v for k, v in (st.get('seen') or {}).items() if now - float(v) < 3 * 86400 or k in ids}
     read = set(st.get('read') or [])
     new = [a for a in found if a['id'] not in seen]
     for a in new:
         seen[a['id']] = now
-    keep = QUAKE_HOURS * 3600
-    active = [a for a in found if a['id'] not in read and now - a['time'] < keep + (12 * 3600 if a['kind'] == 'weather' else 0)]
+
+    def keep(a):
+        hours = WORLD_HOURS if a.get('world') else QUAKE_HOURS + (12 if a['kind'] == 'weather' else 0)
+        return now - a['time'] < hours * 3600
+    active = [a for a in found if a['id'] not in read and keep(a)]
     st['seen'] = seen
     st['read'] = [i for i in read if i in seen]
     st['active'] = active

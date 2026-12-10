@@ -2035,9 +2035,15 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         f.addRow('', hint_label('The town is found from the internet address with GeoJS and the forecast comes from Open-Meteo (CC BY 4.0). When it is off, Eduka makes no weather requests.'))
         # 1.2.2: warnings near this place or in this country.
         self.alerts_on=QCheckBox(_('Earthquake, tsunami, storm and heavy weather warnings (uses the internet)')); f.addRow('', self.alerts_on)
-        f.addRow('', hint_label(_('Earthquakes from USGS and BMKG, disasters from GDACS and heavy weather from Open-Meteo, '
-                                  'near this place or in this country. They show in Eduka-Norra, or, with Eduka-Norra off, '
-                                  'on the clock of the Action Center and as a notification that stays until it is read.')))
+        # 1.2.10: small earthquakes count near this computer only; the big
+        # earthquakes and disasters of the whole world come as news.
+        self.alerts_world=QCheckBox(_('Also big earthquakes and disasters in the whole world (as news)'))
+        self.alerts_world.setToolTip(_('Small earthquakes are shown only near this computer, tsunami warnings only for this region. Earthquakes of magnitude 7 or more and red disaster alerts come from the whole world.'))
+        self.alerts_on.toggled.connect(self.alerts_world.setEnabled); f.addRow('', self.alerts_world)
+        f.addRow('', hint_label(_('Earthquakes from USGS and BMKG, disasters from GDACS and heavy weather from Open-Meteo: '
+                                  'small earthquakes and tsunami warnings near this place, the big ones of the whole world '
+                                  'as news. They show in Eduka-Norra, or, with Eduka-Norra off, on the clock of the Action '
+                                  'Center and as a notification that stays until it is read.')))
         swatches=QHBoxLayout(); swatches.setSpacing(8); self.led_swatches={}; lgroup=QButtonGroup(self)
         for value, name in [('', 'Theme color')]+LED_COLORS:
             b=QToolButton(); b.setObjectName('ledSwatch'); b.setCheckable(True); b.setFixedSize(26,26); b.setToolTip(name)
@@ -2632,6 +2638,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self.clock_seconds.setChecked(bool(panel.get('clock_seconds', False))); self.clock_blink.setChecked(bool(panel.get('clock_blink', False)))
         self.weather_on.setChecked(panel.get('weather', True) is not False)
         self.alerts_on.setChecked(panel.get('alerts', True) is not False)
+        self.alerts_world.setChecked(panel.get('alerts_world', True) is not False); self.alerts_world.setEnabled(self.alerts_on.isChecked())
         (self.led_swatches.get(str(panel.get('clock_color','') or '').lower()) or self.led_swatches['']).setChecked(True)
         self.pos_cards[panel_position(panel)].setChecked(True)
         self.shape_cards[panel_style(panel)].setChecked(True)
@@ -2700,7 +2707,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
 
     # ------------------------------------------------------------------ save / apply
     def collect(self):
-        panel={'menu_label':self.label.text().strip() or DEFAULT_MENU_LABEL,'menu_icon':self.icon.text().strip() or START_ICON,'show_menu_text':self.show_text.isChecked(),'menu_icon_size':self.icon_size.value(),'menu_icon_keep_aspect':self.keep_aspect.isChecked(),'height':self.panel_height.value(),'width_percent':self.panel_width.value(),'transparency':self.panel_trans.value(),'taskbar_style':self.taskbar_style.currentData(),'position':next((e for e, c in self.pos_cards.items() if c.isChecked()), 'Bottom'),'panel_style':next((k for k, c in self.shape_cards.items() if c.isChecked()), 'floating'),'panel_corners':next((k for k, c in self.corner_cards.items() if c.isChecked()), 'round'),'hide_mode':next((k for k, c in self.hide_cards.items() if c.isChecked()), 'show'),'panel_clock_seconds':self.panel_clock_seconds.isChecked(),'panel_clock_blink':self.panel_clock_blink.isChecked(),'theme_style':self.theme.currentText(),'clock_style':self.clock_style.currentData(),'clock_format':self.clock_format.currentData(),'clock_seconds':self.clock_seconds.isChecked(),'clock_blink':self.clock_blink.isChecked(),'clock_color':self.led_color(),'weather':self.weather_on.isChecked(),'alerts':self.alerts_on.isChecked(),'notify_seconds':self.notify_seconds.value(),'notify_history':self.notify_history.isChecked()}
+        panel={'menu_label':self.label.text().strip() or DEFAULT_MENU_LABEL,'menu_icon':self.icon.text().strip() or START_ICON,'show_menu_text':self.show_text.isChecked(),'menu_icon_size':self.icon_size.value(),'menu_icon_keep_aspect':self.keep_aspect.isChecked(),'height':self.panel_height.value(),'width_percent':self.panel_width.value(),'transparency':self.panel_trans.value(),'taskbar_style':self.taskbar_style.currentData(),'position':next((e for e, c in self.pos_cards.items() if c.isChecked()), 'Bottom'),'panel_style':next((k for k, c in self.shape_cards.items() if c.isChecked()), 'floating'),'panel_corners':next((k for k, c in self.corner_cards.items() if c.isChecked()), 'round'),'hide_mode':next((k for k, c in self.hide_cards.items() if c.isChecked()), 'show'),'panel_clock_seconds':self.panel_clock_seconds.isChecked(),'panel_clock_blink':self.panel_clock_blink.isChecked(),'theme_style':self.theme.currentText(),'clock_style':self.clock_style.currentData(),'clock_format':self.clock_format.currentData(),'clock_seconds':self.clock_seconds.isChecked(),'clock_blink':self.clock_blink.isChecked(),'clock_color':self.led_color(),'weather':self.weather_on.isChecked(),'alerts':self.alerts_on.isChecked(),'alerts_world':self.alerts_world.isChecked(),'notify_seconds':self.notify_seconds.value(),'notify_history':self.notify_history.isChecked()}
         desktop={'layout':self.layout_default.currentData(),'last_category':self.default_section.currentData(),'width_percent':self.width.value(),'height_percent':self.height.value(),'transparency':self.desktop_trans.value(),'low_resource_mode':self.low.isChecked(),'enable_shadows':self.shadow.isChecked(),'theme_style':self.theme.currentText(),'glass_blur':self.glass_blur.isChecked(),'frosted_leave':self.frosted_leave.isChecked(),'show_right_panel':True,'visual_accessibility':self.visual_access.isChecked(),'hearing_accessibility':self.hearing_access.isChecked(),'orca_enabled':self.orca.isChecked(),'effects_enabled':self.effects_on.isChecked(),'effect_hover':self.effect_hover.currentData(),'effect_launch':self.effect_launch.currentData(),'effect_speed':self.effect_speed.currentData(),'effect_size':self.effect_size.currentData(),'effect_random':self.effect_random.isChecked(),'tile_size':self.tile_size.currentData(),'accent_color':self.accent_value,'compositor':self.compositor.currentData(),'multicolor':self.multicolor.isChecked()}
         menu={'mode':'Eduka-Desktop','language':self.language.currentData(),'sddm_follow': self.sddm_style.currentData() == 'follow'}
         return panel, desktop, menu

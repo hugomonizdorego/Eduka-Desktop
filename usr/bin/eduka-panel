@@ -1490,18 +1490,19 @@ class WeatherWorker(QThread):
 
 class AlertWorker(QThread):
     """Earthquake, disaster and heavy weather warnings for this place
-    (eduka_alerts, 1.2.2), checked without blocking Eduka-Panel."""
+    (eduka_alerts, 1.2.2), checked without blocking Eduka-Panel. 1.2.10:
+    `world`: the big ones of the whole world as news too."""
     ready=pyqtSignal(object)
-    def __init__(self, parent, online):
-        super().__init__(parent); self.online=online
+    def __init__(self, parent, online, world=True):
+        super().__init__(parent); self.online=online; self.world=world
     def run(self):
         try:
             import eduka_place, eduka_alerts
             place=eduka_place.lookup(online=self.online)
             if self.online:
-                new, active=eduka_alerts.check(place)
+                new, active=eduka_alerts.check(place, world=self.world)
             else:
-                new, active=[], eduka_alerts.active()
+                new, active=[], [a for a in eduka_alerts.active() if self.world or not a.get('world')]
             self.ready.emit((place, new, active))
         except Exception:
             self.ready.emit(None)
@@ -4359,7 +4360,9 @@ class EdukaPanel(QWidget):
             try:
                 import eduka_alerts
                 # Unread warnings of the last check show at once (after a restart too).
-                self.alerts_active=[a for a in eduka_alerts.active() if time.time()-float(a.get('time', 0)) < 18*3600]
+                world=read_panel_config().get('alerts_world', True) is not False
+                self.alerts_active=[a for a in eduka_alerts.active() if time.time()-float(a.get('time', 0)) < (24 if a.get('world') else 18)*3600
+                                    and (world or not a.get('world'))]
             except Exception:
                 pass
         self.alert_timer=QTimer(self); self.alert_timer.timeout.connect(self.update_alerts); self.alert_timer.start(5*60*1000)
@@ -5868,7 +5871,8 @@ class EdukaPanel(QWidget):
         if self._alert_worker is not None:
             return
         online=(self.last_status or {}).get('net', 'wifi') != 'offline'
-        w=AlertWorker(self, online); w.ready.connect(self.alerts_ready)
+        world=read_panel_config().get('alerts_world', True) is not False
+        w=AlertWorker(self, online, world); w.ready.connect(self.alerts_ready)
         w.finished.connect(lambda: setattr(self, '_alert_worker', None))
         self._alert_worker=w; w.start()
 
@@ -5885,13 +5889,19 @@ class EdukaPanel(QWidget):
         notch_on=notch is not None and notch.cfg.get('enabled') and notch.isVisible()
         for a in (new or [])[:3]:
             title, body=self.alert_texts(a)
-            icon=ALERT_ICONS.get(a.get('kind'), 'dialog-warning')
+            far=bool(a.get('world'))
+            icon='dialog-information' if far else ALERT_ICONS.get(a.get('kind'), 'dialog-warning')
             danger=a.get('level') == 'danger'
+            if far and dnd_enabled():
+                continue            # 1.2.10: news of the world waits on the clock card
             shown=False
             if notch_on:
                 # 1.2.3: the warning shows on the dashboard of Eduka-Norra too.
                 where=(lambda n=notch: n.open(focus=True, tab='dashboard')) if notch.module_on('dashboard') else self.toggle_action_center
-                shown=notch.take_notification(title, body, icon, where, 25 if danger else 14, force=True, alert=a)
+                # 1.2.10: news of the world does not cover a full screen program.
+                shown=notch.take_notification(title, body, icon, where, 25 if danger else 14, force=not far, alert=a)
+                if far and not shown:
+                    continue
             if not shown:
                 # Eduka-Norra is off: a notification that stays, and the clock
                 # of the panel blinks until the Action Center is opened.

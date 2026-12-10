@@ -1908,7 +1908,7 @@ class NotchWindow(QWidget):
             d = self.s(15); badge = QRectF(x, (ph - d) / 2, d, d)
             p.setPen(Qt.NoPen); p.setBrush(base); p.drawEllipse(badge)
             f = QFont(self.font()); f.setPixelSize(self.s(11)); f.setBold(True); p.setFont(f)
-            p.setPen(QColor('#ffffff')); p.drawText(badge, Qt.AlignCenter, '!')
+            p.setPen(QColor('#ffffff')); p.drawText(badge, Qt.AlignCenter, wfx.alert_mark(self.alert))
             p.setFont(self.pill_font())
             x += d + self.s(9)
         if self.music_shown():

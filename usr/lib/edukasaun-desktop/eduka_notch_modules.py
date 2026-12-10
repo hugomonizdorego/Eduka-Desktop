@@ -340,7 +340,7 @@ class DashboardPage(Page):
         self.daybar = QProgressBar(); self.daybar.setRange(0, 100); self.daybar.setTextVisible(False)
         self.weather = self.sub(); self.next_event = QLabel(); self.next_event.setObjectName('notchSub')
         self.next_task = QLabel()
-        self.world = self.sub(); self.world.setWordWrap(True)        # 1.2.10: up to three places, two lines
+        self.world = self.sub()          # 1.2.10: up to three places, on two lines at most
         for lab in (self.next_event, self.next_task, self.world):
             lab.setMinimumWidth(1); lab.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         for lab in (self.next_event, self.next_task):
@@ -571,9 +571,29 @@ class DashboardPage(Page):
         self.set_line(self.next_task, ('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
         # 1.2.10: the places chosen with + (Dili at first); − removes one.
         places = self.places()
-        self.set_line(self.world, '  ·  '.join(f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places))
+        self.place_lines([f'{p[0]} {nd.zone_now(p[1]).strftime("%H:%M")}' for p in places])
         self.world_add.setEnabled(len(places) < DASH_PLACES_MAX)
         self.world_del.setEnabled(bool(places))
+
+    def place_lines(self, parts, most=2):
+        """The times of the places beside + and −: as many on a line as fit,
+        on two lines at most; with more, the last line shows the others in
+        turn (four seconds each). A line is shortened with … when needed."""
+        label = self.world
+        fm = QFontMetrics(label.font())
+        width = label.width() if label.width() > self.s(40) else self.today.width() - self.s(84)
+        lines = []
+        for part in parts:
+            if lines and fm.horizontalAdvance(lines[-1] + ' · ' + part) <= width:
+                lines[-1] += ' · ' + part
+            else:
+                lines.append(part)
+        if len(lines) > most:
+            rest = lines[most - 1:]
+            lines = lines[:most - 1] + [rest[int(time.monotonic() // 4) % len(rest)]]
+        label.setText('\n'.join(fm.elidedText(t, Qt.ElideRight, max(self.s(40), width)) for t in lines))
+        label.setToolTip('\n'.join(parts))
+        label.setVisible(bool(parts))
 
     def set_line(self, label, text):
         """At most one line (two for the next event and to-do), shortened

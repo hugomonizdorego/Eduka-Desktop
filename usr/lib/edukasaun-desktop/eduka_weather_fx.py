@@ -40,9 +40,18 @@ def chip_text(w):
 
 
 def alert_colors(alert):
-    """(base color, pulses a second) of a warning: red for danger."""
-    danger = (alert or {}).get('level') == 'danger'
+    """(base color, pulses a second) of a warning: red for danger, orange
+    for a warning and (1.2.10) a calm blue for news of the world."""
+    alert = alert or {}
+    if alert.get('world'):
+        return QColor(52, 120, 220), 1.6
+    danger = alert.get('level') == 'danger'
     return (QColor(229, 72, 77) if danger else QColor(240, 140, 30)), (5.0 if danger else 3.0)
+
+
+def alert_mark(alert):
+    """The sign in the badge of a warning: "!", or "i" for news of the world."""
+    return 'i' if (alert or {}).get('world') else '!'
 
 
 class Sky:
@@ -181,7 +190,8 @@ class Sky:
     def paint_alert(p, W, H, alert, text, t, label_at='top'):
         """A pulsing red (danger) or orange tint, rings around a "!" and,
         for an earthquake, a small seismograph line; the first line of the
-        warning in a red label."""
+        warning in a red label. 1.2.10: blue with an "i" for news of the
+        world."""
         base, speed = alert_colors(alert)
         pulse = 0.5 + 0.5 * math.sin(t * speed)
         tint = QColor(base); tint.setAlpha(int(40 + 50 * pulse)); p.fillRect(QRectF(0, 0, W, H), tint)
@@ -211,5 +221,5 @@ class Sky:
         tw = fm.horizontalAdvance(words) + 30; r = QRectF(6, cy - 9, tw, 18)
         p.setPen(Qt.NoPen); p.setBrush(QColor(base.red(), base.green(), base.blue(), 235)); p.drawRoundedRect(r, 9, 9)
         p.setBrush(QColor('#ffffff')); p.drawEllipse(QPointF(cx, cy), 7, 7)
-        p.setPen(base); p.drawText(QRectF(cx - 7, cy - 7, 14, 14), Qt.AlignCenter, '!')
+        p.setPen(base); p.drawText(QRectF(cx - 7, cy - 7, 14, 14), Qt.AlignCenter, alert_mark(alert))
         p.setPen(QColor('#ffffff')); p.drawText(r.adjusted(22, 0, -6, 0), Qt.AlignVCenter | Qt.AlignLeft, words)
