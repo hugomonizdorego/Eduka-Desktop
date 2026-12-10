@@ -41,6 +41,11 @@ and the first of several artists is tried alone. When no server answers
 (no internet yet), Eduka-Norra asks again later; songs that were not found
 before 1.2.3 are looked up again.
 
+1.2.10: a lookup takes 25 seconds at most, and a song is remembered as
+"not found" only when every server answered: a request that got no answer
+(a slow or broken connection) makes Eduka-Norra ask again later (before,
+one lost answer hid the lyrics of the song for twelve hours).
+
 Only the standard library is used. Every request has a short time limit
 and runs beside the window (Eduka-Norra calls this in a thread).
 """
@@ -53,6 +58,8 @@ CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-de
 NOT_FOUND_HOURS = 12
 CACHE_VERSION = 3          # 1.2.3, 1.2.7: "not found" of older versions is looked up again
 LEAD = 0.15                # a line shows this much earlier (seconds)
+FETCH_SECONDS = 25         # 1.2.10: one lookup takes this long at most
+HOLD = 8.0                 # 1.2.10: a pause this short keeps the line before it
 USER_AGENT = 'Eduka-Norra/1.2.8 (Edukasaun Desktop Suite; https://www.edukasaunos.tl)'
 NETEASE = 'https://music.163.com/api'
 # Lines of NetEase that are credits, not lyrics.
@@ -187,6 +194,44 @@ def line_at(lines, position):
         else:
             hi = mid
     return lo - 1
+
+
+def _words_at(lines, i, step):
+    """The index of the first line with words from `i` on (`step` 1) or
+    back (-1); -1 when there is none."""
+    while 0 <= i < len(lines):
+        if str(lines[i][1]).strip():
+            return i
+        i += step
+    return -1
+
+
+def around(lines, position):
+    """(the line before, the line shown, the next line) at `position`, empty
+    lines left out (1.2.10). An empty line ends the line before it: in a
+    pause up to HOLD seconds that line stays; in a longer one "♪" shows.
+    Before the first line nothing shows."""
+    i = line_at(lines, position)
+    if i < 0:
+        n = _words_at(lines, 0, 1)
+        return '', '', lines[n][1] if n >= 0 else ''
+    j = i if str(lines[i][1]).strip() else -1
+    if j < 0:
+        n = _words_at(lines, i + 1, 1)
+        if n >= 0 and lines[n][0] - lines[i][0] <= HOLD:
+            j = _words_at(lines, i - 1, -1)
+    if j < 0:
+        b, n = _words_at(lines, i - 1, -1), _words_at(lines, i + 1, 1)
+        return lines[b][1] if b >= 0 else '', '♪', lines[n][1] if n >= 0 else ''
+    b, n = _words_at(lines, j - 1, -1), _words_at(lines, max(i, j) + 1, 1)
+    return lines[b][1] if b >= 0 else '', lines[j][1], lines[n][1] if n >= 0 else ''
+
+
+def line_shown(lines, position):
+    """The line for the closed pill: '' before the first line and in a long
+    pause (the title of the song shows then)."""
+    now = around(lines, position)[1]
+    return '' if now == '♪' else now
 
 
 # ---------------------------------------------------------------- Lyrica
@@ -440,7 +485,8 @@ def cached(artist, title):
     if not data:
         return None
     if data.get('none'):
-        if int(data.get('v', 0) or 0) >= CACHE_VERSION and time.time() - float(data.get('time', 0)) < NOT_FOUND_HOURS * 3600:
+        hours = float(data.get('hours', NOT_FOUND_HOURS) or NOT_FOUND_HOURS)
+        if int(data.get('v', 0) or 0) >= CACHE_VERSION and time.time() - float(data.get('time', 0)) < hours * 3600:
             return data
         return None
     data['lines'] = [(float(t), str(w)) for t, w in data.get('lines', []) if isinstance(t, (int, float))]
@@ -458,40 +504,55 @@ def fetch(artist, title, album='', duration=0.0, server='', netease=True):
     if have is not None:
         return {} if have.get('none') else have
     offset = 0.0
-    found, reached = None, False
+    found = None
+    state = {'reached': False, 'failed': False, 'failed_netease': False}
+    deadline = time.monotonic() + FETCH_SECONDS
+
+    def ask(fn, *args):
+        """One lookup; an answer of the server counts as reached, no answer
+        (or no time left) as failed."""
+        miss = 'failed_netease' if fn is from_netease else 'failed'
+        if time.monotonic() > deadline:
+            state[miss] = True
+            return None
+        try:
+            got = fn(*args)
+            state['reached'] = True
+            return got
+        except Exception as e:
+            if getattr(e, 'code', None) is None:
+                state[miss] = True             # no answer: offline, slow or broken
+            else:
+                state['reached'] = True        # an error answer (404): the server is there
+            return None
+
     tries = readings(artist, title)
     for base in lyrica_servers(server):
         for a, t in tries[:3]:
-            try:
-                found = from_lyrica(base, a, t); reached = True
-            except Exception:
-                found = None
+            found = ask(from_lyrica, base, a, t)
             if found:
                 break
         if found:
             break
     if not found:
         for a, t in tries:
-            try:
-                found = from_lrclib(a, t, album, duration); reached = True
-            except Exception:
-                found = None
+            found = ask(from_lrclib, a, t, album, duration)
             if found:
                 break
     # Plain lyrics of LRCLIB do not run with the music: NetEase may have them timed.
     if netease and (not found or not found.get('lines')):
         for a, t in tries[:3]:
-            try:
-                timed = from_netease(a, t, duration); reached = True
-            except Exception:
-                timed = None
+            timed = ask(from_netease, a, t, duration)
             if timed:
                 found = timed
                 break
     path = _cache_file(artist, title)
     if not found:
-        if reached:
-            _write(path, {'none': True, 'time': time.time(), 'v': CACHE_VERSION})
+        if state['reached'] and not state['failed']:
+            # Only NetEase did not answer (it is far, or closed on some
+            # networks): "not found" for an hour, not twelve.
+            _write(path, {'none': True, 'time': time.time(), 'v': CACHE_VERSION,
+                          'hours': 1 if state['failed_netease'] else NOT_FOUND_HOURS})
             return {}
         return {'retry': True}
     found['offset'] = offset

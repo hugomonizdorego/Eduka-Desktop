@@ -17,6 +17,10 @@ not change while it runs and are kept for a minute.
 the lyrics came late), and a player that does not say where it is (no
 Position) is marked, so Eduka-Norra counts the time itself.
 
+1.2.10: scan() names the players on the bus as well, so a player that is
+busy for a moment (a browser with a heavy page) and does not answer in time
+is not taken for gone (Eduka-Norra lost its lyrics until the next song).
+
 Only dbus-send (dbus, always installed) is used, in the caller's thread;
 Eduka-Panel calls this beside its window.
 """
@@ -75,8 +79,12 @@ def _strings(text, key):
     return re.findall(r'string "(.*)"', m.group(1)) if m else []
 
 
-def names():
+def names(strict=False):
+    """The player names on the bus; with `strict`, None when the bus did
+    not answer (an empty list means no player)."""
     out = _send(BUS, '/org/freedesktop/DBus', 'org.freedesktop.DBus.ListNames')
+    if not out and strict:
+        return None
     return [n for n in re.findall(r'string "(org\.mpris\.MediaPlayer2\.[^"]+)"', out) if _NAME.match(n)]
 
 
@@ -104,11 +112,20 @@ def forget(name=None):
         _INFO.pop(name, None)
 
 
+def sampled_at(t0, t1):
+    """When a player read its position during a call from t0 to t1
+    (time.monotonic()): the middle of a quick call; near the end of a slow
+    one, as a busy player answers when it gets to it (1.2.10: the middle of
+    a slow call put the lyrics up to a second early)."""
+    return t1 - min((t1 - t0) / 2, 0.05)
+
+
 def read(name):
     """One player, or None when it does not answer."""
     t0 = time.monotonic()
-    props = _send(name, PATH, 'org.freedesktop.DBus.Properties.GetAll', f'string:{PLAYER}')
-    sampled = (t0 + time.monotonic()) / 2          # when the player read its position
+    # 1.2.10: two seconds (a browser with a heavy page can be slow to answer).
+    props = _send(name, PATH, 'org.freedesktop.DBus.Properties.GetAll', f'string:{PLAYER}', timeout=2.0)
+    sampled = sampled_at(t0, time.monotonic())
     if not props:
         return None
     identity, desktop, pid = _info(name)
@@ -130,15 +147,22 @@ def read(name):
             'identity': identity or name.split('.')[3], 'desktop': desktop, 'pid': pid}
 
 
-def players(limit=8):
-    """Every player that answers: [{name, status, title, artist, album, art,
-    length, position, position_at, rate, identity, desktop, pid, …}]."""
+def scan(limit=8):
+    """(players, names): every player that answers (as players()) and the
+    names of all players on the bus (None when the bus did not answer)."""
+    listed = names(strict=True)
     out = []
-    for name in names()[:limit]:
+    for name in (listed or [])[:limit]:
         p = read(name)
         if p is not None:
             out.append(p)
-    return out
+    return out, listed
+
+
+def players(limit=8):
+    """Every player that answers: [{name, status, title, artist, album, art,
+    length, position, position_at, rate, identity, desktop, pid, …}]."""
+    return scan(limit)[0]
 
 
 def position(name):
@@ -149,10 +173,10 @@ def position(name):
 
 def position_sample(name):
     """(position in seconds, time.monotonic() when the player read it) or
-    None; the time is the middle of the call (1.2.3)."""
+    None (1.2.3; 1.2.10: sampled_at)."""
     t0 = time.monotonic()
     out = _send(name, PATH, 'org.freedesktop.DBus.Properties.Get', f'string:{PLAYER}', 'string:Position', timeout=0.6)
-    sampled = (t0 + time.monotonic()) / 2
+    sampled = sampled_at(t0, time.monotonic())
     m = re.search(r'variant\s+(?:u?int(?:32|64)|double)\s+(-?[\d.]+)', out)
     return (max(0.0, float(m.group(1)) / 1e6), sampled) if m else None
 

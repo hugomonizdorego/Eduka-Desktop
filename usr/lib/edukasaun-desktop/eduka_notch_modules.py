@@ -815,12 +815,19 @@ class MusicPage(Page):
         pos = self.notch.position_of(player); length = float(player.get('length') or 0)
         self.bar.setValue(int(1000 * pos / length) if length > 0 else 0)
         self.times.setText(f'{clock_text(pos)} / {clock_text(length)}' if length else clock_text(pos))
-        lines = self.notch.lyrics.get('lines') or []
+        # 1.2.10: only the lyrics of this player's song; empty lines (pauses)
+        # are left out, a short pause keeps the line sung before it.
+        mine = self.notch.lyrics_for(player)
+        lines = (self.notch.lyrics.get('lines') or []) if mine else []
         import eduka_lyrics
-        i = eduka_lyrics.line_at(lines, self.notch.lyric_position(player))
-        self.lyric_prev.setText(lines[i - 1][1] if i >= 1 else '')
-        self.lyric_now.setText(lines[i][1] if 0 <= i < len(lines) else (self.notch.lyrics.get('plain', '')[:160] if not lines else '♪'))
-        self.lyric_next.setText(lines[i + 1][1] if i + 1 < len(lines) else '')
+        if lines:
+            before, now, after = eduka_lyrics.around(lines, self.notch.lyric_position(player))
+            now = now or '♪'
+        else:
+            before, now, after = '', (self.notch.lyrics.get('plain', '')[:160] if mine else ''), ''
+        self.lyric_prev.setText(before)
+        self.lyric_now.setText(now)
+        self.lyric_next.setText(after)
 
     def hidden(self):
         self.viz.timer.stop()

@@ -482,48 +482,77 @@ class MediaWatch(QObject):
     1.2.2: every player that speaks MPRIS, read with one call each
     (eduka_mpris); a jump in the song (Seeked) and, while lyrics show, a
     look at the position every few seconds keep the lyrics on time; the
-    player the controls act on can be chosen."""
+    player the controls act on can be chosen.
+
+    1.2.10 (the lyrics stopped, came late or went away): a player that is
+    still on the bus but did not answer in time (a busy browser) is kept
+    and read again soon (before, it was dropped until its next signal,
+    often the next song); a 0 in the middle of a song is never believed
+    (players that do not say where they are answer 0: the fourth 0 sent
+    the lyrics back to the start); the position is read through Qt's
+    D-Bus (no program is started every two seconds, the moment is exact)
+    and from the player whose lyrics show."""
     changed = pyqtSignal(object)
     position_changed = pyqtSignal()
     # 1.2.3 (as LyricsMPRIS-Rust): after a song starts or plays on, the
     # position is read again a few times (a browser buffers first), then
     # every two seconds while lyrics show (the notch sets `precise`).
     PROBES = (50, 150, 300, 500, 800, 1200, 2000)
+    MISSES = 12               # 1.2.10: reads a busy player may miss before it counts as gone
 
     def __init__(self, fetch=None, parent=None):
         super().__init__(parent)
         self.fetch = fetch or _read_players; self.players = []; self.busy = False; self.again = False
-        self.chosen = ''; self._pos_busy = False; self.precise = False; self._probes = []
+        self.chosen = ''; self._pos_busy = False; self._pos_since = 0.0; self.precise = False; self._probes = []
+        self._gone = set(); self._seeked_at = 0.0
         self.debounce = QTimer(self); self.debounce.setSingleShot(True); self.debounce.timeout.connect(self.refresh)
         self.probe_timer = QTimer(self); self.probe_timer.setSingleShot(True); self.probe_timer.timeout.connect(self._probe)
+        self.retry = QTimer(self); self.retry.setSingleShot(True); self.retry.timeout.connect(self.refresh)
         try:
             from PyQt5.QtDBus import QDBusConnection
             bus = QDBusConnection.sessionBus()
             if bus.isConnected():
+                # 1.2.10: one slot for the three signals, told apart by their
+                # names: with a slot each, PyQt5 gave NameOwnerChanged (every
+                # program that uses D-Bus, dbus-send of this class too) to the
+                # slot of PropertiesChanged, and the players were read again
+                # and again, four times a second (a 0 of a player was then
+                # always believed: the lyrics stood still).
                 bus.connect('', '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
-                            self._signal)
-                bus.connect('', '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'Seeked', self._seeked)
+                            self._bus_signal)
+                bus.connect('', '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'Seeked', self._bus_signal)
                 bus.connect('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
-                            'NameOwnerChanged', self._name_changed)
+                            'NameOwnerChanged', self._bus_signal)
         except Exception:
             pass
         QTimer.singleShot(1500, self.refresh)
 
     @_dbus_slot
-    def _signal(self, _msg):
-        self.debounce.start(250)
-
-    @_dbus_slot
-    def _seeked(self, _msg):
-        self.sync_position()
-
-    @_dbus_slot
-    def _name_changed(self, msg):
+    def _bus_signal(self, msg):
         try:
-            name = str(msg.arguments()[0])
+            member, args = msg.member(), msg.arguments()
         except Exception:
-            name = ''
+            return
+        if member == 'PropertiesChanged':
+            if args and str(args[0]).startswith('org.mpris.MediaPlayer2'):
+                self.debounce.start(250)
+        elif member == 'Seeked':
+            self._seeked_at = time.monotonic()        # a jump: a 0 now is the start
+            self.sync_position()
+        elif member == 'NameOwnerChanged':
+            self._name_changed(args)
+
+    def _name_changed(self, args):
+        try:
+            name = str(args[0])
+            owner = str(args[2]) if len(args) > 2 else ''
+        except Exception:
+            name, owner = '', ''
         if name.startswith('org.mpris.MediaPlayer2.'):
+            if owner:
+                self._gone.discard(name)
+            else:
+                self._gone.add(name)              # the player quit: not kept
             try:
                 import eduka_mpris
                 eduka_mpris.forget(name)
@@ -537,9 +566,12 @@ class MediaWatch(QObject):
         self.busy = True
         run_in_thread(self, self.fetch, self._ready)
 
-    def _ready(self, players):
+    def _ready(self, found):
         self.busy = False
-        new = list(players) if isinstance(players, list) else []
+        listed = None
+        if isinstance(found, tuple) and len(found) == 2:
+            found, listed = found                 # 1.2.10: (players, names on the bus)
+        new = list(found) if isinstance(found, list) else []
         old = {p['name']: p for p in self.players}
         start = False
         for p in new:
@@ -547,15 +579,30 @@ class MediaWatch(QObject):
             same = o is not None and (o.get('trackid'), o.get('title'), o.get('artist')) == \
                 (p.get('trackid'), p.get('title'), p.get('artist'))
             if same:
-                p['zeros'] = o.get('zeros', 0)
                 est = self.estimate(o, p['position_at'])
                 if not p.get('position_known', True):
                     # No Position from this player: the time is counted here.
                     p['position'] = est
-                elif self._stray_zero(p, p['position'], est):
+                elif self._stray_zero(o, p['position'], est):
                     p['position'] = est
             if p.get('status') == 'Playing' and (not same or o.get('status') != 'Playing'):
                 start = True                      # a new song, or it plays on
+        # 1.2.10: a player still on the bus that did not answer in time is
+        # kept as it was (its time goes on) and read again soon.
+        answered = {p['name'] for p in new}
+        kept = []
+        for name, o in old.items():
+            if name in answered or name in self._gone or (listed is not None and name not in listed) \
+                    or o.get('misses', 0) >= self.MISSES:
+                continue
+            q = dict(o); q['misses'] = o.get('misses', 0) + 1
+            q['position'] = self.estimate(o); q['position_at'] = time.monotonic()
+            kept.append(q)
+        if kept:
+            rank = {p['name']: i for i, p in enumerate(self.players)}
+            new = sorted(new + kept, key=lambda p: rank.get(p['name'], len(rank)))
+            self.retry.start(2000)
+        self._gone.intersection_update(listed or ())
         self.players = new
         self.changed.emit(self.players)
         if start and self.precise:
@@ -573,16 +620,20 @@ class MediaWatch(QObject):
         length = float(p.get('length') or 0)
         return max(0.0, min(pos, length) if length > 0 else pos)
 
-    def _stray_zero(self, p, pos, est):
-        """A 0 in the middle of a song (some players answer 0 while they
-        buffer or are asked too early) is not believed, unless it comes four
-        times (the song really started again)."""
-        length = float(p.get('length') or 0)
-        if pos < 0.5 and est > 1.0 and (length <= 0 or est < length - 3.0):
-            p['zeros'] = p.get('zeros', 0) + 1
-            return p['zeros'] < 4
-        p['zeros'] = 0
-        return False
+    def _stray_zero(self, old, pos, est):
+        """A 0 for a song that already plays (some players answer 0 while
+        they buffer or are asked too early, some always) is not believed.
+        1.2.10: never, but at the end of the song (it starts again) and
+        right after a jump (Seeked); before, a 0 within the first second was
+        believed again and again and the fourth 0 always: with players that
+        do not say where they are, the lyrics stood still or went back to
+        the start. A song that really starts again shows at the next look."""
+        if pos >= 0.5:
+            return False
+        length = float(old.get('length') or 0)
+        if length > 0 and est >= length - 3.0:
+            return False
+        return time.monotonic() - self._seeked_at > 3.0
 
     def _next_probe(self, elapsed):
         if not self._probes:
@@ -596,28 +647,69 @@ class MediaWatch(QObject):
         self._next_probe(getattr(self, '_probe_at', 0))
 
     def sync_position(self):
-        """Read the position of the current player again (beside the window);
-        1.2.3: with the moment the player read it."""
-        p = self.current()
-        if p is None or self._pos_busy or not p.get('position_known', True):
+        """Read the position of the player again (beside the window); 1.2.3:
+        with the moment the player read it. 1.2.10: of the player whose
+        lyrics show (the playing one; before, the chosen one, which may be
+        paused), through Qt's D-Bus (dbus-send when it is missing)."""
+        p = self.playing() or self.current()
+        if p is None or not p.get('position_known', True):
             return
-        self._pos_busy = True
+        if self._pos_busy and time.monotonic() - self._pos_since < 3.0:
+            return
+        self._pos_busy = True; self._pos_since = time.monotonic()
         name = p['name']
+        if self._ask_position(name):
+            return
 
         def work():
             import eduka_mpris
             return eduka_mpris.position_sample(name)
+        run_in_thread(self, work, lambda got: self._position_read(name, got))
 
-        def done(got):
-            self._pos_busy = False
-            if not got:
-                return
-            pos, sampled = got
-            for q in self.players:
-                if q['name'] == name and not self._stray_zero(q, pos, self.estimate(q, sampled)):
-                    q['position'] = float(pos); q['position_at'] = float(sampled)
-            self.position_changed.emit()
-        run_in_thread(self, work, done)
+    def _ask_position(self, name):
+        """Ask for the Position without waiting (QtDBus); False without it."""
+        try:
+            from PyQt5.QtDBus import QDBusConnection, QDBusMessage, QDBusPendingCallWatcher, QDBusPendingReply
+            bus = QDBusConnection.sessionBus()
+            if not bus.isConnected():
+                return False
+            msg = QDBusMessage.createMethodCall(name, '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'Get')
+            msg.setArguments(['org.mpris.MediaPlayer2.Player', 'Position'])
+            t0 = time.monotonic()
+            watcher = QDBusPendingCallWatcher(bus.asyncCall(msg, 800), self)
+        except Exception:
+            return False
+
+        def finished(w):
+            t1 = time.monotonic()
+            try:
+                import eduka_mpris
+                sampled = eduka_mpris.sampled_at(t0, t1)     # when the player read it
+            except Exception:
+                sampled = (t0 + t1) / 2
+            got = None
+            try:
+                reply = QDBusPendingReply(w)
+                if reply.isValid() and not reply.isError():
+                    value = reply.argumentAt(0)
+                    value = value.variant() if hasattr(value, 'variant') else value
+                    got = (max(0.0, float(value) / 1e6), sampled)
+            except Exception:
+                got = None
+            w.deleteLater()
+            self._position_read(name, got)
+        watcher.finished.connect(finished)
+        return True
+
+    def _position_read(self, name, got):
+        self._pos_busy = False
+        if not isinstance(got, tuple) or len(got) != 2:
+            return
+        pos, sampled = got
+        for q in self.players:
+            if q['name'] == name and not self._stray_zero(q, pos, self.estimate(q, sampled)):
+                q['position'] = float(pos); q['position_at'] = float(sampled)
+        self.position_changed.emit()
 
     def playing(self):
         chosen = next((p for p in self.players if p['name'] == self.chosen), None)
@@ -646,11 +738,12 @@ class MediaWatch(QObject):
 
 
 def _read_players():
+    """(players, names on the bus) for MediaWatch (1.2.10)."""
     try:
         import eduka_mpris
-        return eduka_mpris.players()
+        return eduka_mpris.scan()
     except Exception:
-        return []
+        return [], None
 
 
 def players_with_art(fetch):
@@ -701,6 +794,9 @@ class NotchWindow(QWidget):
         # starts (the music page looked once a second: up to a second late).
         self.lyric_sync = QTimer(self); self.lyric_sync.setInterval(2000); self.lyric_sync.timeout.connect(self._lyric_sync)
         self.lyric_line = QTimer(self); self.lyric_line.setSingleShot(True); self.lyric_line.timeout.connect(self._lyric_line_due)
+        # 1.2.10: to the millisecond (a coarse timer may wake 5 % late: a
+        # line four seconds away came up to 0.2 s late).
+        self.lyric_line.setTimerType(Qt.PreciseTimer)
         self.wave = 0
         self.wave_timer = QTimer(self); self.wave_timer.setInterval(140); self.wave_timer.timeout.connect(self._wave)
         # 1.2.3: the running text inside the closed pill (the song, the line
@@ -1016,7 +1112,7 @@ class NotchWindow(QWidget):
         p = self.media.playing()
         if not p:
             return '', ''
-        if self.cfg.get('lyrics_closed') and self.cfg.get('lyrics') and self.lyrics['lines']:
+        if self.cfg.get('lyrics_closed') and self.cfg.get('lyrics') and self.lyrics['lines'] and self.lyrics_for(p):
             line = self.current_lyric(p)
             if line:
                 return 'lyric', line
@@ -2660,14 +2756,26 @@ class NotchWindow(QWidget):
         else:
             self.place(); self.update()
 
-    def _lyrics_shown(self):
-        if not self.cfg.get('lyrics') or not self.lyrics.get('lines'):
+    def _lyrics_wanted(self):
+        """Lyrics show now when the song has them: the music page is open,
+        or the line of the lyrics runs in the closed pill."""
+        if not self.cfg.get('lyrics'):
             return False
         return (self.is_open and self.current_tab() == 'music') or bool(self.cfg.get('lyrics_closed') and self.cfg.get('song_under'))
 
+    def _lyrics_shown(self):
+        return bool(self.lyrics.get('lines')) and self._lyrics_wanted()
+
+    def lyrics_for(self, player):
+        """True when the lyrics in hand are those of the song of `player`
+        (1.2.10: another player's song never shows them)."""
+        return bool(player) and self.lyrics.get('key') == f"{player.get('artist', '')}|{player.get('title', '')}"
+
     def _lyric_sync_state(self):
         on = self._lyrics_shown() and self.media.playing() is not None
-        self.media.precise = on
+        # 1.2.10: the start of a song is followed closely as soon as lyrics
+        # would show, also while they are still being looked up.
+        self.media.precise = self._lyrics_wanted() and self.media.playing() is not None
         if on and not self.lyric_sync.isActive():
             self.lyric_sync.start(); self.media.sync_position()
         elif not on and self.lyric_sync.isActive():
@@ -2714,17 +2822,26 @@ class NotchWindow(QWidget):
         if self.media.precise:
             self._schedule_lyric_line()
 
+    LYRIC_JOBS = 3            # 1.2.10: songs looked up at the same time, at most
+
     def fetch_lyrics(self, player):
         """The synced lyrics of the song that plays (eduka_lyrics: Lyrica,
-        then LRCLIB). A new song while one is still being looked up waits
-        its turn; an answer for an older song is not shown (1.2.2)."""
+        then LRCLIB); an answer for an older song is not shown (1.2.2).
+        1.2.10: a new song is looked up at once (before, it waited until the
+        song before was found, up to a minute on a slow network: a short
+        change of the artist's name hid the lyrics that long); the answer
+        of the older one still goes to the cache."""
         artist, title = player.get('artist', ''), player.get('title', '')
         key = f'{artist}|{title}'
         if not title or key == self.lyrics['key']:
             return
-        if self.lyrics['busy']:
-            self.lyrics['pending'] = dict(player); return
         self.lyrics.update(key=key, lines=[], plain='', busy=True, offset=0.0, source='', song=(artist, title))
+        jobs = self.lyrics.setdefault('jobs', set())
+        if key in jobs:
+            return                          # already asked: it shows when it comes
+        if len(jobs) >= self.LYRIC_JOBS:
+            self.lyrics['pending'] = dict(player); return
+        jobs.add(key)
         album, length, server = player.get('album', ''), float(player.get('length') or 0), self.cfg.get('lyrics_server', '')
 
         def work():
@@ -2732,17 +2849,23 @@ class NotchWindow(QWidget):
             return eduka_lyrics.fetch(artist, title, album, length, server, self.cfg.get('lyrics_netease', True))
 
         def done(res):
+            jobs.discard(key)
+            pending = self.lyrics.get('pending')
+            if pending is not None and len(jobs) < self.LYRIC_JOBS:
+                self.lyrics['pending'] = None
+                if f"{pending.get('artist', '')}|{pending.get('title', '')}" == self.lyrics['key']:
+                    self.lyrics['key'] = ''            # its turn now
+                    self.fetch_lyrics(pending)
+            if self.lyrics['key'] != key:
+                return                              # another song plays now
             self.lyrics['busy'] = False
-            if self.lyrics['key'] == key and isinstance(res, dict):
+            if isinstance(res, dict):
                 self.lyrics['lines'] = list(res.get('lines') or [])
                 self.lyrics['plain'] = str(res.get('plain') or '')
                 self.lyrics['offset'] = float(res.get('offset') or 0.0)
                 self.lyrics['source'] = str(res.get('source') or '')
                 if res.get('retry'):
                     self._lyrics_retry(key)
-            pending = self.lyrics.pop('pending', None); self.lyrics['pending'] = None
-            if pending is not None:
-                self.fetch_lyrics(pending)
             self._lyric_sync_state()
             page = self.pages.get('music')
             if page is not None and self.is_open:
@@ -2790,10 +2913,12 @@ class NotchWindow(QWidget):
         return self.position_of(player) - float(self.lyrics.get('offset') or 0.0)
 
     def current_lyric(self, player):
+        """The line sung now. 1.2.10: an empty line (it ends the one before)
+        keeps that line when the next one comes within eight seconds; the
+        pill no longer goes to the title and back between two lines."""
         lines = self.lyrics.get('lines') or []
         import eduka_lyrics
-        i = eduka_lyrics.line_at(lines, self.lyric_position(player))
-        return lines[i][1] if i >= 0 else ''
+        return eduka_lyrics.line_shown(lines, self.lyric_position(player))
 
     def _timer_changed(self):
         page = self.pages.get('timer')
