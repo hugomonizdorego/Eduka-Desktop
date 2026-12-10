@@ -80,6 +80,7 @@ TEXT = {
     'ip': 'The internet address beside the flag (dashboard, Wi-Fi page and the menu of the notch)',
     'greetings': 'Good morning, good day, good afternoon and good evening, with the date and the weather',
     'holidays': 'The national holidays of the country in the calendar',
+    'edu_news': 'Education news once a day: discoveries, inventors, climate and the days of the world',
     'lyrics': 'Synced lyrics that follow the song (Lyrica or LRCLIB, internet)', 'visualizer': 'A moving visualizer',
     'art_glow': 'A glow in the colors of the album picture', 'radio_country': 'Stations of (country code)',
     'calendars': 'Calendars (ICS)', 'event_remind': 'Remind before an event',
@@ -699,6 +700,10 @@ class NotchPages:
         day = p.new_card('Day, country and warnings')
         day.addWidget(self._nt_check('greetings'))
         day.addWidget(self._nt_check('holidays'))
+        # 1.2.10: the education news (eduka_edu_facts): a notification once a day and the running text.
+        day.addWidget(self._nt_check('edu_news'))
+        day.addWidget(UI.hint_label('Written in Eduka for schools, in English, Portuguese, Indonesian and Tetun; no '
+                                    'internet is needed. A click on the news looks it up on Wikipedia.'))
         f = UI.form()
         cc = self._nt_line('holiday_country', _('automatic')); cc.setMaxLength(2); cc.setFixedWidth(110)
         f.addRow('Holidays of:', _left(cc))

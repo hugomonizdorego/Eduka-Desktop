@@ -171,6 +171,8 @@ OPTIONS = {
     'layer': ('behind', 'choice', LAYERS), 'opacity': (100, 'int', (30, 100)),
     'flag': (True, 'bool', None), 'ip': (False, 'bool', None), 'greetings': (True, 'bool', None),
     'holidays': (True, 'bool', None),
+    # 1.2.10: the education news of the day (eduka_edu_facts), once a day.
+    'edu_news': (True, 'bool', None),
     'holiday_country': ('', 'text', None),
     'autohide_programs': ('vlc, libreoffice-impress', 'text', None), 'hide_fullscreen': (True, 'bool', None),
     'animations': (True, 'bool', None),
@@ -824,7 +826,7 @@ class NotchWindow(QWidget):
         self.services = QTimer(self); self.services.setInterval(30000); self.services.timeout.connect(self._services)
         self._service_state = {'away_warned': False, 'chimed': '', 'water': time.time(), 'break': time.time(),
                                'eyes': time.time(), 'summary': time.time(), 'shutdown_done': '', 'rates': 0.0,
-                               'ics': 0.0, 'screen': time.time()}
+                               'ics': 0.0, 'screen': time.time(), 'started': time.time()}
         self.events = []; self._ics_busy = False
         # 1.2.2: the country (flag, holidays) and the greetings of the day.
         self.place_info = None; self._place_busy = False; self._place_time = 0.0; self._flag_pix = None
@@ -1214,6 +1216,10 @@ class NotchWindow(QWidget):
                 items.append(('weather', text, WEATHER_ICONS.get(w.get('kind'), 'weather-overcast')))
             except (TypeError, ValueError, ImportError):
                 pass
+        if self.cfg.get('edu_news'):
+            item = self.edu_fact()
+            if item:
+                items.append(('edu', item['title'] + ': ' + item['text'], item['icon']))
         if self.cfg.get('greetings'):
             key, text = self.day_period(dt.datetime.now().hour)
             try:
@@ -1689,6 +1695,44 @@ class NotchWindow(QWidget):
         h = hour if hour >= 4 else hour + 24
         return next((k, text) for k, lo, hi, text in cls.DAY_PERIODS if lo <= h < hi)
 
+    def edu_fact(self, day=None):
+        """The education news of a day in the language of Eduka-Desktop
+        (eduka_edu_facts), or None."""
+        try:
+            import eduka_edu_facts
+            from eduka_common import ui_language
+            lang = ui_language()
+            item = eduka_edu_facts.fact(day or dt.date.today(), lang)
+            item['url'] = eduka_edu_facts.wiki_url(item, lang)
+            return item
+        except Exception:
+            return None
+
+    def edu_news(self, now=None, force=False):
+        """1.2.10: discoveries, inventors, climate and the days of the world,
+        once a day: a notification a few minutes after the start (not over
+        a full screen program, not with Do Not Disturb) and the running text
+        all day. A click looks the subject up on Wikipedia."""
+        now = now or dt.datetime.now()
+        st = self._service_state
+        path = nd.CONFIG_DIR/'edu-news.json'
+        if 'edu_shown' not in st:
+            st['edu_shown'] = str(nd.read_json(path, {}).get('shown', ''))
+        today = now.date().isoformat()
+        if not force and (st['edu_shown'] == today or time.time() - st.get('started', time.time()) < 150
+                          or now.hour < 7 or self.covered or self.is_open
+                          or self.helpers.get('dnd', lambda: False)()):
+            return False
+        item = self.edu_fact(now.date())
+        if not item:
+            return False
+        url = item['url']
+        shown = self.take_notification(item['title'], item['text'], item['icon'], lambda u=url: open_path(u), 25, lines=3)
+        if shown or force:
+            st['edu_shown'] = today
+            nd.write_json(path, {'shown': today})
+        return shown
+
     def greet(self, now=None, force=False):
         """Good morning (pagi), good day (siang), good afternoon (sore) or
         good evening (malam), in the language of Eduka-Desktop, with the
@@ -2036,8 +2080,30 @@ class NotchWindow(QWidget):
             p.drawRoundedRect(QRectF(box.left() + i * w * 1.7, box.bottom() - h, w, h), w / 2, w / 2)
 
     def peek_height(self, item):
-        """One notification row; 1.2.7: a row with buttons is higher."""
-        return self.s(76 if item.get('actions') else 48)
+        """One notification row; 1.2.7: a row with buttons is higher; 1.2.10:
+        a text of more lines (`lines`, the education news) too."""
+        return self.s((76 if item.get('actions') else 48) + 16 * (self._peek_lines(item) - 1))
+
+    @staticmethod
+    def _peek_lines(item):
+        try:
+            return max(1, min(4, int(item.get('lines') or 1)))
+        except (TypeError, ValueError):
+            return 1
+
+    @staticmethod
+    def _wrap(fm, text, width, most):
+        """`text` on at most `most` lines of `width` pixels, the last one
+        shortened with … when it does not fit."""
+        lines, words = [], text.split()
+        while words and len(lines) < most:
+            line = words.pop(0)
+            while words and fm.horizontalAdvance(line + ' ' + words[0]) <= width:
+                line += ' ' + words.pop(0)
+            lines.append(line)
+        if words and lines:
+            lines[-1] = fm.elidedText(lines[-1] + ' ' + ' '.join(words), Qt.ElideRight, int(width))
+        return [fm.elidedText(line, Qt.ElideRight, int(width)) for line in lines]
 
     def _paint_peeks(self, p, r, text, sub, accent):
         """The pill row, then up to three notifications below each other."""
@@ -2094,8 +2160,10 @@ class NotchWindow(QWidget):
             else:
                 f.setBold(False); f.setPixelSize(self.s(12)); p.setFont(f); p.setPen(sub)
                 body = ' '.join(str(item.get('body', '')).split())
-                p.drawText(QRectF(x, row.top() + self.s(21), width, self.s(18)), Qt.AlignLeft | Qt.AlignVCenter,
-                           QFontMetrics(f).elidedText(body, Qt.ElideRight, int(width)))
+                lines = self._wrap(QFontMetrics(f), body, width, self._peek_lines(item))
+                for n, line in enumerate(lines):
+                    p.drawText(QRectF(x, row.top() + self.s(21 + 16 * n), width, self.s(18)),
+                               Qt.AlignLeft | Qt.AlignVCenter, line)
             item['buttons'] = []
             if item.get('actions'):
                 # 1.2.7: the buttons of the notification (Reply, Open …).
@@ -2104,7 +2172,7 @@ class NotchWindow(QWidget):
                 tone = QColor(item.get('color') or accent.name())
                 for label, callback in item['actions']:
                     bw = min(fm.horizontalAdvance(label) + self.s(22), (row.right() - x) / 2 - self.s(4))
-                    br = QRectF(bx, row.top() + self.s(44), bw, self.s(24))
+                    br = QRectF(bx, row.top() + self.s(44 + 16 * (self._peek_lines(item) - 1)), bw, self.s(24))
                     fill = QColor(tone); fill.setAlpha(60)
                     p.setPen(QPen(tone, 1)); p.setBrush(fill); p.drawRoundedRect(br, br.height() / 2, br.height() / 2)
                     p.setPen(text)
@@ -2209,7 +2277,7 @@ class NotchWindow(QWidget):
         return None if ic.isNull() else ic.pixmap(QSize(self.s(30), self.s(30)))
 
     def take_notification(self, title, body, icon='', on_click=None, seconds=None, force=False, alert=None,
-                          color=None, app='', actions=None, on_close=None):
+                          color=None, app='', actions=None, on_close=None, lines=1):
         """Show a notification in the notch for a moment. False when it can
         not (off, hidden, open): the bubble in the corner shows it. 1.2.3:
         a warning (`alert`) gets waves around its picture. 1.2.7: in the
@@ -2226,7 +2294,8 @@ class NotchWindow(QWidget):
                            'on_click': on_click, 'until': time.monotonic() + secs,
                            'alert': alert if isinstance(alert, dict) else None,
                            'color': color if self.cfg.get('notify_colors', True) else None,
-                           'actions': [(str(t)[:24], cb) for t, cb in (actions or [])][:2], 'on_close': on_close})
+                           'actions': [(str(t)[:24], cb) for t, cb in (actions or [])][:2], 'on_close': on_close,
+                           'lines': lines})
         self._drop_peeks(self.peeks[:-self.cfg['notify_stack']])
         self.peeks = self.peeks[-self.cfg['notify_stack']:]
         self._show_peeks()
@@ -3003,6 +3072,8 @@ class NotchWindow(QWidget):
             self.refresh_place()
         if self.cfg.get('greetings') and (idle is None or idle < 600) and not self.covered:
             self.greet(now)
+        if self.cfg.get('edu_news') and (idle is None or idle < 600):
+            self.edu_news(now)
         if self.module_on('todo') and (self.cfg['todo_remind'] or self.cfg['todo_autotick']):
             changed = False
             for t in list(self.todos):
