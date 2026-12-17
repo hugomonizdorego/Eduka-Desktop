@@ -79,6 +79,7 @@ TOOLS = {
     '@sysinfo': (['eduka-about'], False),
     '@firewall': (['gufw'], False),
     '@software': (['software-properties-qt', 'software-properties-gtk', 'synaptic-pkexec'], False),
+    '@merkadu': (['merkadu'], False),        # 1.2.20: the software center of Edukasaun OS
 }
 
 

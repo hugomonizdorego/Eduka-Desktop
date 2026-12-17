@@ -34,8 +34,8 @@ def exit_now(code=0):
 
 # Edukasaun Desktop Suite 1.1.29: the version number alone, without words
 # like alpha, RC or stable (since 1.1.28). The package version is the same.
-VERSION = "1.2.10"
-DEB_VERSION = "1.2.10"
+VERSION = "1.2.20"
+DEB_VERSION = "1.2.20"
 SETTINGS_REVISION = "0.9.6-transparency"
 # 0.11: the official Edukasaun OS logo and "MENU" on the start button.
 BRAND_REVISION = "0.11-official-logo"
@@ -1356,6 +1356,12 @@ def apply_desktop_theme(theme=None):
             # the only dock of an Eduka-Desktop session.
             if xfwm4_used and _xfwm4_get('/general/show_dock_shadow') != 'false':
                 _xfwm4_set('/general/show_dock_shadow', 'bool', 'false')
+        # 1.2.20: Merkadu, Gallery, Photo, Xanara and Taca (SDE) follow too.
+        try:
+            import eduka_sde
+            eduka_sde.follow_theme(theme)
+        except Exception:
+            pass
         return True
     if not THEME_BACKUP.exists():
         return False
@@ -4793,6 +4799,47 @@ def weather_location():
         return pos[0], pos[1], local_timezone_name().split('/')[-1].replace('_', ' ')
     return None
 
+# 1.2.20: MET Norway (api.met.no, CC BY 4.0) answers when Open-Meteo does
+# not: its symbols as the kinds and WMO codes of Open-Meteo.
+MET_SYMBOLS = (('thunder', 'thunder', 95), ('sleet', 'snow', 66), ('snow', 'snow', 73), ('heavyrain', 'rain', 65),
+               ('lightrain', 'drizzle', 53), ('rain', 'rain', 63), ('fog', 'fog', 45), ('partlycloudy', 'partly', 2),
+               ('fair', 'partly', 1), ('clearsky', 'clear', 0), ('cloudy', 'cloudy', 3))
+
+def met_symbol(symbol):
+    """(kind, code, is_day) of a MET Norway symbol such as 'rainshowers_night'."""
+    symbol=str(symbol or '')
+    for part, kind, code in MET_SYMBOLS:
+        if part in symbol:
+            return kind, code, not symbol.endswith('_night')
+    return 'cloudy', 3, not symbol.endswith('_night')
+
+def met_weather(lat, lon, city=''):
+    """The weather of fetch_weather() from MET Norway (1.2.20)."""
+    import datetime
+    d=_get_json('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.3f&lon=%.3f' % (lat, lon), timeout=8)
+    steps=(d.get('properties') or {}).get('timeseries') or []
+    now=time.time(); cur=None; temps=[]
+    for st in steps:
+        try:
+            t=datetime.datetime.fromisoformat(str(st.get('time')).replace('Z', '+00:00')).timestamp()
+        except ValueError:
+            continue
+        details=((st.get('data') or {}).get('instant') or {}).get('details') or {}
+        if cur is None and t >= now-3600:
+            cur=st
+        if now-3600 <= t <= now+24*3600 and details.get('air_temperature') is not None:
+            temps.append(float(details['air_temperature']))
+    if cur is None:
+        raise ValueError('MET Norway: no forecast')
+    data=cur.get('data') or {}
+    inst=(data.get('instant') or {}).get('details') or {}
+    nxt=data.get('next_1_hours') or data.get('next_6_hours') or {}
+    kind, code, is_day=met_symbol((nxt.get('summary') or {}).get('symbol_code'))
+    return {'code': code, 'kind': kind, 'temp': float(inst.get('air_temperature', 0.0)), 'is_day': is_day,
+            'wind': float(inst.get('wind_speed', 0.0) or 0.0)*3.6, 'tmax': max(temps) if temps else None,
+            'tmin': min(temps) if temps else None, 'city': city, 'lat': lat, 'lon': lon, 'time': time.time(),
+            'source': 'MET Norway'}
+
 def fetch_weather():
     """Current weather and today's range, or None without internet."""
     loc=weather_location()
@@ -4801,14 +4848,17 @@ def fetch_weather():
     url=('https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f'
          '&current=temperature_2m,weather_code,is_day,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min'
          '&timezone=auto&forecast_days=1' % (lat, lon))
-    d=_get_json(url)
-    cur=d.get('current') or {}
-    code=int(cur.get('weather_code', 0))
-    daily=d.get('daily') or {}
-    out={'code': code, 'kind': WEATHER_KINDS.get(code, 'cloudy'), 'temp': float(cur.get('temperature_2m', 0.0)),
-         'is_day': bool(cur.get('is_day', 1)), 'wind': float(cur.get('wind_speed_10m', 0.0) or 0.0),
-         'tmax': (daily.get('temperature_2m_max') or [None])[0], 'tmin': (daily.get('temperature_2m_min') or [None])[0],
-         'city': city, 'lat': lat, 'lon': lon, 'time': time.time()}
+    try:
+        d=_get_json(url)
+        cur=d.get('current') or {}
+        code=int(cur.get('weather_code', 0))
+        daily=d.get('daily') or {}
+        out={'code': code, 'kind': WEATHER_KINDS.get(code, 'cloudy'), 'temp': float(cur.get('temperature_2m', 0.0)),
+             'is_day': bool(cur.get('is_day', 1)), 'wind': float(cur.get('wind_speed_10m', 0.0) or 0.0),
+             'tmax': (daily.get('temperature_2m_max') or [None])[0], 'tmin': (daily.get('temperature_2m_min') or [None])[0],
+             'city': city, 'lat': lat, 'lon': lon, 'time': time.time(), 'source': 'Open-Meteo'}
+    except Exception:
+        out=met_weather(lat, lon, city)       # 1.2.20: the second source
     try:
         CACHE_DIR.mkdir(parents=True, exist_ok=True); write_json(WEATHER_CACHE, out)
     except Exception:

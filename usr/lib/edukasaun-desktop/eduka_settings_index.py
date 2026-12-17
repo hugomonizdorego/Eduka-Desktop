@@ -128,6 +128,8 @@ SETTINGS_SECTIONS = [
          'Partitions and drives'),
         ('@firewall', 'Firewall', 'gufw', 'firewall security ports',
          'Allow or block network ports'),
+        ('@merkadu', 'Software (Merkadu)', 'merkadu', 'software store install remove uninstall apps programs '
+         'merkadu flatpak flathub snap debian packages', 'Install and remove programs'),
         ('@software', 'Software Sources', 'software-properties', 'software sources repositories apt updates',
          'Where programs and updates come from'),
         ('@sysinfo', 'About Edukasaun', 'help-about', 'system information about version',

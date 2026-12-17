@@ -104,6 +104,9 @@ DEFAULT_KINDS = (
     ('music', 'Music player', 'audio-x-generic', ('audio/mpeg', 'audio/ogg', 'audio/flac', 'audio/x-wav', 'audio/mp4',
                                                   'audio/x-vorbis+ogg', 'audio/aac')),
     ('pdf', 'PDF documents', 'application-pdf', ('application/pdf',)),
+    # 1.2.20: Taca (SDE) or another archive manager.
+    ('archive', 'Archives', 'package-x-generic', ('application/zip', 'application/x-7z-compressed', 'application/vnd.rar',
+                                                  'application/x-tar', 'application/x-compressed-tar', 'application/gzip')),
 )
 
 

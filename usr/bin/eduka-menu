@@ -1016,11 +1016,17 @@ class EdukaMenu(QWidget):
         # Footer: places on the left, round session buttons on the right.
         foot=QHBoxLayout(); foot.setSpacing(8); main.addLayout(foot)
         # The user's own file manager and terminal (1.1.28), not fixed LXQt programs.
-        for label, icon, run in [('File Manager','system-file-manager',lambda: open_folder()),('Terminal','utilities-terminal',lambda: open_terminal()),('Settings','preferences-system',lambda: launch_app('eduka-settings'))]:
+        # 1.2.20: Software opens Merkadu, the software center (only when it
+        # is installed; apps_changed() shows it when it comes later).
+        for label, icon, run in [('File Manager','system-file-manager',lambda: open_folder()),('Terminal','utilities-terminal',lambda: open_terminal()),('Software','merkadu',lambda: launch_app('merkadu')),('Settings','preferences-system',lambda: launch_app('eduka-settings'))]:
             b=QPushButton(' '+label); b.setObjectName('footChip'); b.setIcon(get_icon(icon)); b.setIconSize(QSize(20,20))
             b.setAccessibleName(label); b.setFocusPolicy(Qt.StrongFocus)
             b.clicked.connect(lambda _,r=run: (self.hide_menu(force=True), r()))
             foot.addWidget(b)
+            if label == 'Software':
+                self.software_chip=b
+                b.setToolTip('Merkadu: install and remove programs')
+                b.setVisible(shutil.which('merkadu') is not None)
         foot.addStretch(1)
         # Lock, Log Out, Restart and Shut Down live in the Action Center
         # (clock on Eduka-Panel); only About stays here, in the corner.
@@ -1649,6 +1655,9 @@ class EdukaMenu(QWidget):
             new=[d for d in (os.path.expanduser(x) for x in DESKTOP_DIRS) if os.path.isdir(d) and d not in have]
             if new:
                 watch.addPaths(new)            # a folder of programs that came later
+        chip=getattr(self, 'software_chip', None)
+        if chip is not None:
+            chip.setVisible(shutil.which('merkadu') is not None)
         try:
             apps=load_apps(force=False)
         except Exception:

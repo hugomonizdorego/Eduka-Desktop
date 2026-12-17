@@ -585,6 +585,20 @@ def screensaver_blank(cfg):
                        'mode:\t\tblank\n')
 
 
+def sde_apps(cfg):
+    """1.2.20: the SDE applications (Merkadu, Gallery, Photo, Xanara and
+    Taca) take the light or dark mode and the accent of the Eduka theme;
+    the first time, Photo, Xanara and Taca open pictures, PDF documents and
+    archives that no program was chosen for (eduka_sde)."""
+    if '/usr/lib/edukasaun-desktop' not in sys.path:
+        sys.path.insert(0, '/usr/lib/edukasaun-desktop')
+    import eduka_sde
+    if not eduka_sde.any_installed():
+        return
+    eduka_sde.follow_theme()
+    eduka_sde.first_defaults(cfg)
+
+
 def main():
     cfg = config_home()
     if sys.argv[1:] == ['--user-folders']:     # 1.2.3: Eduka-Panel, after an update
@@ -595,7 +609,7 @@ def main():
             return 1
         return 0
     for step in (hide_lxqt_modules, super_key_opens_menu, quick_launcher_key, windows_shortcuts, display_scale, touch, sound,
-                 power_management, user_folders, desktop_icons, screensaver_blank, neofetch_logo):
+                 power_management, user_folders, desktop_icons, screensaver_blank, neofetch_logo, sde_apps):
         try:
             step(cfg)
         except Exception as e:                   # never stop the login
