@@ -1,0 +1,118 @@
+From 10dd5c830e5d5d30acb49d497654d8cdd886812e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 03:08:59 +0000
+Subject: [PATCH 1/3] Build on Debian 13 (stable) for Edukasaun OS
+
+pam.pc of Debian 13 requires audit, so the PAM check of CMake failed
+without libaudit-dev. The five applications that Edukasaun OS ships
+(Merkadu, Gallery, Photo, Xanara, Taca) suggest sde-core instead of
+recommending it: on another desktop they run on their own. Version
+0.2.0~alpha4+eduka1.
+---
+ debian/changelog | 15 +++++++++++++++
+ debian/control   | 27 ++++++++++++++-------------
+ 2 files changed, 29 insertions(+), 13 deletions(-)
+
+diff --git a/debian/changelog b/debian/changelog
+index ab8eb90..d6d6fd8 100644
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,18 @@
++sde (0.2.0~alpha4+eduka1) trixie; urgency=medium
++
++  * Built on Debian 13 "trixie" (stable) for Edukasaun OS; the sources need
++    no other change there:
++    - Build-Depends: libaudit-dev. pam.pc of Debian 13 requires audit, so
++      the PAM check of CMake failed without it.
++    - Merkadu, Gallery, Photo, Xanara and Taca suggest sde-core instead of
++      recommending it: on another desktop they run on their own, and apt
++      does not bring the SDE session with them.
++  * The launchers of Merkadu, Gallery, Photo, Xanara and Taca show on every
++    desktop (no OnlyShowIn=SDE): the programs run on any X11 desktop, as
++    their descriptions say, and Edukasaun Desktop Suite lists them.
++
++ -- Edukasaun OS <dev@edukasaun.org>  Thu, 17 Dec 2026 12:00:00 +0000
++
+ sde (0.2.0~alpha4) unstable; urgency=medium
+ 
+   * sde-core: new session service org.selviana.Core (settings with the
+diff --git a/debian/control b/debian/control
+index 79766fd..31f52c1 100644
+--- a/debian/control
++++ b/debian/control
+@@ -45,6 +45,7 @@ Build-Depends: debhelper-compat (= 13),
+                libpoppler-glib-dev,
+                libarchive-dev,
+                libpam0g-dev,
++               libaudit-dev,
+                libcrypt-dev,
+                libxss-dev,
+                libxrandr-dev,
+@@ -206,9 +207,9 @@ Package: xanara
+ Architecture: any
+ Depends: ${shlibs:Depends},
+          ${misc:Depends}
+-Recommends: sde-core,
+-            tesseract-ocr-eng
+-Suggests: cups
++Recommends: tesseract-ocr-eng
++Suggests: cups,
++          sde-core
+ Breaks: sde (<< ${binary:Version})
+ Replaces: sde (<< ${binary:Version})
+ Description: Selviana Desktop Environment - Xanara PDF viewer and editor
+@@ -244,8 +245,8 @@ Depends: ${shlibs:Depends},
+          appstream,
+          flatpak,
+          curl
+-Recommends: sde-core
+-Suggests: snapd
++Suggests: snapd,
++          sde-core
+ Description: Selviana Desktop Environment - software center
+  Merkadu is the software center of the Selviana Desktop Environment (SDE).
+  It finds, installs, updates and removes apps from three sources in one
+@@ -289,10 +290,10 @@ Package: taca
+ Architecture: any
+ Depends: ${shlibs:Depends},
+          ${misc:Depends}
+-Recommends: sde-core,
+-            7zip | p7zip-full,
++Recommends: 7zip | p7zip-full,
+             zip
+-Suggests: unrar
++Suggests: unrar,
++          sde-core
+ Breaks: sde (<< ${binary:Version})
+ Replaces: sde (<< ${binary:Version})
+ Description: Selviana Desktop Environment - Taca archive manager
+@@ -309,8 +310,8 @@ Package: sde-photo
+ Architecture: any
+ Depends: ${shlibs:Depends},
+          ${misc:Depends}
+-Recommends: sde-core,
+-            cups-client
++Recommends: cups-client
++Suggests: sde-core
+ Breaks: sde (<< ${binary:Version})
+ Replaces: sde (<< ${binary:Version})
+ Description: Selviana Desktop Environment - Photo viewer and editor
+@@ -325,12 +326,12 @@ Package: sde-gallery
+ Architecture: any
+ Depends: ${shlibs:Depends},
+          ${misc:Depends}
+-Recommends: sde-core,
+-            sde-photo,
++Recommends: sde-photo,
+             cups-client
+ Suggests: hugin-tools,
+           jpegoptim,
+-          optipng
++          optipng,
++          sde-core
+ Breaks: sde (<< ${binary:Version})
+ Replaces: sde (<< ${binary:Version})
+ Description: Selviana Desktop Environment - Gallery photo library
+-- 
+2.43.0
+

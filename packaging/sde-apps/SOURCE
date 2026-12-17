@@ -1,0 +1,5 @@
+# The sources of Merkadu, Gallery, Photo, Xanara and Taca: SDE, the Selviana
+# Desktop Environment (sh syntax, read by tools/build-sde-apps.sh).
+URL=https://github.com/hugomonizdorego/SDE-Desktop
+BRANCH=claude/kind-goodall-dktuun
+COMMIT=5d366a962dbe04dc9b5b5bd6d703c0cd7508e3c3

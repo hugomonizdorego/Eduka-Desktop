@@ -1,0 +1,80 @@
+From 2d4cdddd59e574be43bc83a4eb93b873178593e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 03:09:00 +0000
+Subject: [PATCH 2/3] Show Merkadu, Gallery, Photo, Xanara and Taca on every
+ desktop
+
+The programs run on any X11 desktop, as their package descriptions say,
+but OnlyShowIn=SDE kept their launchers out of the menus of every other
+desktop (LXQt and Edukasaun Desktop Suite among them).
+---
+ data/applications/merkadu.desktop     | 1 -
+ data/applications/sde-gallery.desktop | 1 -
+ data/applications/sde-view.desktop    | 1 -
+ data/applications/taca.desktop        | 1 -
+ data/applications/xanara.desktop      | 1 -
+ 5 files changed, 5 deletions(-)
+
+diff --git a/data/applications/merkadu.desktop b/data/applications/merkadu.desktop
+index 9682a33..6ef311d 100644
+--- a/data/applications/merkadu.desktop
++++ b/data/applications/merkadu.desktop
+@@ -11,7 +11,6 @@ Icon=merkadu
+ Terminal=false
+ Categories=System;PackageManager;
+ MimeType=x-scheme-handler/appstream;
+-OnlyShowIn=SDE;
+ StartupNotify=true
+ StartupWMClass=merkadu
+ Actions=Installed;Updates;
+diff --git a/data/applications/sde-gallery.desktop b/data/applications/sde-gallery.desktop
+index 89d0f48..0ae4c85 100644
+--- a/data/applications/sde-gallery.desktop
++++ b/data/applications/sde-gallery.desktop
+@@ -10,7 +10,6 @@ TryExec=sde-gallery
+ Icon=sde-gallery
+ Terminal=false
+ Categories=Graphics;Photography;Viewer;
+-OnlyShowIn=SDE;
+ StartupNotify=true
+ StartupWMClass=SDE-Gallery
+ MimeType=x-content/image-dcf;x-content/image-picturecd;
+diff --git a/data/applications/sde-view.desktop b/data/applications/sde-view.desktop
+index 33f6bb6..b3ebb86 100644
+--- a/data/applications/sde-view.desktop
++++ b/data/applications/sde-view.desktop
+@@ -10,7 +10,6 @@ Icon=sde-photo
+ Terminal=false
+ Categories=Graphics;RasterGraphics;Viewer;
+ Keywords=Picture;Photo;Image;Viewer;Editor;Crop;Rotate;Filter;Draw;Annotate;Markup;Blur;Pixelate;
+-OnlyShowIn=SDE;
+ StartupNotify=true
+ StartupWMClass=Sdeview
+ MimeType=image/png;image/jpeg;image/pjpeg;image/gif;image/webp;image/tiff;image/bmp;image/x-bmp;image/svg+xml;image/svg+xml-compressed;image/avif;image/heic;image/heif;image/jxl;
+diff --git a/data/applications/taca.desktop b/data/applications/taca.desktop
+index 97413e6..f0b8745 100644
+--- a/data/applications/taca.desktop
++++ b/data/applications/taca.desktop
+@@ -10,7 +10,6 @@ TryExec=taca
+ Icon=taca
+ Terminal=false
+ Categories=Utility;Archiving;Compression;
+-OnlyShowIn=SDE;
+ StartupNotify=true
+ StartupWMClass=Taca
+ Actions=new-archive;
+diff --git a/data/applications/xanara.desktop b/data/applications/xanara.desktop
+index 0cbd309..084b5a8 100644
+--- a/data/applications/xanara.desktop
++++ b/data/applications/xanara.desktop
+@@ -9,7 +9,6 @@ TryExec=xanara
+ Icon=xanara
+ Terminal=false
+ Categories=Office;Viewer;
+-OnlyShowIn=SDE;
+ StartupNotify=true
+ StartupWMClass=Xanara
+ MimeType=application/pdf;application/x-pdf;
+-- 
+2.43.0
+
