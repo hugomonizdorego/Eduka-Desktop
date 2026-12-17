@@ -8,7 +8,7 @@ SUBTITLE = 'Versaun {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('Desktop husi **Edukasaun OS**, halo ba eskola sira, iha sesaun LXQt Debian nian. '
               'Imajen sira: interface iha lian inglés, tema Eduka-Pastel, ekran 1366 × 768. Versaun {version}, Dezembru 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Matadalan ba Utilizadór (Tetun)'
-TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun no buat foun sira iha versaun 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8 no 1.2.10. '
+TOC_INTRO = ('Parte hotu-hotu husi desktop: menu hahú, panel, Sentru Asaun, konfigurasaun, Merkadu, Photo, Gallery, Xanara, Taca no buat foun sira iha versaun 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8, 1.2.10 no 1.2.20. '
              'Imajen sira hatudu interface iha lian inglés; naran inglés hakerek iha parénteze.')
 LABELS = {'contents': 'Konteúdu', 'tip': 'Sujestaun', 'note': 'Nota', 'warn': 'Importante'}
 
@@ -27,8 +27,28 @@ SECTIONS = [
         ['**Eduka-Norra**', 'Pílula ki\'ik ida iha ekran nia leten ho oras, múzika, notifikasaun ho kór, Wi-Fi no tab liu 30 '
                             '([[Super+Alt+N]]); naran Eduka-Notch molok versaun 1.2.7.'],
         ['**Eduka-Settings**', 'Fatin ida de\'it ba konfigurasaun hotu: aparénsia, panel, janela, rede, Bluetooth, enerjia, impresora, ekran, son, tekladu, mouse, utilizadór no seluk tan.'],
+        ['**Merkadu**', 'Sentru software: buka, instala, atualiza no hasai programa (dezde 1.2.20, hamutuk ho Photo, Gallery, '
+                        'Xanara no Taca).'],
     ]),
     ('img', 'desktop', 'Desktop hafoin tama: ikone sira iha karuk, Eduka-Panel iha okos.'),
+    ('h3', 'Buat foun iha 1.2.20'),
+    ('ul', [
+        '**Merkadu, sentru software**: programa husi Debian, Flathub no Snap Store iha janela ida, atu buka, instala, '
+        'atualiza no hasai; butaun foun **Software** iha Eduka-Desktop loke nia.',
+        '**Photo, Gallery, Xanara no Taca**: programa ida atu haree no edita imajen, biblioteka foto, programa ida atu lee no '
+        'edita PDF no jestór arkivu kompresadu. Hahú husi tama dahuluk, sira loke imajen, dokumentu PDF no arkivu '
+        'kompremidu (ZIP, 7z, tar …).',
+        'Programa lima ne\'e mai husi **SDE**, Selviana Desktop Environment. Uluk sira halai de\'it iha Debian testing; '
+        'agora sira halo ona ba **Debian 13 (stable)**, baze Edukasaun OS nian.',
+        '**Merkadu mós atualiza sistema**: **Update the System…** hatudu atualizasaun hotu Debian nian no saida mak sei muda '
+        'molok instala.',
+        '**Arkivu kompresadu (Archives)** mak liña foun iha Eduka-Settings → Programa padraun.',
+        '**Fonte barak liu ba avizu no tempu**: rai-nakdoko mós husi **EMSC**, Sentru Sizmolójiku Europeu-Mediteraneu '
+        '(rai-nakdoko ida ne\'ebé fonte barak relata, hatudu dala ida de\'it), no tempu husi **MET Norway** bainhira '
+        'Open-Meteo la hatán.',
+        '**Instalasaun foun iha Debian 13** la lori tan desktop KDE Plasma hamutuk ho ekran tama, no **VLC** toka vídeo kedas.',
+        '**Barra tarefa fó naran loos ba janela hotu**: mensajen ida husi sesaun LXQt uluk mosu ho naran programa seluk.',
+    ]),
     ('h3', 'Buat foun iha 1.2.10'),
     ('ul', [
         '**Favoritu ualu** (uluk lima) iha Eduka-Desktop, Eduka-Quick no iha Eduka-Norra nia dashboard; naran naruk remata '
@@ -174,7 +194,8 @@ SECTIONS = [
     ('p', 'Klik **MENU** iha panel nia rohan karuk, ka hanehan tekla [[Super]] (tekla ho logo Windows), atu loke Eduka-Desktop. Klik '
           'fali MENU, hanehan fali [[Super]] ka hanehan [[Esc]] atu taka. Menu mós loke ho klik ida de\'it bainhira Sentru Asaun ka '
           'janela ki\'ik seluk husi panel loke hela.'),
-    ('img', 'menu', 'Eduka-Desktop ho kategoria Hotu (All) iha vista Grade no favoritu ualu iha loos.'),
+    ('img', 'menu', 'Eduka-Desktop ho kategoria Hotu (All) iha vista Grade, favoritu ualu iha loos no butaun Software iha '
+                    'okos.'),
     ('h3', 'Kategoria sira'),
     ('p', 'Koluna iha karuk hatudu kategoria sira. **Edukasaun** halibur programa ba aprende, siénsia no jogu; sira seluk tuir grupu '
           'baibain: Asesóriu, Grafiku, Internet, Eskritóriu, Programasaun, Son no Vídeu, Ferramenta sistema, Asesu universál no '
@@ -212,7 +233,7 @@ SECTIONS = [
         '**Aumenta ba Favoritu**. Naran naruk remata ho "…"; tau kursór iha nia leten atu lee naran tomak.',
         '**Informasaun sistema** hatudu versaun Edukasaun OS no desktop nian.',
         'Butaun sira iha okos loke Jestór arkivu, Terminál (programa ne\'ebé hili iha Eduka-Settings → Programa padraun), '
-        'Eduka-Settings no Kona-ba.',
+        '**Software** (Merkadu, atu instala programa; butaun mosu bainhira Merkadu instala ona), Eduka-Settings no Kona-ba.',
         'Iha ekran ki\'ik (luan menus 900 píxel) menu uza formatu ki\'ik liu no hatudu favoritu hanesan kategoria ida.',
     ]),
     ('h3', 'Menu klik liman-loos programa nian'),
@@ -232,6 +253,78 @@ SECTIONS = [
     ('note', 'Parte sistema nian labele hasai iha ne\'e: sesaun desktop, jestór janela, ekran tama, son, rede, driver, kernel no '
              'Edukasaun Desktop Suite rasik. Hasai programa hanesan editór testu ka toka múzika nunka hasai LXQt, entaun bele uza '
              'programa seluk (Eduka-Settings → Programa padraun).'),
+]),
+('software', 'Merkadu: instala no hasai programa', [
+    ('p', '**Merkadu** mak sentru software Edukasaun OS nian. Nia buka, instala, atualiza no hasai programa. Loke nia ho '
+          'butaun **Software** iha Eduka-Desktop nia okos, husi kategoria Ferramenta sistema, ka iha Eduka-Settings: hakerek '
+          '"install" iha **Buka konfigurasaun ida**. Atu haree de\'it la presiza liafuan-xave; instala, atualiza no hasai '
+          'husu liafuan-xave administradór.'),
+    ('table', ['Fonte', 'Saida mak nia oferese'], [
+        ['**Debian**', 'Programa no pakote sira Debian 13 nian. Debian kontrola sira, no sira atualiza hamutuk ho sistema.'],
+        ['**Flathub** (Flatpak)', 'Programa ne\'ebé Debian la iha no versaun foun liu. Ida-idak halai iha sandbox (fatin '
+                                  'taka). Flathub prepara ona bainhira Merkadu instala.'],
+        ['**Snap Store**', 'Snap sira, hafoin **Enable Snap Support** iha pájina **Sources** (mate iha hahú).'],
+    ]),
+    ('img', 'merkadu', 'Merkadu: pájina Home ho destake sira no kategoria iha karuk.'),
+    ('h3', 'Buka programa ida'),
+    ('ul', [
+        '**Home** hatudu destake, programa foun no atualiza ona, programa populár no kategoria sira.',
+        '**Kategoria** sira iha karuk (Accessories, Education, Games, Office, Science & Engineering …) hatudu programa husi '
+        'asuntu ida.',
+        '**Search apps** iha leten (ka [[Ctrl+F]]) buka iha fonte hotu dala ida. Etiketa ki\'ik hatudu programa mai husi '
+        'ne\'ebé: **Debian**, **Flatpak** ka **Snap**.',
+    ]),
+    ('h3', 'Instala programa ida'),
+    ('p', 'Klik programa ida atu loke nia pájina: saida mak nia halo, imajen, versaun, tamañu no lisensa. Bainhira fonte barak '
+          'iha nia, **Choose where to get it** hatudu sira, ezemplu **Debian package** no **Flatpak app**. Hili ida no klik '
+          '**Install**. Merkadu husu liafuan-xave administradór no hatudu progresu; **Pause** no **Cancel** para nia. Programa '
+          'foun mosu kedas iha Eduka-Desktop, iha nia kategoria.'),
+    ('img', 'merkadu-app', 'Programa ida nia pájina: pakote Debian ka aplikasaun Flatpak.'),
+    ('tip', 'Iha eskola, **pakote Debian** baibain mak hili di\'ak liu: download ki\'ik liu no nia atualiza hamutuk ho '
+            'sistema. Hili aplikasaun Flatpak bainhira Debian la iha programa ne\'e ka presiza versaun foun liu.'),
+    ('h3', 'Atualizasaun'),
+    ('p', '**Updates** hatudu atualizasaun ba programa sira husi Flathub no Snap Store, ho **Update All**. Iha sira nia okos, '
+          '**System Updates** konta atualizasaun Debian nian: **Update the System…** marka sira hotu no hatudu revizaun: '
+          'saida mak atualiza, instala ka hasai, tamañu download no fatin iha disku. **Apply Changes** instala sira. '
+          'Atualizasaun sistema nian dala barak hadi\'a problema seguransa, entaun instala sira beibeik.'),
+    ('img', 'merkadu-updates', 'Updates: atualizasaun sistema nian ho Update the System….'),
+    ('h3', 'Programa ne\'ebé instala ona no hasai sira'),
+    ('ul', [
+        '**Installed** hatudu programa ne\'ebé instala ona tuir kategoria no tuir fonte.',
+        '**Remove** iha programa ida nia pájina hasai nia, hafoin pergunta ida. Klik liman-loos programa ida iha '
+        'Eduka-Desktop → **Desinstala…** halo hanesan husi menu hahú.',
+        '**History** hatudu saida mak instala, atualiza no hasai, loron ba loron.',
+    ]),
+    ('h3', 'Ba manorin no administradór'),
+    ('ul', [
+        '**All Software** hatudu pakote hotu Debian nian, mós biblioteka, fonte letra no driver, hanesan Synaptic: marka '
+        'pakote atu instala, atualiza ka hasai, depois **Review and Apply…**.',
+        '**Sources** hatudu Debian, Flathub no Snap nia estadu: **Set Up Flathub** bainhira Flathub falta, **Enable Snap '
+        'Support** ba snap.',
+        '**Storage** hatudu fatin ne\'ebé programa Flatpak no Snap uza; **Clean Up** hamamuk buat ne\'ebé la presiza ona.',
+    ]),
+    ('note', 'Merkadu nunka hasai buat ne\'ebé komputadór presiza atu hahú (pakote esensiál sira no kernel ne\'ebé halai '
+             'hela), no hasai programa ida nunka hasai ita-nia arkivu rasik.'),
+]),
+('sde-apps', 'Photo, Gallery, Xanara no Taca', [
+    ('p', 'Programa haat husi SDE, Selviana Desktop Environment, mai hamutuk ho Edukasaun Desktop Suite. Hahú husi tama '
+          'dahuluk, klik dala rua iha imajen ida loke **Photo**, iha dokumentu PDF ida **Xanara** no iha arkivu kompresadu '
+          'ida (ZIP, 7z, tar …) **Taca**. Eduka-Settings → Programa padraun bele hili programa seluk.'),
+    ('img', 'sde-apps', 'Gallery, Photo, Xanara no Taca.'),
+    ('table', ['Programa', 'Saida mak nia halo', 'Kategoria'], [
+        ['**Photo**', 'Hatudu imajen ida ho nia detalle (tamañu, kámara, data) no imajen seluk husi pasta iha okos. Edita: '
+                      'naroman no kór, filtru, ko\'a, dezeña, efeitu. Halo kolajen husi foto barak.', 'Grafiku'],
+        ['**Gallery**', 'Hatudu foto sira husi pasta Pictures tuir fulan, ho favoritu, álbun, fatin no kaptura ekran. '
+                        'Hatama husi kámara ka telemóvel, buka foto duplikadu, imprime no hatudu slideshow.', 'Grafiku'],
+        ['**Xanara**', 'Lee no edita dokumentu PDF: marka no nota, edita testu no imajen, pájina, formuláriu, prense no '
+                       'asina, proteje ho liafuan-xave, konverte, kompriime no rekoñese testu husi eskaneamentu.',
+         'Eskritóriu'],
+        ['**Taca**', 'Loke, halo no hasai arkivu kompresadu: **Add**, **Extract To**, **Test**, **Find**, **Wizard** no '
+                     '**Repair** (rai buat ne\'ebé sei bele lee husi arkivu ida ne\'ebé aat).', 'Asesóriu'],
+    ]),
+    ('tip', 'Programa haat ne\'e tuir Eduka-Desktop nia tema: naroman ka nakukun no kór destake (Eduka-Settings → '
+            'Aparénsia); ho tema Eduka-Low sira la uza animasaun no efeitu transparente, hanesan Eduka-Desktop.'),
+    ('note', 'Programa SDE nian ko\'alia inglés de\'it agora; sira seidauk iha lian seluk.'),
 ]),
 ('panel', 'Eduka-Panel', [
     ('p', 'Eduka-Panel mak barra iha ekran nia okos. Husi karuk ba loos nia hatudu butaun MENU, programa ne\'ebé fiksa, janela ne\'ebé '
@@ -449,6 +542,9 @@ SECTIONS = [
           'dezastre sira iha mundu tomak (nu\'udar notísia)** hamate notísia mundu; avizu besik fatin ida-ne\'e hela.'),
     ('img', 'notch-world', 'Notísia mundu iha Eduka-Norra: rai-nakdoko boot ida dook, ho kór azúl no i.', 'half'),
     ('img', 'settings-clock', 'Eduka-Settings → Eduka-Panel → Relójiu no tempu: tempu, avizu no notísia mundu.'),
+    ('note', 'Dadus mai husi ne\'ebé: tempu husi **Open-Meteo** no, bainhira nia la hatán, husi **MET Norway**; rai-nakdoko '
+             'husi **BMKG**, **USGS** no **EMSC** (rai-nakdoko ida ne\'ebé sira barak relata, hatudu dala ida de\'it); tsunami '
+             'no dezastre seluk husi **GDACS**.'),
     ('h3', 'Notísia edukasaun'),
     ('p', 'Dala ida loron ida, minutu balun hafoin hahú no husi tuku 7, Eduka-Norra konta kona-ba **inventór** ida, '
           '**deskoberta** ka **invensaun** ida, **klima**, **espasu**, **saúde**, **edukasaun** ka **loron mundiál** ida '
@@ -604,10 +700,11 @@ SECTIONS = [
           'servisu imprime. **Aumenta impresora ida…** loke konfigurasaun impresora (ka pájina CUPS iha navegadór web).'),
     ('img', 'settings-printers', 'Impresora.'),
     ('h3', 'Programa padraun'),
-    ('p', 'Hili programa ida-ne\'ebé loke pájina web, korreiu eletróniku, pasta, arkivu testu, imajen, vídeo, múzika no dokumentu '
-          'PDF, no terminál ida-ne\'ebé loke ho [[Ctrl+Alt+T]]. Bele hili programa saida de\'it ne\'ebé instala ona, entaun programa '
-          'sira ne\'ebé mai ho LXQt bele hasai ka troka livremente; bainhira programa ne\'ebé hili ona desinstala, programa tuir mai '
-          'ne\'ebé bele loke arkivu mak sei uza.'),
+    ('p', 'Hili programa ida-ne\'ebé loke pájina web, korreiu eletróniku, pasta, arkivu testu, imajen, vídeo, múzika, '
+          'dokumentu PDF no arkivu kompresadu (ZIP, 7z, tar …), no terminál ida-ne\'ebé loke ho [[Ctrl+Alt+T]]. Bele hili '
+          'programa saida de\'it ne\'ebé instala ona, entaun programa sira ne\'ebé mai ho LXQt bele hasai ka troka livremente; '
+          'bainhira programa ne\'ebé hili ona desinstala, programa tuir mai ne\'ebé bele loke arkivu mak sei uza. Iha konta '
+          'foun, Photo loke imajen, Xanara dokumentu PDF no Taca arkivu kompresadu, se seidauk hili programa seluk.'),
     ('img', 'settings-apps', 'Sistema → Programa padraun.'),
 ]),
 ('look', 'Aparénsia, wallpaper no fonte', [

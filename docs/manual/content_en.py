@@ -9,7 +9,7 @@ SUBTITLE = 'Version {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('The desktop of **Edukasaun OS**, made for schools, on the LXQt session of Debian. '
               'Screenshots: English interface, theme Eduka-Pastel, 1366 × 768 screen. Version {version}, December 2026.')
 FOOTER = 'Edukasaun Desktop Suite — User Guide (English)'
-TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and the new features of 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8 and 1.2.10.'
+TOC_INTRO = 'Every part of the desktop: the start menu, the panel, the Action Center, the settings and Merkadu, Photo, Gallery, Xanara, Taca and the new features of 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8, 1.2.10 and 1.2.20.'
 LABELS = {'contents': 'Contents', 'tip': 'Tip', 'note': 'Note', 'warn': 'Important'}
 
 SECTIONS = [
@@ -27,8 +27,28 @@ SECTIONS = [
         ['**Eduka-Norra**', 'A small pill at the top of the screen with the time, the music, notifications in color, Wi-Fi and '
                             'more than 30 tabs ([[Super+Alt+N]]); called Eduka-Notch before 1.2.7.'],
         ['**Eduka-Settings**', 'The one place for every setting: look, panel, windows, network, Bluetooth, power, printers, display, sound, keyboard, mouse, users and more.'],
+        ['**Merkadu**', 'The software center: finds, installs, updates and removes programs (since 1.2.20, with Photo, Gallery, '
+                        'Xanara and Taca).'],
     ]),
     ('img', 'desktop', 'The desktop after logging in: desktop icons on the left, Eduka-Panel at the bottom.'),
+    ('h3', 'What is new in 1.2.20'),
+    ('ul', [
+        '**Merkadu, the software center**: programs of Debian, Flathub and the Snap Store in one window, to find, install, '
+        'update and remove; the new **Software** button of Eduka-Desktop opens it.',
+        '**Photo, Gallery, Xanara and Taca**: a picture viewer and editor, a photo library, a PDF viewer and editor and an '
+        'archive manager. From the first login they open pictures, PDF documents and archives (ZIP, 7z, tar …).',
+        'These five programs come from **SDE**, the Selviana Desktop Environment. They ran on Debian testing only; now they '
+        'are made for **Debian 13 (stable)**, the base of Edukasaun OS.',
+        '**Merkadu updates the system** too: **Update the System…** shows every update of Debian and what it changes before '
+        'it is installed.',
+        '**Archives** is a new row of Eduka-Settings → Default Programs.',
+        '**More sources for warnings and weather**: earthquakes also from **EMSC**, the European-Mediterranean Seismological '
+        'Centre (one earthquake reported by several sources is shown once), and the weather from **MET Norway** when '
+        'Open-Meteo does not answer.',
+        '**A clean install on Debian 13** no longer brings the KDE Plasma desktop with the login screen, and **VLC** plays '
+        'videos from the start.',
+        '**The taskbar names every window right**: a message of the LXQt session was shown with the name of another program.',
+    ]),
     ('h3', 'What is new in 1.2.10'),
     ('ul', [
         '**Eight favorites** (five before) in Eduka-Desktop, Eduka-Quick and on the dashboard of Eduka-Norra; a long name '
@@ -175,7 +195,8 @@ SECTIONS = [
     ('p', 'Click **MENU** at the left end of the panel, or press the [[Super]] key (the key with the Windows logo), to open '
           'Eduka-Desktop. Click MENU again, press [[Super]] again or press [[Esc]] to close it. The menu also opens with one click '
           'while the Action Center or another popup of the panel is open.'),
-    ('img', 'menu', 'Eduka-Desktop with the category All in the Grid view and eight favorites on the right.'),
+    ('img', 'menu', 'Eduka-Desktop with the category All in the Grid view, eight favorites on the right and the Software button '
+                    'at the bottom.'),
     ('h3', 'Categories'),
     ('p', 'The column on the left lists the categories. **Edukasaun** collects the programs for learning, science and games; '
           'the others follow the usual groups: Accessories, Graphics, Internet, Office, Programming, Sound & Video, System Tools, '
@@ -213,7 +234,7 @@ SECTIONS = [
         'Favorites**. A long name ends with "…"; rest the pointer on it to read the whole name.',
         '**System Information** shows the version of Edukasaun OS and of the desktop.',
         'The buttons at the bottom open the File Manager, the Terminal (the programs chosen in Eduka-Settings → Default Programs), '
-        'Eduka-Settings and About.',
+        '**Software** (Merkadu, to install programs; the button shows while Merkadu is installed), Eduka-Settings and About.',
         'On small screens (under 900 pixels wide) the menu uses a narrower layout and shows the favorites as a category.',
     ]),
     ('h3', 'The right-click menu of a program'),
@@ -233,6 +254,78 @@ SECTIONS = [
     ('note', 'Parts of the system cannot be removed here: the desktop session, the window manager, the login screen, sound, '
              'network, drivers, the kernel and Edukasaun Desktop Suite itself. Removing a program such as the text editor or a '
              'media player never takes LXQt away, so another program can be used instead (Eduka-Settings → Default Programs).'),
+]),
+('software', 'Merkadu: installing and removing programs', [
+    ('p', '**Merkadu** is the software center of Edukasaun OS. It finds, installs, updates and removes programs. Open it with '
+          'the **Software** button at the bottom of Eduka-Desktop, from the category System Tools, or in Eduka-Settings: '
+          'type "install" into **Find a setting**. Looking around needs no password; installing, updating and removing ask '
+          'for an administrator password.'),
+    ('table', ['Source', 'What it offers'], [
+        ['**Debian**', 'The programs and packages of Debian 13. They are checked by Debian and updated with the system.'],
+        ['**Flathub** (Flatpak)', 'Programs that Debian does not have and newer versions. Each one runs in a sandbox. Flathub '
+                                  'is set up when Merkadu is installed.'],
+        ['**Snap Store**', 'Snaps, after **Enable Snap Support** on the page **Sources** (off at first).'],
+    ]),
+    ('img', 'merkadu', 'Merkadu: the Home page with the highlights and the categories on the left.'),
+    ('h3', 'Finding a program'),
+    ('ul', [
+        '**Home** shows highlights, new and updated programs, popular programs and the categories.',
+        'The **categories** on the left (Accessories, Education, Games, Office, Science & Engineering …) list the programs of a '
+        'subject.',
+        '**Search apps** at the top (or [[Ctrl+F]]) searches every source at once. Small labels show where a program comes '
+        'from: **Debian**, **Flatpak** or **Snap**.',
+    ]),
+    ('h3', 'Installing a program'),
+    ('p', 'Click a program to open its page: what it does, pictures, version, size and license. When several sources have it, '
+          '**Choose where to get it** lists them, for example the **Debian package** and the **Flatpak app**. Choose one and '
+          'press **Install**. Merkadu asks for an administrator password and shows the progress; **Pause** and **Cancel** '
+          'stop it. The new program appears in Eduka-Desktop at once, in its category.'),
+    ('img', 'merkadu-app', 'The page of a program: the Debian package or the Flatpak app.'),
+    ('tip', 'In a school the **Debian package** is usually the better choice: the download is smaller and it is updated with '
+            'the system. Choose the Flatpak app when Debian does not have the program or when a newer version is needed.'),
+    ('h3', 'Updates'),
+    ('p', '**Updates** lists the updates of the programs from Flathub and the Snap Store, with **Update All**. Below them, '
+          '**System Updates** counts the updates of Debian: **Update the System…** marks all of them and shows the review: '
+          'what is updated, installed or removed, the size of the download and the disk space. **Apply Changes** installs '
+          'them. Updates of the system often fix security problems, so install them regularly.'),
+    ('img', 'merkadu-updates', 'Updates: the updates of the system with Update the System….'),
+    ('h3', 'Installed programs and removing them'),
+    ('ul', [
+        '**Installed** lists the installed programs by category and by source.',
+        '**Remove** on the page of a program removes it, after a question. Right-click a program in Eduka-Desktop → '
+        '**Uninstall…** does the same from the start menu.',
+        '**History** shows what was installed, updated and removed, day by day.',
+    ]),
+    ('h3', 'For teachers and administrators'),
+    ('ul', [
+        '**All Software** lists every package of Debian, also libraries, fonts and drivers, like Synaptic: mark packages for '
+        'installation, update or removal, then **Review and Apply…**.',
+        '**Sources** shows the state of Debian, Flathub and Snap: **Set Up Flathub** when Flathub is missing, **Enable Snap '
+        'Support** for snaps.',
+        '**Storage** shows the space that the programs of Flatpak and Snap use; **Clean Up** frees what is no longer needed.',
+    ]),
+    ('note', 'Merkadu never removes what the computer needs to start (the essential packages and the running kernel), and '
+             'removing a program never removes your own files.'),
+]),
+('sde-apps', 'Photo, Gallery, Xanara and Taca', [
+    ('p', 'Four programs of SDE, the Selviana Desktop Environment, come with Edukasaun Desktop Suite. From the first login a '
+          'double-click on a picture opens **Photo**, on a PDF document **Xanara** and on an archive (ZIP, 7z, tar …) '
+          '**Taca**. Eduka-Settings → Default Programs can choose other programs.'),
+    ('img', 'sde-apps', 'Gallery, Photo, Xanara and Taca.'),
+    ('table', ['Program', 'What it does', 'Category'], [
+        ['**Photo**', 'Shows a picture with its details (size, camera, date) and the other pictures of the folder below it. '
+                      'Edits: adjust the light and colors, filters, crop, draw, effects. Makes collages of many photos.',
+         'Graphics'],
+        ['**Gallery**', 'Shows the photos of the Pictures folder by month, with favorites, albums, places and screenshots. '
+                        'Imports from a camera or phone, finds duplicate photos, prints and plays a slideshow.', 'Graphics'],
+        ['**Xanara**', 'Reads and edits PDF documents: highlight and notes, edit text and pictures, pages, forms, fill and sign, '
+                       'protect with a password, convert, compress and recognize the text of a scan.', 'Office'],
+        ['**Taca**', 'Opens, creates and extracts archives: **Add**, **Extract To**, **Test**, **Find**, **Wizard** and '
+                     '**Repair** (saves what can still be read from a damaged archive).', 'Accessories'],
+    ]),
+    ('tip', 'The four programs follow the theme of Eduka-Desktop: light or dark and the accent color (Eduka-Settings → '
+            'Appearance); with the theme Eduka-Low they leave out animations and see-through effects, like Eduka-Desktop.'),
+    ('note', 'The programs of SDE speak English for now; they have no other language yet.'),
 ]),
 ('panel', 'Eduka-Panel', [
     ('p', 'Eduka-Panel is the bar at the bottom of the screen. From left to right it shows the MENU button, the pinned '
@@ -451,6 +544,9 @@ SECTIONS = [
           'news)** switches the world news off; the warnings near this place stay.'),
     ('img', 'notch-world', 'World news in Eduka-Norra: a big earthquake far away, in blue with an i.', 'half'),
     ('img', 'settings-clock', 'Eduka-Settings → Eduka-Panel → Clock & Weather: the weather, the warnings and the world news.'),
+    ('note', 'Where the data comes from: the weather from **Open-Meteo** and, when it does not answer, from **MET Norway**; '
+             'earthquakes from **BMKG**, **USGS** and **EMSC** (an earthquake that several of them report is shown once); '
+             'tsunamis and other disasters from **GDACS**.'),
     ('h3', 'Education news'),
     ('p', 'Once a day, a few minutes after the start and from 7 o\'clock, Eduka-Norra tells about an **inventor**, a '
           '**discovery** or an **invention**, the **climate**, **space**, **health**, **education** or a **day of the world** '
@@ -605,9 +701,11 @@ SECTIONS = [
           'cancel its print jobs. **Add a printer…** opens the printer setup (or the CUPS page in the web browser).'),
     ('img', 'settings-printers', 'Printers.'),
     ('h3', 'Default Programs'),
-    ('p', 'Choose which program opens web pages, email, folders, text files, pictures, videos, music and PDF documents, and which '
-          'terminal opens with [[Ctrl+Alt+T]]. Any installed program can be chosen, so the programs that come with LXQt can be '
-          'removed or replaced freely; when a chosen program is uninstalled, the next one that can open the file is used.'),
+    ('p', 'Choose which program opens web pages, email, folders, text files, pictures, videos, music, PDF documents and '
+          'archives (ZIP, 7z, tar …), and which terminal opens with [[Ctrl+Alt+T]]. Any installed program can be chosen, so '
+          'the programs that come with LXQt can be removed or replaced freely; when a chosen program is uninstalled, the next '
+          'one that can open the file is used. On a new account Photo opens pictures, Xanara PDF documents and Taca archives, '
+          'unless another program was chosen before.'),
     ('img', 'settings-apps', 'System → Default Programs.'),
 ]),
 ('look', 'Appearance, wallpaper and fonts', [

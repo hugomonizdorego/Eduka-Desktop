@@ -8,8 +8,9 @@ SUBTITLE = 'Versão {version} · Eduka-Desktop, Eduka-Panel, Eduka-Quick, Eduka-
 COVER_META = ('O ambiente de trabalho do **Edukasaun OS**, feito para as escolas, sobre a sessão LXQt do Debian. '
               'Imagens: interface em inglês, tema Eduka-Pastel, ecrã de 1366 × 768. Versão {version}, dezembro de 2026.')
 FOOTER = 'Edukasaun Desktop Suite — Guia do Utilizador (Português)'
-TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições e as novidades '
-             'das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8 e 1.2.10. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
+TOC_INTRO = ('Todas as partes do ambiente de trabalho: o menu iniciar, o painel, o Centro de ações, as definições, o Merkadu, '
+             'o Photo, a Gallery, o Xanara, o Taca e as novidades das versões 1.1.30, 1.2.1, 1.2.2, 1.2.3, 1.2.7, 1.2.8, 1.2.10 '
+             'e 1.2.20. As imagens mostram a interface em inglês; entre parênteses aparece o nome em inglês.')
 LABELS = {'contents': 'Índice', 'tip': 'Dica', 'note': 'Nota', 'warn': 'Importante'}
 
 SECTIONS = [
@@ -27,8 +28,30 @@ SECTIONS = [
         ['**Eduka-Norra**', 'Uma pequena pílula no topo do ecrã com a hora, a música, notificações a cores, o Wi-Fi e mais '
                             'de 30 separadores ([[Super+Alt+N]]); chamava-se Eduka-Notch antes da versão 1.2.7.'],
         ['**Eduka-Settings**', 'O único lugar para todas as definições: aspeto, painel, janelas, rede, Bluetooth, energia, impressoras, ecrã, som, teclado, rato, utilizadores e mais.'],
+        ['**Merkadu**', 'O centro de software: procura, instala, atualiza e remove programas (desde a versão 1.2.20, com o '
+                        'Photo, a Gallery, o Xanara e o Taca).'],
     ]),
     ('img', 'desktop', 'O ambiente de trabalho depois de entrar: ícones à esquerda, o Eduka-Panel em baixo.'),
+    ('h3', 'Novidades da versão 1.2.20'),
+    ('ul', [
+        '**Merkadu, o centro de software**: programas do Debian, do Flathub e da Snap Store numa só janela, para procurar, '
+        'instalar, atualizar e remover; o novo botão **Software** do Eduka-Desktop abre-o.',
+        '**Photo, Gallery, Xanara e Taca**: um visualizador e editor de imagens, uma biblioteca de fotografias, um visualizador '
+        'e editor de PDF e um gestor de ficheiros comprimidos. Desde a primeira entrada abrem as imagens, os documentos PDF e os '
+        'ficheiros comprimidos (ZIP, 7z, tar …).',
+        'Estes cinco programas vêm do **SDE**, o Selviana Desktop Environment. Só funcionavam no Debian testing; agora são '
+        'feitos para o **Debian 13 (stable)**, a base do Edukasaun OS.',
+        '**O Merkadu também atualiza o sistema**: **Update the System…** mostra todas as atualizações do Debian e o que mudam '
+        'antes de serem instaladas.',
+        '**Ficheiros comprimidos (Archives)** é uma nova linha de Eduka-Settings → Programas predefinidos.',
+        '**Mais fontes para os avisos e a meteorologia**: os sismos também do **EMSC**, o Centro Sismológico Euro-Mediterrânico '
+        '(um sismo comunicado por várias fontes aparece uma só vez), e a meteorologia do **MET Norway** quando o Open-Meteo '
+        'não responde.',
+        '**Uma instalação limpa no Debian 13** já não traz o ambiente KDE Plasma com o ecrã de entrada, e o **VLC** reproduz '
+        'vídeos desde o início.',
+        '**A barra de tarefas dá o nome certo a todas as janelas**: uma mensagem da sessão LXQt aparecia com o nome de outro '
+        'programa.',
+    ]),
     ('h3', 'Novidades da versão 1.2.10'),
     ('ul', [
         '**Oito favoritos** (antes cinco) no Eduka-Desktop, no Eduka-Quick e no painel geral do Eduka-Norra; um nome longo '
@@ -181,7 +204,8 @@ SECTIONS = [
     ('p', 'Clique em **MENU**, à esquerda no painel, ou prima a tecla [[Super]] (a tecla com o logótipo do Windows), para abrir o '
           'Eduka-Desktop. Clique outra vez em MENU, prima outra vez [[Super]] ou prima [[Esc]] para o fechar. O menu também abre com um '
           'só clique quando o Centro de ações ou outra janela do painel está aberta.'),
-    ('img', 'menu', 'O Eduka-Desktop com a categoria Tudo (All) na vista Grelha e oito favoritos à direita.'),
+    ('img', 'menu', 'O Eduka-Desktop com a categoria Tudo (All) na vista Grelha, oito favoritos à direita e o botão Software em '
+                    'baixo.'),
     ('h3', 'Categorias'),
     ('p', 'A coluna da esquerda lista as categorias. **Edukasaun** reúne os programas para aprender, ciência e jogos; as outras seguem '
           'os grupos habituais: Acessórios, Gráficos, Internet, Escritório, Programação, Som e vídeo, Ferramentas do sistema, Acesso '
@@ -221,7 +245,8 @@ SECTIONS = [
         '**Adicionar aos favoritos**. Um nome longo termina com "…"; pouse o ponteiro sobre ele para ler o nome inteiro.',
         '**Informação do sistema** mostra a versão do Edukasaun OS e do ambiente de trabalho.',
         'Os botões em baixo abrem o Gestor de ficheiros, o Terminal (os programas escolhidos em Eduka-Settings → Programas '
-        'predefinidos), o Eduka-Settings e o Sobre.',
+        'predefinidos), o **Software** (o Merkadu, para instalar programas; o botão aparece enquanto o Merkadu estiver '
+        'instalado), o Eduka-Settings e o Sobre.',
         'Em ecrãs pequenos (menos de 900 píxeis de largura) o menu usa um formato mais estreito e mostra os favoritos como uma categoria.',
     ]),
     ('h3', 'O menu do botão direito de um programa'),
@@ -241,6 +266,80 @@ SECTIONS = [
     ('note', 'As partes do sistema não podem ser removidas aqui: a sessão, o gestor de janelas, o ecrã de entrada, o som, a rede, '
              'os controladores, o núcleo e o próprio Edukasaun Desktop Suite. Remover um programa como o editor de texto ou um '
              'leitor multimédia nunca retira o LXQt, por isso pode usar outro programa (Eduka-Settings → Programas predefinidos).'),
+]),
+('software', 'Merkadu: instalar e remover programas', [
+    ('p', 'O **Merkadu** é o centro de software do Edukasaun OS. Procura, instala, atualiza e remove programas. Abra-o com o '
+          'botão **Software** em baixo no Eduka-Desktop, na categoria Ferramentas do sistema, ou no Eduka-Settings: escreva '
+          '"install" em **Procurar uma definição**. Para ver não é preciso palavra-passe; instalar, atualizar e remover pedem '
+          'a palavra-passe de um administrador.'),
+    ('table', ['Fonte', 'O que oferece'], [
+        ['**Debian**', 'Os programas e pacotes do Debian 13. São verificados pelo Debian e atualizados com o sistema.'],
+        ['**Flathub** (Flatpak)', 'Programas que o Debian não tem e versões mais recentes. Cada um funciona numa sandbox '
+                                  '(isolado). O Flathub fica configurado quando o Merkadu é instalado.'],
+        ['**Snap Store**', 'Snaps, depois de **Enable Snap Support** na página **Sources** (desligado no início).'],
+    ]),
+    ('img', 'merkadu', 'Merkadu: a página inicial (Home) com os destaques e as categorias à esquerda.'),
+    ('h3', 'Encontrar um programa'),
+    ('ul', [
+        '**Home** mostra destaques, programas novos e atualizados, programas populares e as categorias.',
+        'As **categorias** à esquerda (Accessories, Education, Games, Office, Science & Engineering …) mostram os programas de '
+        'um assunto.',
+        '**Search apps** no topo (ou [[Ctrl+F]]) procura em todas as fontes ao mesmo tempo. Pequenas etiquetas mostram de onde '
+        'vem um programa: **Debian**, **Flatpak** ou **Snap**.',
+    ]),
+    ('h3', 'Instalar um programa'),
+    ('p', 'Clique num programa para abrir a sua página: o que faz, imagens, versão, tamanho e licença. Quando várias fontes o '
+          'têm, **Choose where to get it** mostra-as, por exemplo o **Debian package** (pacote do Debian) e a **Flatpak app**. '
+          'Escolha uma e prima **Install**. O Merkadu pede a palavra-passe de um administrador e mostra o progresso; **Pause** '
+          'e **Cancel** interrompem-no. O novo programa aparece logo no Eduka-Desktop, na sua categoria.'),
+    ('img', 'merkadu-app', 'A página de um programa: o pacote do Debian ou a aplicação Flatpak.'),
+    ('tip', 'Numa escola, o **pacote do Debian** é normalmente a melhor escolha: a transferência é menor e é atualizado com o '
+            'sistema. Escolha a aplicação Flatpak quando o Debian não tem o programa ou quando é precisa uma versão mais recente.'),
+    ('h3', 'Atualizações'),
+    ('p', '**Updates** mostra as atualizações dos programas do Flathub e da Snap Store, com **Update All**. Por baixo, **System '
+          'Updates** conta as atualizações do Debian: **Update the System…** marca-as todas e mostra a revisão: o que é '
+          'atualizado, instalado ou removido, o tamanho da transferência e o espaço em disco. **Apply Changes** instala-as. As '
+          'atualizações do sistema corrigem muitas vezes problemas de segurança; instale-as com regularidade.'),
+    ('img', 'merkadu-updates', 'Updates: as atualizações do sistema com Update the System….'),
+    ('h3', 'Programas instalados e como os remover'),
+    ('ul', [
+        '**Installed** mostra os programas instalados por categoria e por fonte.',
+        '**Remove** na página de um programa remove-o, depois de uma pergunta. Clicar com o botão direito num programa no '
+        'Eduka-Desktop → **Desinstalar…** faz o mesmo a partir do menu iniciar.',
+        '**History** mostra o que foi instalado, atualizado e removido, dia a dia.',
+    ]),
+    ('h3', 'Para professores e administradores'),
+    ('ul', [
+        '**All Software** mostra todos os pacotes do Debian, também bibliotecas, tipos de letra e controladores, como o '
+        'Synaptic: marque pacotes para instalar, atualizar ou remover e depois **Review and Apply…**.',
+        '**Sources** mostra o estado do Debian, do Flathub e do Snap: **Set Up Flathub** quando o Flathub falta, **Enable '
+        'Snap Support** para os snaps.',
+        '**Storage** mostra o espaço que os programas Flatpak e Snap ocupam; **Clean Up** liberta o que já não é preciso.',
+    ]),
+    ('note', 'O Merkadu nunca remove o que o computador precisa para arrancar (os pacotes essenciais e o kernel em uso), e '
+             'remover um programa nunca remove os seus próprios ficheiros.'),
+]),
+('sde-apps', 'Photo, Gallery, Xanara e Taca', [
+    ('p', 'Quatro programas do SDE, o Selviana Desktop Environment, vêm com o Edukasaun Desktop Suite. Desde a primeira entrada, '
+          'um duplo clique numa imagem abre o **Photo**, num documento PDF o **Xanara** e num ficheiro comprimido (ZIP, 7z, '
+          'tar …) o **Taca**. Eduka-Settings → Programas predefinidos permite escolher outros programas.'),
+    ('img', 'sde-apps', 'Gallery, Photo, Xanara e Taca.'),
+    ('table', ['Programa', 'O que faz', 'Categoria'], [
+        ['**Photo**', 'Mostra uma imagem com os seus detalhes (tamanho, câmara, data) e as outras imagens da pasta por baixo. '
+                      'Edita: luz e cores, filtros, recortar, desenhar, efeitos. Faz colagens de muitas fotografias.',
+         'Gráficos'],
+        ['**Gallery**', 'Mostra as fotografias da pasta Pictures por mês, com favoritos, álbuns, lugares e capturas de ecrã. '
+                        'Importa de uma câmara ou de um telemóvel, encontra fotografias repetidas, imprime e mostra '
+                        'apresentações.', 'Gráficos'],
+        ['**Xanara**', 'Lê e edita documentos PDF: realçar e notas, editar texto e imagens, páginas, formulários, preencher e '
+                       'assinar, proteger com palavra-passe, converter, comprimir e reconhecer o texto de uma digitalização.',
+         'Escritório'],
+        ['**Taca**', 'Abre, cria e extrai ficheiros comprimidos: **Add**, **Extract To**, **Test**, **Find**, **Wizard** e '
+                     '**Repair** (guarda o que ainda se consegue ler de um ficheiro comprimido danificado).', 'Acessórios'],
+    ]),
+    ('tip', 'Os quatro programas seguem o tema do Eduka-Desktop: claro ou escuro e a cor de destaque (Eduka-Settings → '
+            'Aparência); com o tema Eduka-Low deixam de lado as animações e os efeitos transparentes, como o Eduka-Desktop.'),
+    ('note', 'Os programas do SDE estão por agora só em inglês; ainda não têm outras línguas.'),
 ]),
 ('panel', 'Eduka-Panel', [
     ('p', 'O Eduka-Panel é a barra em baixo no ecrã. Da esquerda para a direita mostra o botão MENU, os programas fixados, as janelas '
@@ -465,6 +564,9 @@ SECTIONS = [
     ('img', 'notch-world', 'Notícias do mundo no Eduka-Norra: um grande sismo longe daqui, a azul com um i.', 'half'),
     ('img', 'settings-clock', 'Eduka-Settings → Eduka-Panel → Relógio e meteorologia: a meteorologia, os avisos e as notícias '
                               'do mundo.'),
+    ('note', 'De onde vêm os dados: a meteorologia do **Open-Meteo** e, quando este não responde, do **MET Norway**; os sismos '
+             'do **BMKG**, do **USGS** e do **EMSC** (um sismo comunicado por vários aparece uma só vez); os tsunamis e outras '
+             'catástrofes do **GDACS**.'),
     ('h3', 'Notícias de educação'),
     ('p', 'Uma vez por dia, alguns minutos depois do arranque e a partir das 7 horas, o Eduka-Norra fala de um **inventor**, '
           'de uma **descoberta** ou **invenção**, do **clima**, do **espaço**, da **saúde**, da **educação** ou de um **dia '
@@ -628,10 +730,12 @@ SECTIONS = [
           'página do CUPS no navegador web).'),
     ('img', 'settings-printers', 'Impressoras.'),
     ('h3', 'Programas predefinidos'),
-    ('p', 'Escolha que programa abre páginas web, correio eletrónico, pastas, ficheiros de texto, imagens, vídeos, música e '
-          'documentos PDF, e que terminal abre com [[Ctrl+Alt+T]]. Pode escolher qualquer programa instalado, por isso os '
-          'programas que vêm com o LXQt podem ser removidos ou substituídos à vontade; quando um programa escolhido é '
-          'desinstalado, é usado o seguinte que consegue abrir o ficheiro.'),
+    ('p', 'Escolha que programa abre páginas web, correio eletrónico, pastas, ficheiros de texto, imagens, vídeos, música, '
+          'documentos PDF e ficheiros comprimidos (ZIP, 7z, tar …), e que terminal abre com [[Ctrl+Alt+T]]. Pode escolher '
+          'qualquer programa instalado, por isso os programas que vêm com o LXQt podem ser removidos ou substituídos à vontade; '
+          'quando um programa escolhido é desinstalado, é usado o seguinte que consegue abrir o ficheiro. Numa conta nova, o '
+          'Photo abre as imagens, o Xanara os documentos PDF e o Taca os ficheiros comprimidos, a não ser que já tenha sido '
+          'escolhido outro programa.'),
     ('img', 'settings-apps', 'Sistema → Programas predefinidos.'),
 ]),
 ('look', 'Aparência, fundo e tipos de letra', [
