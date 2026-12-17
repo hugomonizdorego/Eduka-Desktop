@@ -29,6 +29,13 @@ install on Debian 13. Built on Debian 13, they install and run there. What had t
    a protected PDF that was edited came out unprotected (SDE's own test
    `sde-xanara` failed on Debian 13). Fixed, with a check that refuses to
    write a protected document without its protection.
+4. **Merkadu updates the system**: in SDE the system's updates belong to
+   SDE's Software Updater (`sde-update`), which Edukasaun OS does not have,
+   so Merkadu's Updates page sent people to a program that was not there.
+   Without `sde-update` the page now offers **Update the System…**: every
+   update of the system is marked and the review of All Software shows what
+   changes before anything is installed (with an administrator password,
+   through PackageKit, as every change of Merkadu).
 
 The programs themselves needed no other change: everything compiles with
 GCC 14 and the libraries of Debian 13, and SDE's tests of the five

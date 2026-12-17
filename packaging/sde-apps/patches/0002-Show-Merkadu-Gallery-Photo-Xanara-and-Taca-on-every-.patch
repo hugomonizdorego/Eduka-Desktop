@@ -1,7 +1,7 @@
 From 2d4cdddd59e574be43bc83a4eb93b873178593e4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 17 Dec 2026 03:09:00 +0000
-Subject: [PATCH 2/3] Show Merkadu, Gallery, Photo, Xanara and Taca on every
+Subject: [PATCH 2/4] Show Merkadu, Gallery, Photo, Xanara and Taca on every
  desktop
 
 The programs run on any X11 desktop, as their package descriptions say,

@@ -1,0 +1,144 @@
+From b7ce74913a789fd0d2fc6c7c5251c362de5aaf64 Mon Sep 17 00:00:00 2001
+From: Edukasaun OS <dev@edukasaun.org>
+Date: Thu, 17 Dec 2026 03:46:17 +0000
+Subject: [PATCH 4/4] Merkadu: update the system without Software Updater
+
+---
+ debian/changelog       |  4 ++++
+ src/merkadu/pages.cpp  | 35 ++++++++++++++++++++++++++++++-----
+ src/merkadu/store.cpp  | 12 ++++++++++++
+ src/merkadu/store.h    |  4 ++++
+ src/merkadu/window.cpp |  5 ++++-
+ 5 files changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/debian/changelog b/debian/changelog
+index 8b1e451..b2038f3 100644
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -16,6 +16,10 @@ sde (0.2.0~alpha4+eduka1) trixie; urgency=medium
+     sde-xanara failed there); such a document now has its unfiltered streams
+     compressed, and a file that would come out without its protection is
+     not written at all.
++  * Merkadu: without Software Updater (sde-update), as on Edukasaun OS,
++    the Updates page offers Update the System: every update of the system
++    is marked and the review of All Software shows what changes before
++    anything is installed. App pages say "With the system" there.
+ 
+  -- Edukasaun OS <dev@edukasaun.org>  Thu, 17 Dec 2026 12:00:00 +0000
+ 
+diff --git a/src/merkadu/pages.cpp b/src/merkadu/pages.cpp
+index f126727..fcf1273 100644
+--- a/src/merkadu/pages.cpp
++++ b/src/merkadu/pages.cpp
+@@ -1230,7 +1230,9 @@ void build_details(Page *page, const std::string &id) {
+                                                                        "it asks for"));
+     if (o->source == Source::Debian) {
+       info_row(page, _("Isolation"), _("Not isolated: like the rest of the system"));
+-      info_row(page, _("Updates"), o->installed ? _("With the system, by Software Updater") : "");
++      info_row(page, _("Updates"), !o->installed                     ? ""
++                                   : find_program("sde-update").empty() ? _("With the system")
++                                                                        : _("With the system, by Software Updater"));
+     }
+     if (o->installed) info_row(page, _("Status"), _("Installed"));
+   }
+@@ -1372,16 +1374,39 @@ void build_updates(Page *page) {
+     if (!names.empty()) text += (text.empty() ? "" : " ") + format(_("Among them: %s."), names.c_str());
+     text += " ";
+   }
+-  text += format(_("The operating system and the apps that come with %s (the kernel, libraries, security fixes) are "
+-                   "updated together by Software Updater, not here; an app page can still update its app alone."),
+-                 source_label(Source::Debian).c_str());
++  // Without Software Updater (Edukasaun OS, other desktops) Merkadu updates
++  // the system itself: every update is marked and the review of All
++  // Software shows what changes before anything is installed.
++  bool updater = !find_program("sde-update").empty() || fake_mode();
++  if (updater)
++    text += format(_("The operating system and the apps that come with %s (the kernel, libraries, security fixes) are "
++                     "updated together by Software Updater, not here; an app page can still update its app alone."),
++                   source_label(Source::Debian).c_str());
++  else if (packages > 0)
++    text += format(_("The operating system and the apps that come with %s (the kernel, libraries, security fixes) are "
++                     "updated together: Update the System marks every update and shows what changes before anything "
++                     "is installed."),
++                   source_label(Source::Debian).c_str());
++  else if (st.packages_loaded())
++    text += format(_("The operating system and the apps that come with %s are up to date."),
++                   source_label(Source::Debian).c_str());
++  else
++    text += _("Looking for updates\xE2\x80\xA6");
+   page->note(text);
+-  if (!find_program("sde-update").empty() || fake_mode()) {
++  if (updater) {
+     page->advance(S(4));
+     Button *b = button(page->left() + S(20), page->cursor(), _("Open Software Updater"), Button::Normal,
+                        [] { spawn_detached({"sde-update"}); });
+     qa_line("action:software-updater", b->x(), b->y(), b->w(), b->h());
+     page->advance(S(34) + S(6));
++  } else if (packages > 0) {
++    page->advance(S(4));
++    Button *b = button(page->left() + S(20), page->cursor(), _("Update the System\xE2\x80\xA6"), Button::Primary, [] {
++      Store::get().mark_system_updates();
++      navigate(View{View::Changes, ""});
++    });
++    qa_line("action:update-system", b->x(), b->y(), b->w(), b->h());
++    page->advance(S(34) + S(6));
+   }
+   page->end_card();
+   page->finish();
+diff --git a/src/merkadu/store.cpp b/src/merkadu/store.cpp
+index 8b49cb1..78882d7 100644
+--- a/src/merkadu/store.cpp
++++ b/src/merkadu/store.cpp
+@@ -1190,6 +1190,18 @@ void Store::clear_marks() {
+   emit(Event::Packages);
+ }
+ 
++int Store::mark_system_updates() {
++  int n = 0;
++  for (const Package &p : packages())
++    if (p.source == Source::Debian && p.installed && p.upgradable && marks_.get(p.name) != Mark::Upgrade) {
++      marks_.mark(p.name, Mark::Upgrade);
++      ++n;
++    }
++  // One event for all of them: the pages are rebuilt once.
++  if (n) emit(Event::Packages);
++  return n;
++}
++
+ void Store::plan_marks(std::function<void(const ChangePlan &)> done) {
+   ChangeSet marks = marks_;
+   if (fake_mode()) {
+diff --git a/src/merkadu/store.h b/src/merkadu/store.h
+index ddb2d90..fb33297 100644
+--- a/src/merkadu/store.h
++++ b/src/merkadu/store.h
+@@ -204,6 +204,10 @@ class Store {
+   const ChangeSet &marks() const { return marks_; }
+   void mark(const std::string &name, Mark m);
+   void clear_marks();
++  // Marks every installed Debian package that can be updated for its
++  // update (a system without Software Updater updates the system with
++  // the review of All Software); the number of packages marked.
++  int mark_system_updates();
+   void plan_marks(std::function<void(const ChangePlan &)> done);
+   // Queues the marked changes (removals, installations, updates) and
+   // clears the marks; the number of jobs.
+diff --git a/src/merkadu/window.cpp b/src/merkadu/window.cpp
+index 81a9ade..3f6e090 100644
+--- a/src/merkadu/window.cpp
++++ b/src/merkadu/window.cpp
+@@ -638,7 +638,10 @@ void on_store_event(Event e) {
+       break;
+     }
+     case Event::Packages:
+-      if (packages_view() || g_view.kind == View::Explore || g_view.kind == View::Search) schedule_rebuild();
++      // Updates counts the system's updates from the package lists.
++      if (packages_view() || g_view.kind == View::Explore || g_view.kind == View::Search ||
++          g_view.kind == View::Updates)
++        schedule_rebuild();
+       if (g_sidebar) g_sidebar->redraw();
+       break;
+     case Event::Storage:
+-- 
+2.43.0
+
