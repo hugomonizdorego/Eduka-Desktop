@@ -10,13 +10,17 @@ Sources (public, no account; only the position is sent to Open-Meteo):
 
 * USGS earthquake feeds (earthquake.usgs.gov, public domain), worldwide,
   the last day, updated every minute;
+* EMSC (seismicportal.eu, the European-Mediterranean Seismological Centre,
+  CC BY 4.0), worldwide, a few minutes after an earthquake (1.2.20: a second
+  source of the whole world, so a warning comes when one of them is slow);
 * BMKG (data.bmkg.go.id), the agency of Indonesia, for Indonesia and
   Timor-Leste: the newest earthquake with its tsunami potential and the
   earthquakes people felt;
 * GDACS (gdacs.org, United Nations and European Commission): cyclones,
   floods, volcanoes, droughts and tsunamis, with an alert level;
 * Open-Meteo (open-meteo.com, CC BY 4.0): thunderstorms, very heavy rain,
-  strong gusts and great heat in the next twelve hours.
+  strong gusts and great heat in the next twelve hours; MET Norway
+  (api.met.no, CC BY 4.0) when Open-Meteo does not answer (1.2.20).
 
 What counts here: an earthquake that people can feel here (its magnitude
 against the distance), any with a tsunami warning in the region (1500 km),
@@ -35,12 +39,15 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 USGS = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/{feed}.geojson'
+EMSC = ('https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=500&minmag=2.5'
+        '&orderby=time&start={start}')
+MET_NORWAY = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat:.3f}&lon={lon:.3f}'
 BMKG = 'https://data.bmkg.go.id/DataMKG/TEWS/{name}.json'
 GDACS = 'https://www.gdacs.org/xml/rss.xml'
 OPEN_METEO = ('https://api.open-meteo.com/v1/forecast?latitude={lat:.3f}&longitude={lon:.3f}'
               '&hourly=weather_code,precipitation,wind_gusts_10m,temperature_2m&forecast_days=2&timezone=UTC')
 STATE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'eduka-desktop'/'alerts.json'
-USER_AGENT = 'Eduka-Desktop/1.2.10 (Edukasaun OS)'
+USER_AGENT = 'Eduka-Desktop/1.2.20 (Edukasaun OS)'
 QUAKE_HOURS = 6           # an earthquake older than this is not new any more
 WORLD_HOURS = 24          # 1.2.10: the news of the world stays a day
 WORLD_QUAKE_MAG = 7.0     # 1.2.10: an earthquake this strong is news anywhere
@@ -54,9 +61,19 @@ ISO3 = {'TL': 'TLS', 'ID': 'IDN', 'PT': 'PRT', 'AU': 'AUS', 'PH': 'PHL', 'MY': '
         'CL': 'CHL', 'PE': 'PER', 'EC': 'ECU', 'CO': 'COL', 'TR': 'TUR', 'IT': 'ITA', 'GR': 'GRC', 'ES': 'ESP'}
 
 
+class _Stay(urllib.request.HTTPRedirectHandler):
+    """A moved address is not the data (1.2.20: BMKG sends some visitors
+    to its web page instead of the JSON): no redirect is followed."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_Stay)
+
+
 def _http(url, timeout=8):
     req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _OPENER.open(req, timeout=timeout) as r:
         return r.read(6 * 1024 * 1024)
 
 
@@ -128,6 +145,60 @@ def usgs_quakes(place, now=None, feed='2.5_day', data=None, world=True):
     return out
 
 
+def _iso_time(text):
+    """Seconds of an ISO 8601 time such as 2026-12-17T02:41:05.7Z."""
+    try:
+        when = dt.datetime.fromisoformat(str(text).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    return when.timestamp()
+
+
+def emsc_quakes(place, now=None, data=None, world=True):
+    """1.2.20: the earthquakes of EMSC (seismicportal.eu) of the last day,
+    worldwide, with the same rules as USGS: near ones for here, magnitude 7
+    or more anywhere as world news."""
+    now = now or time.time()
+    if data is None:
+        start = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(now - WORLD_HOURS * 3600))
+        data = _json(EMSC.format(start=start))
+    out = []
+    for f in data.get('features') or []:
+        try:
+            pr = f['properties']
+            lat, lon, mag = float(pr['lat']), float(pr['lon']), float(pr['mag'])
+            depth = float(pr.get('depth') or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        when = _iso_time(pr.get('time'))
+        # ke: a known earthquake (not a quarry blast, explosion or suspected event)
+        if when is None or str(pr.get('evtype') or 'ke') != 'ke' or now - when > WORLD_HOURS * 3600 \
+                or when > now + 300 or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        dist = distance_km(place['lat'], place['lon'], lat, lon)
+        level = quake_level(mag, dist)
+        if level is not None:
+            far = False
+            if now - when > QUAKE_HOURS * 3600:
+                continue
+        elif world and mag >= WORLD_QUAKE_MAG:
+            far = True
+        else:
+            continue
+        unid = str(pr.get('unid') or f.get('id') or int(when))
+        region = str(pr.get('flynn_region') or '').strip()
+        item = {'id': 'emsc:' + unid, 'kind': 'earthquake', 'level': level or 'info', 'mag': round(mag, 1),
+                'depth': round(depth), 'where': region.title() if region.isupper() else region, 'time': when,
+                'lat': lat, 'lon': lon, 'distance': round(dist), 'tsunami': False, 'source': 'EMSC',
+                'url': 'https://www.seismicportal.eu/eventdetails.html?unid=' + unid}
+        if far:
+            item['world'] = True
+        out.append(item)
+    return out
+
+
 def _bmkg_time(g):
     text = str(g.get('DateTime') or '')
     try:
@@ -175,16 +246,22 @@ def bmkg_quakes(place, now=None):
     return out
 
 
+SOURCE_ORDER = {'BMKG': 0, 'USGS': 1, 'EMSC': 2}
+
+
 def merge_quakes(items):
     """One warning per earthquake: two sources within two minutes and
-    100 km are the same one (BMKG's tsunami note is kept)."""
+    100 km are the same one (BMKG's tsunami note is kept). 1.2.20: the
+    warning keeps the ids of every source ("ids"), so an earthquake that a
+    second source reports later is not announced again."""
     out = []
-    for q in sorted(items, key=lambda x: (x['source'] != 'BMKG', -x['time'])):
+    for q in sorted(items, key=lambda x: (SOURCE_ORDER.get(x['source'], 9), -x['time'])):
         twin = next((o for o in out if abs(o['time'] - q['time']) < 120
                      and distance_km(o['lat'], o['lon'], q['lat'], q['lon']) < 100), None)
         if twin is None:
-            out.append(dict(q))
+            out.append(dict(q, ids=[q['id']]))
         else:
+            twin['ids'].append(q['id'])
             twin['tsunami'] = twin['tsunami'] or q['tsunami']
             if LEVELS[q['level']] > LEVELS[twin['level']]:
                 twin['level'] = q['level']
@@ -260,10 +337,61 @@ def gdacs_events(place, now=None, text=None, world=True):
 
 
 # ---------------------------------------------------------------- weather
+def met_warnings(place, now=None, data=None):
+    """1.2.20: heavy weather from MET Norway (api.met.no) when Open-Meteo
+    does not answer: thunder, very heavy rain, a gale or great heat here in
+    the next twelve hours (one warning, the worst)."""
+    now = now or time.time()
+    d = data if data is not None else _json(MET_NORWAY.format(lat=place['lat'], lon=place['lon']))
+    worst = None
+    for step in (d.get('properties') or {}).get('timeseries') or []:
+        t = _iso_time(step.get('time'))
+        if t is None or t < now - 3600 or t > now + 12 * 3600:
+            continue
+        data = step.get('data') or {}
+        inst = (data.get('instant') or {}).get('details') or {}
+        hour = data.get('next_1_hours') or {}
+        symbol = str((hour.get('summary') or {}).get('symbol_code') or '')
+        try:
+            rain = float((hour.get('details') or {}).get('precipitation_amount') or 0)
+            wind = float(inst.get('wind_speed') or 0) * 3.6          # m/s, a mean wind: no gusts here
+            temp = float(inst.get('air_temperature') or 0)
+        except (TypeError, ValueError):
+            continue
+        found = []
+        if 'thunder' in symbol:
+            found.append(('warning', 'thunderstorm'))
+        if rain >= 20:
+            found.append(('danger', 'rain'))
+        elif rain >= 10:
+            found.append(('warning', 'rain'))
+        if wind >= 89:                    # storm (Beaufort 10)
+            found.append(('danger', 'wind'))
+        elif wind >= 62:                  # gale (Beaufort 8)
+            found.append(('warning', 'wind'))
+        if temp >= 40:
+            found.append(('danger', 'heat'))
+        elif temp >= 37:
+            found.append(('warning', 'heat'))
+        stamp = time.strftime('%Y-%m-%dT%H', time.gmtime(t))
+        for level, what in found:
+            if worst is None or LEVELS[level] > LEVELS[worst['level']]:
+                worst = {'id': f'weather:{what}:{stamp}', 'kind': 'weather', 'what': what, 'level': level,
+                         'time': t, 'rain': rain, 'gust': round(wind), 'temp': round(temp), 'code': 95 if 'thunder' in symbol else 0,
+                         'lat': place['lat'], 'lon': place['lon'], 'distance': 0, 'source': 'MET Norway',
+                         'url': 'https://www.yr.no/'}
+    return [worst] if worst else []
+
+
 def weather_warnings(place, now=None, data=None):
     """Heavy weather here within twelve hours (one warning, the worst)."""
     now = now or time.time()
-    d = data if data is not None else _json(OPEN_METEO.format(lat=place['lat'], lon=place['lon']))
+    if data is None:
+        try:
+            data = _json(OPEN_METEO.format(lat=place['lat'], lon=place['lon']))
+        except Exception:
+            return met_warnings(place, now)        # 1.2.20: the second source
+    d = data
     h = d.get('hourly') or {}
     times = h.get('time') or []
     worst = None
@@ -366,6 +494,7 @@ def check(place, now=None, sources=None, world=True):
     if not place or place.get('lat') is None or place.get('lon') is None:
         return [], []
     sources = sources or {'usgs': lambda p, n: usgs_quakes(p, n, world=world), 'bmkg': bmkg_quakes,
+                          'emsc': lambda p, n: emsc_quakes(p, n, world=world),
                           'gdacs': lambda p, n: gdacs_events(p, n, world=world), 'weather': weather_warnings}
     quakes, others = [], []
     for key, func in sources.items():
@@ -373,23 +502,29 @@ def check(place, now=None, sources=None, world=True):
             found = func(place, now)
         except Exception:
             continue
-        (quakes if key in ('usgs', 'bmkg') else others).extend(found or [])
+        (quakes if key in ('usgs', 'bmkg', 'emsc') else others).extend(found or [])
     found = merge_quakes(quakes) + others
     if not world:
         found = [a for a in found if not a.get('world')]
     st = _read_state()
-    # 1.2.10: an event that is still going on is not announced again.
-    ids = {a['id'] for a in found}
+    # 1.2.10: an event that is still going on is not announced again;
+    # 1.2.20: nor one that another source found first (all its ids count).
+    ids = {i for a in found for i in _ids(a)}
     seen = {k: v for k, v in (st.get('seen') or {}).items() if now - float(v) < 3 * 86400 or k in ids}
     read = set(st.get('read') or [])
-    new = [a for a in found if a['id'] not in seen]
+    new = [a for a in found if not any(i in seen for i in _ids(a))]
+    for a in found:
+        if any(i in seen for i in _ids(a)):
+            for i in _ids(a):
+                seen.setdefault(i, now)
     for a in new:
-        seen[a['id']] = now
+        for i in _ids(a):
+            seen[i] = now
 
     def keep(a):
         hours = WORLD_HOURS if a.get('world') else QUAKE_HOURS + (12 if a['kind'] == 'weather' else 0)
         return now - a['time'] < hours * 3600
-    active = [a for a in found if a['id'] not in read and keep(a)]
+    active = [a for a in found if not any(i in read for i in _ids(a)) and keep(a)]
     st['seen'] = seen
     st['read'] = [i for i in read if i in seen]
     st['active'] = active
@@ -398,13 +533,21 @@ def check(place, now=None, sources=None, world=True):
     return sorted(new, key=order), sorted(active, key=order)
 
 
+def _ids(a):
+    """Every id of a warning (1.2.20: an earthquake has one per source)."""
+    return a.get('ids') or [a['id']]
+
+
 def mark_read(ids=None):
     """The warnings were seen in the Action Center (all when ids is None)."""
     st = _read_state()
     read = set(st.get('read') or [])
-    read.update(ids if ids is not None else [a['id'] for a in st.get('active') or []])
+    for a in st.get('active') or []:
+        if ids is None or a['id'] in ids:
+            read.update(_ids(a))
+    read.update(ids or [])
     st['read'] = sorted(read)
-    st['active'] = [a for a in st.get('active') or [] if a['id'] not in read]
+    st['active'] = [a for a in st.get('active') or [] if not any(i in read for i in _ids(a))]
     _write_state(st)
 
 

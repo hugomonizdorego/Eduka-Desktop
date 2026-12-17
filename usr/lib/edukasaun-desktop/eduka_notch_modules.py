@@ -2882,17 +2882,60 @@ def _at(values, i):
     return values[i] if isinstance(values, list) and i < len(values) else None
 
 
+def met_forecast(lat, lon, days):
+    """1.2.20: the forecast of fetch_forecast() from MET Norway (api.met.no,
+    CC BY 4.0) when Open-Meteo does not answer: its symbols become the
+    weather codes, the hours and days are local time; MET Norway gives no
+    chance of rain, so none is shown."""
+    import json
+    import urllib.request
+    from eduka_common import met_symbol
+    url = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.3f&lon=%.3f' % (lat, lon)
+    req = urllib.request.Request(url, headers={'User-Agent': nd.USER_AGENT})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        d = json.loads(r.read(2_000_000).decode('utf-8'))
+    worse = [95, 73, 66, 65, 63, 53, 45, 3, 2, 1, 0]
+    hours, per_day, now = [], {}, time.time()
+    for st in (d.get('properties') or {}).get('timeseries') or []:
+        try:
+            t = dt.datetime.fromisoformat(str(st.get('time')).replace('Z', '+00:00')).timestamp()
+        except ValueError:
+            continue
+        data = st.get('data') or {}
+        temp = ((data.get('instant') or {}).get('details') or {}).get('air_temperature')
+        nxt = data.get('next_1_hours') or data.get('next_6_hours') or {}
+        kind, code, is_day = met_symbol((nxt.get('summary') or {}).get('symbol_code'))
+        local = time.localtime(t)
+        if t >= now - 1800 and len(hours) < 24 and nxt:
+            hours.append({'time': time.strftime('%H:%M', local), 'code': code, 'temp': temp, 'rain': None, 'day': is_day})
+        day = per_day.setdefault(time.strftime('%Y-%m-%d', local), {'temps': [], 'code': 0})
+        if temp is not None:
+            day['temps'].append(float(temp))
+        if nxt and worse.index(code) < worse.index(day['code']):
+            day['code'] = code
+    out = [{'day': k, 'code': v['code'], 'max': max(v['temps']) if v['temps'] else None,
+            'min': min(v['temps']) if v['temps'] else None, 'rain': None}
+           for k, v in sorted(per_day.items()) if k >= time.strftime('%Y-%m-%d')]
+    nd.write_json(nd.CACHE_DIR/'forecast.json', {'time': time.time(), 'days': out[:days], 'hours': hours,
+                                                 'source': 'MET Norway'})
+    return {'days': out[:days], 'hours': hours}
+
+
 def fetch_forecast(lat, lon, days):
     """The days and (1.2.7) the next 24 hours of Open-Meteo; kept in the
-    cache: {'time', 'days', 'hours'}."""
+    cache: {'time', 'days', 'hours'}. 1.2.20: MET Norway when Open-Meteo
+    does not answer."""
     import json
     import urllib.request
     url = ('https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&daily=weather_code,temperature_2m_max,'
            'temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,'
            'precipitation_probability,is_day&timezone=auto&forecast_days=%d' % (lat, lon, max(2, days)))
     req = urllib.request.Request(url, headers={'User-Agent': nd.USER_AGENT})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        d = json.loads(r.read(2_000_000).decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            d = json.loads(r.read(2_000_000).decode('utf-8'))
+    except Exception:
+        return met_forecast(lat, lon, days)
     daily = d.get('daily') or {}
     out = []
     for i, day in enumerate(daily.get('time') or []):

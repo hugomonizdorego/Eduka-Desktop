@@ -2032,7 +2032,7 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self.clock_seconds=QCheckBox('Show seconds'); f.addRow('', self.clock_seconds)
         self.clock_blink=QCheckBox('Blinking colon ( : )'); f.addRow('', self.clock_blink)
         self.weather_on=QCheckBox('Weather on the clock card (uses the internet)'); f.addRow('', self.weather_on)
-        f.addRow('', hint_label('The town is found from the internet address with GeoJS and the forecast comes from Open-Meteo (CC BY 4.0). When it is off, Eduka makes no weather requests.'))
+        f.addRow('', hint_label('The town is found from the internet address with GeoJS and the forecast comes from Open-Meteo, or from MET Norway when Open-Meteo does not answer (both CC BY 4.0). When it is off, Eduka makes no weather requests.'))
         # 1.2.2: warnings near this place or in this country.
         self.alerts_on=QCheckBox(_('Earthquake, tsunami, storm and heavy weather warnings (uses the internet)')); f.addRow('', self.alerts_on)
         # 1.2.10: small earthquakes count near this computer only; the big
@@ -2040,10 +2040,10 @@ class Settings(ext.ExtPages, gateway.GatewayPages, screens.ScreensPages, notchpa
         self.alerts_world=QCheckBox(_('Also big earthquakes and disasters in the whole world (as news)'))
         self.alerts_world.setToolTip(_('Small earthquakes are shown only near this computer, tsunami warnings only for this region. Earthquakes of magnitude 7 or more and red disaster alerts come from the whole world.'))
         self.alerts_on.toggled.connect(self.alerts_world.setEnabled); f.addRow('', self.alerts_world)
-        f.addRow('', hint_label(_('Earthquakes from USGS and BMKG, disasters from GDACS and heavy weather from Open-Meteo: '
-                                  'small earthquakes and tsunami warnings near this place, the big ones of the whole world '
-                                  'as news. They show in Eduka-Norra, or, with Eduka-Norra off, on the clock of the Action '
-                                  'Center and as a notification that stays until it is read.')))
+        f.addRow('', hint_label(_('Earthquakes from USGS, EMSC and BMKG, disasters from GDACS and heavy weather from '
+                                  'Open-Meteo or MET Norway: small earthquakes and tsunami warnings near this place, the big '
+                                  'ones of the whole world as news. They show in Eduka-Norra, or, with Eduka-Norra off, on '
+                                  'the clock of the Action Center and as a notification that stays until it is read.')))
         swatches=QHBoxLayout(); swatches.setSpacing(8); self.led_swatches={}; lgroup=QButtonGroup(self)
         for value, name in [('', 'Theme color')]+LED_COLORS:
             b=QToolButton(); b.setObjectName('ledSwatch'); b.setCheckable(True); b.setFixedSize(26,26); b.setToolTip(name)
