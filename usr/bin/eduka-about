@@ -64,6 +64,11 @@ class AboutDialog(QDialog):
         details.anchorClicked.connect(lambda url: open_target(url.toString()))
         details.document().setDefaultStyleSheet(f'a{{color:{theme_accent()};text-decoration:none;font-weight:700;}}')
         notes = [
+            _('Merkadu, the software center of SDE, comes with Edukasaun Desktop Suite: Software in Eduka-Desktop finds, installs and removes programs from Debian, Flathub and Snap.'),
+            _('Photo, Gallery, Xanara (PDF documents) and Taca (archives) of SDE are Edukasaun OS programs too, built for Debian 13, in the light or dark look of the Eduka theme; a new account opens pictures, PDF documents and archives with them.'),
+            _('Xanara keeps the password of a protected PDF that is edited (with qpdf of Debian 13 it came out without its protection).'),
+            _('Earthquakes from EMSC too, and the weather from MET Norway when Open-Meteo does not answer; an earthquake that a second source reports later is not announced again.'),
+            _('Merkadu updates the system too (Update the System shows every update before it is installed); a clean install on Debian 13 no longer brings KDE Plasma, and VLC plays videos from the start.'),
             _('Eight favorites in Eduka-Desktop, Eduka-Quick and the dashboard of Eduka-Norra, which shows exactly the favorites of Eduka-Desktop; the Apps tab of Eduka-Norra keeps only the programs you choose for it.'),
             _('Eduka-Norra: the time of other places on the dashboard (+ adds one, − removes one), the Weather tab on again, and the Settings tab gone (the gear opens Eduka-Settings).'),
             _('Education news in Eduka-Norra once a day: an inventor, a discovery, the climate, space, health or a day of the world, in English, Portuguese, Indonesian and Tetun, without internet; a click opens Wikipedia. Eduka-Settings → Eduka-Norra switches it off.'),
@@ -144,6 +149,7 @@ class AboutDialog(QDialog):
             ('USGS Earthquake Hazards Program', 'U.S. Geological Survey', 'https://earthquake.usgs.gov', _('Public domain'), _('Earthquakes worldwide')),
             ('BMKG', 'Badan Meteorologi, Klimatologi, dan Geofisika', 'https://data.bmkg.go.id', _('Free service'), _('Earthquakes and tsunami potential in Indonesia and Timor-Leste')),
             ('GDACS', _('United Nations and European Commission'), 'https://www.gdacs.org', _('Free service'), _('Cyclones, floods, volcanoes and other disasters')),
+            ('EMSC', _('European-Mediterranean Seismological Centre'), 'https://www.seismicportal.eu', _('Free service'), _('Earthquakes worldwide, a few minutes after they happen')),
             ('Nager.Date', 'Nager', 'https://date.nager.at', 'MIT', _('National holidays')),
             ('xdg-user-dirs', _('freedesktop.org developers'), 'https://www.freedesktop.org/wiki/Software/xdg-user-dirs/', 'GPL-2.0+', _('The folders of the account')),
             ('pavucontrol', _('PulseAudio developers'), 'https://freedesktop.org/software/pulseaudio/pavucontrol/', _('Idea only (no code)'), _('Sound louder than 100 % and the volume of each program')),
@@ -181,6 +187,8 @@ class AboutDialog(QDialog):
             ('Orca, speech-dispatcher, eSpeak NG', _('GNOME, Brailcom and eSpeak NG developers'), 'https://orca.gnome.org', 'LGPL-2.1+, GPL-2.0+, GPL-3.0+', _('Screen reader and voice')),
             ('Natural Earth', 'naturalearthdata.com', 'https://www.naturalearthdata.com', _('Public domain'), _('World map of the globe')),
             ('Open-Meteo', 'open-meteo.com', 'https://open-meteo.com', 'CC BY 4.0', _('Weather forecast')),
+            ('MET Norway', _('Norwegian Meteorological Institute'), 'https://api.met.no', 'CC BY 4.0, NLOD 2.0', _('Weather forecast when Open-Meteo does not answer')),
+            ('SDE: Merkadu, Photo, Gallery, Xanara, Taca', _('Selviana DE Project'), 'https://github.com/hugomonizdorego/SDE-Desktop', 'GPL-3.0+', _('The software center and the programs for photos, PDF documents and archives (packages of their own, built for Debian 13)')),
             ('GeoJS', 'geojs.io', 'https://www.geojs.io', _('Free service'), _('Location for the weather, the flag and the warnings')),
             ('IANA Time Zone Database', 'IANA', 'https://www.iana.org/time-zones', _('Public domain'), _('Time zones and daylight saving time')),
             ('picom', 'Yuxuan Shui (yshui) and contributors', 'https://github.com/yshui/picom', 'MPL-2.0, MIT', _('Compositor: transparency and rounded corners')),

@@ -1,3 +1,43 @@
+edukasaun-desktop-menu (1.2.20) trixie; urgency=medium
+
+  * Merkadu, the software center of SDE (the Selviana Desktop Environment),
+    comes with Edukasaun Desktop Suite (Recommends), and with it Photo,
+    Gallery, Xanara and Taca. SDE is built on Debian testing; its packages
+    are now built for Debian 13 by tools/build-sde-apps.sh from a pinned
+    commit with four patches (packaging/sde-apps): libaudit-dev in
+    Build-Depends (pam.pc of Debian 13 requires audit), launchers without
+    OnlyShowIn=SDE (no other desktop listed them), Xanara keeps the
+    password of an edited PDF (qpdf 12.2 of Debian 13 wrote it without its
+    encryption when streams were not to be compressed), and Merkadu updates
+    the system itself without SDE's Software Updater ("Update the System"
+    marks every update and opens the review of All Software). SDE's tests
+    of the five programs pass on Debian 13.
+  * Eduka-Desktop: Software opens Merkadu (shown while it is installed);
+    Eduka-Settings: Software (Merkadu) in All Settings and the search, and
+    Archives in Default Programs. The SDE programs take the light or dark
+    mode and the accent of the Eduka theme (~/.config/sde/sde.conf); a new
+    account opens pictures, PDF documents and archives with Photo, Xanara
+    and Taca when nothing else was chosen.
+  * Warnings: EMSC (seismicportal.eu) as a second source of earthquakes of
+    the whole world; an earthquake keeps the ids of all its sources, so a
+    second source that reports it later does not announce it again. BMKG
+    sends some visitors to its web page instead of the JSON: a redirect is
+    not followed. Heavy weather, the clock card and the Weather tab of
+    Eduka-Norra use MET Norway (api.met.no) when Open-Meteo does not
+    answer.
+  * A clean install on Debian 13 no longer pulls KDE Plasma: sddm
+    recommends "sddm-theme-debian-breeze | sddm-theme", Breeze depends on
+    plasma-workspace, and Eduka brings its own SDDM theme, so the package
+    provides sddm-theme. VLC is recommended: a clean install had no video
+    player.
+  * The taskbar named a window of lxqt-session (Crash Report) after LXQt
+    File Archiver: lxqt, gnome, xfce, plasma and session are too generic
+    to match a window to a program.
+  * Translations, About (new in 1.2.20, EMSC, MET Norway and SDE in the
+    credits) and user guides (Merkadu, Photo, Gallery, Xanara and Taca).
+
+ -- Edukasaun OS <dev@edukasaun.org>  Thu, 17 Dec 2026 18:00:00 +0000
+
 edukasaun-desktop-menu (1.2.10) trixie; urgency=medium
 
   * Eight favorites (five before) in Eduka-Desktop, Eduka-Quick and the

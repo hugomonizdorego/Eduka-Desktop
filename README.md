@@ -2,7 +2,8 @@
 
 Edukasaun Desktop Suite: Eduka-Desktop (start menu), Eduka-Panel and
 Eduka-Settings (formerly Eduka-Menu Settings) for Edukasaun OS (Debian 13 Trixie, LXQt).
-Current version: **Edukasaun Desktop Suite 1.2.10** (package 1.2.10). From 1.1.28 on a
+Current version: **Edukasaun Desktop Suite 1.2.20** (package 1.2.20), with Merkadu, Photo,
+Gallery, Xanara and Taca of SDE as packages of their own (0.2.0~alpha4+eduka1). From 1.1.28 on a
 release is named only by its version number.
 
 ## Build the .deb
@@ -20,6 +21,19 @@ md5sums (without the conffiles), and refuses to build when `DEBIAN/control`,
 Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 (no errors or warnings; one documented override for the LXQt menu category).
 
+## Build the SDE programs (Merkadu, Photo, Gallery, Xanara, Taca)
+
+```sh
+sudo sh tools/build-sde-apps.sh                       # on Debian 13
+sudo sh tools/build-sde-apps.sh --chroot /srv/trixie  # or in a Debian 13 chroot
+# -> dist/merkadu_*.deb, sde-photo_*.deb, sde-gallery_*.deb, xanara_*.deb, taca_*.deb
+```
+
+They come from SDE (github.com/hugomonizdorego/SDE-Desktop) at the commit of
+`packaging/sde-apps/SOURCE`, with the patches of `packaging/sde-apps/patches`
+(Debian 13 build, launchers on every desktop, Xanara keeps PDF passwords);
+`packaging/sde-apps/README.md` explains them.
+
 ## Install in the chroot of the ISO
 
 1. Copy the `.deb` into the chroot of the ISO (for example into `/root`, the
@@ -28,14 +42,16 @@ Check the result with `lintian dist/edukasaun-desktop-menu_<version>_all.deb`
 
    ```sh
    apt update
-   apt install -y ./edukasaun-desktop-menu_1.2.10_all.deb
+   apt install -y ./edukasaun-desktop-menu_1.2.20_all.deb ./merkadu_0.2.0~alpha4+eduka1_amd64.deb \
+       ./sde-photo_0.2.0~alpha4+eduka1_amd64.deb ./sde-gallery_0.2.0~alpha4+eduka1_amd64.deb \
+       ./xanara_0.2.0~alpha4+eduka1_amd64.deb ./taca_0.2.0~alpha4+eduka1_amd64.deb
    ```
 
 3. Check the result and remove the copied file:
 
    ```sh
    dpkg -s edukasaun-desktop-menu | grep -E 'Status|Version'
-   rm ./edukasaun-desktop-menu_1.2.10_all.deb
+   rm ./edukasaun-desktop-menu_1.2.20_all.deb ./*_0.2.0~alpha4+eduka1_amd64.deb
    ```
 
 The package scripts never start a program with a window (in the chroot or
@@ -48,8 +64,8 @@ To update later, build the new version and run the same `apt install ./...deb`
 command; the old version is replaced and user settings are kept.
 
 Recommended packages, settings and configuration for the ISO are listed in
-`README_1.2.10.txt` (release notes of 1.2.10; those of 1.2.8, 1.2.7, 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
-are in `README_1.2.8.txt`, `README_1.2.7.txt`, `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
+`README_1.2.20.txt` (release notes of 1.2.20; those of 1.2.10, 1.2.8, 1.2.7, 1.2.3, 1.2.2, 1.2.1, 1.1.30, 1.1.29 and 1.1.28
+are in `README_1.2.10.txt`, `README_1.2.8.txt`, `README_1.2.7.txt`, `README_1.2.3.txt`, `README_1.2.2.txt`, `README_1.2.1.txt`, `README_1.1.30.txt`, `README_1.1.29.txt` and `README_1.1.28.txt`, those of 0.11 Pre-Stable, RC3, RC2 and RC in
 `README_0.11-prestable.txt`).
 
 ## User guide (PDF)
@@ -143,6 +159,10 @@ and other greeters.
 - 1.2.10: the education news of Eduka-Norra (`eduka_edu_facts.py`) carries its
   own texts in English, Portuguese, Indonesian and Tetun (other languages get
   English); `tools/i18n/catalog_1210.py` holds the new texts of the programs.
+- 1.2.20: `tools/i18n/catalog_1220.py` holds the new texts (Software and
+  Merkadu in Eduka-Desktop and Eduka-Settings, Archives, the sources of the
+  weather and the warnings, About). The SDE programs bring their own
+  translations (`po/` of SDE).
 
 ## Window manager and transparency
 
@@ -229,9 +249,61 @@ Debian copyright file `usr/share/doc/edukasaun-desktop-menu/copyright`
 Eduka-Desktop runs on LXQt (LGPL-2.1+), Openbox or xfwm4 (GPL-2.0+) and picom
 (MPL-2.0, MIT), and optionally EasyEffects (GPL-3.0) and Compiz (GPL-2.0+), as
 separate programs; none of their code is copied into this
-package, so their licenses stay as they are. PyQt5 (GPL-3.0) is the reason
+package, so their licenses stay as they are. The SDE programs (Merkadu, Photo,
+Gallery, Xanara, Taca; GPL-3.0-or-later) are packages of their own, built from
+SDE's source (`packaging/sde-apps`), not part of this one. PyQt5 (GPL-3.0) is the reason
 the whole program is GPL-3.0-or-later. The About window
 (`eduka-about`) lists every project with its license.
+
+## 1.2.20: Merkadu and the SDE programs for Debian 13, more live sources of earthquakes and weather
+
+- SDE packages for Debian 13: `tools/build-sde-apps.sh` fetches SDE at
+  `packaging/sde-apps/SOURCE` (`git fetch --depth 1` of the commit), applies
+  `packaging/sde-apps/patches/*.patch`, runs `apt-get build-dep` and SDE's own
+  `dpkg-buildpackage` with `SDE_CMAKE_OPTIONS=-DSDE_BUILD_COMPONENTS=OFF` (the
+  session components fetch Openbox and picom forks from the network and are
+  not needed), on Debian 13 or with `--chroot`, and copies the five packages
+  to `dist/`. Patch 1: `libaudit-dev` (pam.pc of Debian 13 has
+  `Requires.private: audit`), `Suggests: sde-core`, version `+eduka1`. Patch 2:
+  no `OnlyShowIn=SDE` in `data/applications/{merkadu,sde-gallery,sde-view,
+  xanara,taca}.desktop`. Patch 3: `PdfFile::rewrite()` of Xanara no longer
+  calls `QPDFWriter::setCompressStreams(false)` for an encrypted document
+  (qpdf 12.2 then writes it unencrypted; `qpdf --compress-streams=n` shows
+  the same) and `kept_encryption()` removes an output that lost its
+  encryption. Patch 4: Merkadu's Updates page without `sde-update` (Software
+  Updater of SDE, not in Edukasaun OS) offers "Update the System…":
+  `Store::mark_system_updates()` marks every installed, upgradable Debian
+  package with `Mark::Upgrade` (one `Event::Packages`) and opens
+  `View::Changes`, the APT simulation of All Software; `Event::Packages` now
+  rebuilds the Updates page too. With them `ctest` passes for sde-gallery-model, sde-xanara,
+  sde-xanara-ui, taca-engine, sde-photo-{model,draw,collage,plugins},
+  sde-gallery-plugins, merkadu-model and merkadu-ui on Debian 13.
+- `eduka_sde.py`: `follow_theme()` writes `theme`, `accent` and
+  `low_resource` of `[appearance]` in `~/.config/sde/sde.conf` (and drops
+  `accent_name`), called by `apply_desktop_theme()` and every login
+  (`eduka-session-prepare`, step `sde_apps`); `first_defaults()` once per
+  account (mark `sde-defaults-1.2.20`) makes `sde-view.desktop`,
+  `xanara.desktop` and `taca.desktop` the defaults of the MIME types that
+  `mime_default_desktop(…, any_program=False)` has none for.
+- Eduka-Desktop: the footer chip Software (`merkadu`), visible while
+  `shutil.which('merkadu')`, again after `apps_changed()`. Eduka-Settings:
+  tool `@merkadu` and its entry in `eduka_settings_index.py`; kind `archive`
+  in `DEFAULT_KINDS`. `DEBIAN/control` recommends the five packages.
+- `eduka_alerts.py`: `emsc_quakes()` (FDSN event service of seismicportal.eu,
+  `evtype` ke only, the rules of `usgs_quakes()`); `merge_quakes()` orders
+  BMKG, USGS, EMSC and keeps `ids` of every source; `check()` and
+  `mark_read()` count a warning seen or read when any of its ids is
+  (`_ids()`); `_http()` follows no redirect (`_Stay`); `met_warnings()` when
+  Open-Meteo fails. `eduka_common.met_weather()` and `met_symbol()` for the
+  clock card, `eduka_notch_modules.met_forecast()` for the Weather tab; the
+  weather has `source`.
+- `DEBIAN/control`: `Provides: sddm-theme`, so sddm's Recommends
+  "sddm-theme-debian-breeze | sddm-theme" no longer pulls Breeze and with it
+  plasma-workspace (KDE Plasma) into a clean Debian 13; Recommends `vlc`
+  (a clean install had no video player).
+- `eduka_common.GENERIC_WINDOW_WORDS` gains lxqt, gnome, xfce, plasma and
+  session: the Crash Report window of lxqt-session ("lxqt-session") matched
+  LXQt File Archiver by "lxqt" in the taskbar.
 
 ## 1.2.10: eight favorites, Eduka-Norra apps and clocks, the Wi-Fi camera, world warnings, lyrics, display scale, education news
 
