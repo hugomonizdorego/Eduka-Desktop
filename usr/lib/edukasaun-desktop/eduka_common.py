@@ -4488,7 +4488,10 @@ EDUKA_OWN_WINDOWS = [
 # Words many application names share; they must not decide a match alone.
 GENERIC_WINDOW_WORDS = {'eduka', 'edukasaun', 'settings', 'system', 'manager', 'update', 'updates',
                         'desktop', 'application', 'applications', 'viewer', 'editor', 'tools', 'center',
-                        'centre', 'configuration', 'preferences', 'linux', 'debian', 'about'}
+                        'centre', 'configuration', 'preferences', 'linux', 'debian', 'about',
+                        # 1.2.20: the name of a desktop is no program: the crash report of
+                        # lxqt-session showed as "LXQt File Archiver" on the taskbar.
+                        'lxqt', 'gnome', 'xfce', 'plasma', 'session'}
 
 def find_app_for_window(title, wm_class=''):
     """Match an X11/LXQt window to its .desktop application.
