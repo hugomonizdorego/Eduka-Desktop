@@ -564,13 +564,13 @@ class DashboardPage(Page):
         self.weather.setVisible(not w)
         self.show_sky()
         nxt = self.notch.next_event(2)
-        text = ('📅 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else ''
+        text = ('🗓 ' + nxt[0].strftime('%H:%M') + ' ' + nxt[1].get('title', '')) if nxt else ''
         hol = self.notch.next_holiday()
         if not text and hol is not None and hol[0] <= 45:
             # 1.2.2: the next national holiday, counted down.
             days, name = hol
             when = _('today') if days == 0 else (_('tomorrow') if days == 1 else _('in {n} days').replace('{n}', str(days)))
-            text = f'🎉 {name} · {when}'
+            text = f'★ {name} · {when}'
         self.set_line(self.next_event, text)
         t = nd.next_todo(self.notch.todos)
         self.set_line(self.next_task, ('☐ ' + t['text'] + ('  ' + nd.due_text(t['due'], tr=_, fmt_date=_local_date) if t['due'] else '')) if t else '')
@@ -2727,7 +2727,7 @@ class NetworkPage(Page):
                 it.setData(Qt.UserRole, n); self.nets.addItem(it)
             self.devs.clear()
             for d in devs:
-                text = d['name'] + ('  · ' + _('connected') if d['connected'] else '') + (f"  🔋{d['battery']}%" if d['battery'] is not None else '')
+                text = d['name'] + ('  · ' + _('connected') if d['connected'] else '') + (f"  ·  {d['battery']} %" if d['battery'] is not None else '')
                 it = QListWidgetItem(icon('bluetooth'), text); it.setData(Qt.UserRole, d); self.devs.addItem(it)
             self.status_line.setText(_('Double-click to connect or disconnect.'))
         run_in_thread(self, lambda: (wifi_list(), bt_list()), fill)

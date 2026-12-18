@@ -819,7 +819,7 @@ class CalendarCard(QFrame):
             if w: w.deleteLater()
         key=day.toString('yyyy-MM-dd')
         entries=[e for e in read_agenda() if e['date'] == key]
-        icons={'notify': '🔔', 'sound': '⏰', 'blink': '✨'}
+        icons={'notify': '✉', 'sound': '⏰', 'blink': '✨'}
         # 1.2.8: the holidays of the day first, as in Eduka-Norra.
         found=self.calendar.holidays_on(day)
         for h in found[:3]:
@@ -834,7 +834,7 @@ class CalendarCard(QFrame):
             row=QFrame(); row.setObjectName('agendaRow'); rl=QHBoxLayout(row); rl.setContentsMargins(8,3,3,3); rl.setSpacing(6)
             when=QLabel(e['time'] or '—'); when.setObjectName('agendaTime'); rl.addWidget(when)
             text=QLabel(e['text']); text.setTextFormat(Qt.PlainText); text.setWordWrap(True); rl.addWidget(text, 1)
-            kind=QLabel(icons.get(e['alarm'], '🔔')); kind.setToolTip(_(dict(AGENDA_ALARMS).get(e['alarm'], 'Notification'))); rl.addWidget(kind)
+            kind=QLabel(icons.get(e['alarm'], '✉')); kind.setToolTip(_(dict(AGENDA_ALARMS).get(e['alarm'], 'Notification'))); rl.addWidget(kind)
             x=QToolButton(); x.setObjectName('calNav'); x.setText('✕'); x.setToolTip('Delete'); x.setCursor(Qt.PointingHandCursor)
             x.clicked.connect(lambda _=False, i=e['id']: self.remove(i)); rl.addWidget(x)
             self.agenda_list.addWidget(row)
@@ -5792,7 +5792,7 @@ class EdukaPanel(QWidget):
             return
         self._break_next=time.monotonic()+self._break_every
         summary=_('Time for a short break')
-        body=_('Look at something far away for 20 seconds, stand up and stretch. 🙂')
+        body=_('Look at something far away for 20 seconds, stand up and stretch. ☺')
         server=getattr(self, 'notify_server', None)
         try:
             if server is not None and server.registered:

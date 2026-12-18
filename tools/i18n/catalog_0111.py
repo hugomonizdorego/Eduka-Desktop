@@ -377,7 +377,7 @@ NEW_0111 = [
 ('Eduka-Panel shows a friendly reminder to rest the eyes and move, also without a time limit.', 'O Eduka-Panel mostra um lembrete simpático para descansar os olhos e mexer-se, também sem limite de tempo.', 'Eduka-Panel menampilkan pengingat ramah untuk mengistirahatkan mata dan bergerak, juga tanpa batas waktu.', "Eduka-Panel hatudu hanoin di'ak ida atu deskansa matan no book-an, mós la ho limite tempu."),
 ('Press Save Parental Control to use it.', 'Prima Guardar controlo parental para o usar.', 'Tekan Simpan Kontrol Orang Tua untuk memakainya.', 'Hili Rai Kontrolu Inan-Aman atu uza.'),
 ('Time for a short break', 'Hora de uma pequena pausa', 'Waktunya istirahat sebentar', 'Tempu ba deskansa badak'),
-('Look at something far away for 20 seconds, stand up and stretch. 🙂', 'Olhe para algo longe durante 20 segundos, levante-se e estique-se. 🙂', 'Lihat sesuatu yang jauh selama 20 detik, berdiri, dan regangkan badan. 🙂', 'Haree buat ruma dook durante segundu 20, hamriik no estika-an. 🙂'),
+('Look at something far away for 20 seconds, stand up and stretch. ☺', 'Olhe para algo longe durante 20 segundos, levante-se e estique-se. ☺', 'Lihat sesuatu yang jauh selama 20 detik, berdiri, dan regangkan badan. ☺', 'Haree buat ruma dook durante segundu 20, hamriik no estika-an. ☺'),
 # ---------------------------------------------------------------- privacy
 ('Privacy', 'Privacidade', 'Privasi', 'Privasidade'),
 ('What this computer remembers about your work: recent files, small pictures of files and the trash. Edukasaun sends nothing about you anywhere.',
