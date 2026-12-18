@@ -33,8 +33,18 @@ edukasaun-desktop-menu (1.2.20) trixie; urgency=medium
   * The taskbar named a window of lxqt-session (Crash Report) after LXQt
     File Archiver: lxqt, gnome, xfce, plasma and session are too generic
     to match a window to a program.
+  * Qt 5 of Debian 13 draws some emoji as empty boxes: the next event and
+    the holidays on the dashboard of Eduka-Norra, the battery of a
+    Bluetooth device, the agenda of Eduka-Panel and the break reminder use
+    symbols it draws. Recommends libreoffice-qt6, so LibreOffice has the
+    Qt look of the session.
   * Translations, About (new in 1.2.20, EMSC, MET Norway and SDE in the
-    credits) and user guides (Merkadu, Photo, Gallery, Xanara and Taca).
+    credits) and user guides (Merkadu, Photo, Gallery, Xanara and Taca),
+    with pictures of 1.2.20 on Debian 13.
+  * docs/matadalan: "Matadalan Edukasaun OS", the handbook for print in
+    formal Tetun with Portuguese below, built from the source: history,
+    installation, the desktop, every category of the menu, all features,
+    tutorials, shortcuts, a glossary and the credits.
 
  -- Edukasaun OS <dev@edukasaun.org>  Thu, 17 Dec 2026 18:00:00 +0000
 

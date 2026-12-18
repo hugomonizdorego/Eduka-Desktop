@@ -304,6 +304,21 @@ the whole program is GPL-3.0-or-later. The About window
 - `eduka_common.GENERIC_WINDOW_WORDS` gains lxqt, gnome, xfce, plasma and
   session: the Crash Report window of lxqt-session ("lxqt-session") matched
   LXQt File Archiver by "lxqt" in the taskbar.
+- Qt 5 of Debian 13 draws 📅 🎉 🔔 🔋 🙂 as empty boxes: `eduka_notch_modules.py`
+  (next event 🗓, holidays ★, Bluetooth battery as text) and `eduka-panel`
+  (agenda ✉, break reminder ☺) use symbols it draws; `catalog_0111.py`
+  follows. `DEBIAN/control` recommends `libreoffice-qt6` (LibreOffice
+  picks its Qt 6 plugin in the LXQt session only when it is installed).
+- `docs/matadalan`: the printed handbook "Matadalan Edukasaun OS" (formal
+  Tetun, Portuguese below). `build-matadalan.py` takes the chapters of the
+  user guide (`content_tet.py`, `content_pt.py`, "ita" → "Ita-Boot" by
+  `tetun.formal()`), inserts more pictures (`insert`, `after` in `book.py`)
+  and adds the chapters of `ch_*.py`; the shortcuts and the credits are read
+  from `eduka_shortcuts.py` and `eduka-about` with the translations of
+  Eduka. Chromium prints it twice (the table of contents gets the pages of
+  `find_pages()`), with the foot in `@page` margin boxes and Inter converted
+  to TrueType with fontTools (no Type 3 fonts); `pdfunite` puts the cover in
+  front. Pictures are at least 150 dpi; a heading stays with what follows.
 
 ## 1.2.10: eight favorites, Eduka-Norra apps and clocks, the Wi-Fi camera, world warnings, lyrics, display scale, education news
 

@@ -36,6 +36,12 @@ the most important ones:
   screen, and VLC plays videos from the start.
 - The taskbar names every window right (the Crash Report of the LXQt
   session was named after another program).
+- Symbols that Debian 13 drew as empty boxes (calendar, bell, battery,
+  smile) are replaced in Eduka-Norra and Eduka-Panel; LibreOffice has the
+  Qt look of the session (libreoffice-qt6 is recommended).
+- Matadalan Edukasaun OS, the handbook for print in formal Tetun with
+  Portuguese below, is made from the source (docs/matadalan), with
+  pictures of 1.2.20.
 
 Recommended settings and configuration (in addition to 1.2.10)
 --------------------------------------------------------------
