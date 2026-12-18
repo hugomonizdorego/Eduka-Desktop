@@ -433,7 +433,7 @@ SECTIONS = [
           'hatudu, no bainhira tab barak liu fatin, seta iha rohan rua muda liña tab nian. Pin husik nia loke, roda loke nia '
           'konfigurasaun, [[Esc]] ka klik iha fatin seluk taka nia. Klik liman-loos dala rua subar nia sai kaer-fatin ki\'ik; klik '
           'ida lori fali. Nia hakat ba sorin bainhira vídeo ka aprezentasaun nakonu ekran.'),
-    ('img', 'notch-open', 'Eduka-Norra loke ho Dashboard: tempu ne\'ebé book iha relójiu nia kotuk (kalan ida ho fulan), '
+    ('img', 'notch-open', 'Eduka-Norra loke ho Dashboard: tempu ne\'ebé book iha relójiu nia kotuk (loron manas iha Dili), '
                           'feriadu tuir mai, oras husi fatin seluk ho + no −, bandeira, botaun lalais no Eduka-Desktop nia '
                           'favoritu ualu.'),
     ('p', 'Iha **Dashboard** nia relójiu kotuk, tempu ohin nian book hanesan iha Sentru Asaun: loro ho nia raiu ne\'ebé dulas, '
@@ -469,8 +469,7 @@ SECTIONS = [
                       'aprendizajen tuir nivel klase), **Tarefa**, **Teleprompter**, **Rádiu**, **Buddy**, **Tempu ekran**, '
                       '**Bainhira husik PC mesak**, **Testu husi ekran**.'],
     ]),
-    ('img', 'notch-modules', 'Tab balun: Kalendáriu, Relójiu mundu (loro ka fulan: loron ka kalan iha ne\'ebá), Nota, Progresu '
-                             'loron, Sistema no Tradusaun.'),
+    ('img', 'notch-modules', 'Tab balun: Kalendáriu, Nota (lisaun ida ho kartaun aprende), Tempu no Tradusaun.'),
     ('tip', 'Tarefa komprende liafuan loroloron iha Inglés, Tetun, Portugés no Indonézia: "aban tuku 10", "Maths homework '
             'tomorrow 2pm", "besok jam 2 siang" ka "lee kada loron". Iha Nota, liña hanesan "pergunta :: resposta" sai kartaun. '
             'Nota ida-idak mak file ida rasik iha pasta .config/eduka-norra/notes iha ita-nia pasta uma.'),
@@ -554,7 +553,7 @@ SECTIONS = [
           'programa ida nakonu ekran ka Keta disturba moris. Klik ida buka asuntu ne\'e iha Wikipédia iha desktop nia lian '
           '(portugés ba tetun). Eduka-Settings → Eduka-Norra → Funsaun → **Loron, nasaun no avizu** → **Notísia edukasaun '
           'dala ida loron ida** hamate nia.'),
-    ('img', 'notch-edu', 'Notísia edukasaun: iha loron ida-ne\'e iha 1815 Ada Lovelace moris.', 'half'),
+    ('img', 'notch-edu', 'Notísia edukasaun: ita hatene ka lae? Ho teleskópiu simples ita bele haree fulan boot haat Júpiter nian.', 'half'),
     ('h3', 'Fiar'),
     ('p', 'Iha hahú Eduka-Norra la hatudu relijiaun ida. Iha Eduka-Settings → Eduka-Norra → **Relijiaun** (Religion), marka ida '
           'ka barak: Katólika, Protestante, Islaun, Hindu, Budista, Judaika, Sikh, Bahá\'í, Jainista, Xintoizmu, Taoizmu, Kostume '
@@ -587,7 +586,7 @@ SECTIONS = [
           'internet). La ho xave eskola nian, butaun hatete **Iha navegadór**: pergunta loke iha IA ne\'e nia pájina konversa '
           'iha navegadór (tama iha ne\'ebá) no mós tama iha clipboard. Microsoft Copilot loke iha ne\'ebá nafatin. Ho xave, '
           'resposta sira mai iha Eduka-Norra.'),
-    ('img', 'notch-ai', 'Koalia ho IA: lista IA sira; la ho xave pergunta loke iha navegadór.'),
+    ('img', 'notch-ai', 'Koalia ho IA: la ho xave pergunta loke iha IA nia pájina konversa iha navegadór.'),
     ('p', '**Uzu IA** hatudu Claude Code no Codex uza hira iha '
           'oras ikus, ohin no semana ida-ne\'e, lee husi sira-nia file rasik iha komputadór ida-ne\'e. **Claude Code** hatudu '
           'nia pergunta, nia pedidu ba permisaun no servisu ne\'ebé remata hanesan notifikasaun hafoin **Liga Claude Code** iha '
@@ -815,7 +814,7 @@ SECTIONS = [
     ('p', '**Eduka-Settings → Ekran** hatudu ekran sira ne\'ebé liga ho kabu: **Deteta ekran**, hili haat, ekran daruak nia fatin, '
           'no ba ekran ida-idak rezolusaun, frekuénsia, rotasaun no ekran prinsipál (ekran Eduka-Panel nian). Ba son televizaun '
           'ka projetór nian, hili nia saída HDMI iha **Son**.'),
-    ('img', 'settings-display', 'Eduka-Settings → Ekran ho laptop no projetór.'),
+    ('img', 'settings-display', 'Eduka-Settings → Ekran: ekran sira, Duplika, Estende no rezolusaun.'),
 ]),
 ('sound', 'Son', [
     ('p', 'Problema son baibain akontese iha komputadór Linux, tan ne\'e Eduka-Settings iha pájina **Son** kompletu ho tab tolu. Nia '

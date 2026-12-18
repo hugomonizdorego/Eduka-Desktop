@@ -452,8 +452,8 @@ SECTIONS = [
           'alfinete mantém-no aberto, a roda dentada abre as definições, [[Esc]] ou um clique noutro sítio fecha-o. Um duplo '
           'clique direito recolhe-o numa pega fina; um clique trá-lo de volta. Afasta-se enquanto um vídeo ou uma apresentação '
           'ocupa o ecrã.'),
-    ('img', 'notch-open', 'O Eduka-Norra aberto com o painel geral: a meteorologia em movimento atrás do relógio (uma noite '
-                          'com a lua), o próximo feriado, a hora de outros lugares com + e −, a bandeira, interruptores '
+    ('img', 'notch-open', 'O Eduka-Norra aberto com o painel geral: a meteorologia em movimento atrás do relógio (um dia de '
+                          'sol em Díli), o próximo feriado, a hora de outros lugares com + e −, a bandeira, interruptores '
                           'rápidos e os oito favoritos do Eduka-Desktop.'),
     ('p', 'Atrás do relógio do **painel geral** (Dashboard) a meteorologia de hoje move-se como no Centro de ações: um sol com '
           'raios que giram, a lua e as estrelas à noite, nuvens, chuva, neve, nevoeiro ou relâmpagos. Em baixo no relógio estão '
@@ -488,8 +488,7 @@ SECTIONS = [
                  '**Edukasaun** (os programas de aprendizagem por nível de ensino), **Tarefas**, **Teleponto**, **Rádio**, '
                  '**Buddy**, **Tempo de ecrã**, **Quando o PC fica sozinho**, **Texto do ecrã**.'],
     ]),
-    ('img', 'notch-modules', 'Alguns separadores: Calendário, Relógio mundial (um sol ou uma lua: dia ou noite lá), Notas, '
-                             'Progresso do dia, Sistema e Tradução.'),
+    ('img', 'notch-modules', 'Alguns separadores: Calendário, Notas (uma lição com cartões de estudo), Meteorologia e Tradução.'),
     ('tip', 'As tarefas entendem palavras do dia a dia em inglês, tétum, português e indonésio: "TPC de matemática amanhã 14h", '
             '"aban tuku 10", "besok jam 2 siang" ou "Ler todos os dias". Nas notas, linhas como "pergunta :: resposta" tornam-se '
             'cartões. Cada nota é um ficheiro próprio na pasta .config/eduka-norra/notes da sua pasta pessoal.'),
@@ -576,7 +575,7 @@ SECTIONS = [
           'programa ocupa o ecrã inteiro ou o Não incomodar está ligado. Um clique procura o assunto na Wikipédia na língua do '
           'ambiente de trabalho (português para o tétum). Eduka-Settings → Eduka-Norra → Funções → **Dia, país e avisos** → '
           '**Notícias de educação uma vez por dia** desliga-as.'),
-    ('img', 'notch-edu', 'Notícias de educação: neste dia, em 1815, nasceu Ada Lovelace.', 'half'),
+    ('img', 'notch-edu', 'Notícias de educação: sabia que, com um telescópio simples, se veem as quatro grandes luas de Júpiter?', 'half'),
     ('h3', 'Fé'),
     ('p', 'No início o Eduka-Norra não mostra nenhuma religião. Em Eduka-Settings → Eduka-Norra → **Religião** (Religion), marque '
           'uma ou várias: Católica, Protestante, Islão, Hindu, Budista, Judaica, Sikh, Bahá\'í, Jainista, Xintoísmo, Taoísmo, '
@@ -609,7 +608,7 @@ SECTIONS = [
           '(sem internet). Sem uma chave da escola o botão diz **No navegador**: a pergunta abre-se na página de conversa dessa '
           'IA no navegador (inicie lá a sessão) e fica também na área de transferência. O Microsoft Copilot abre sempre lá. Com '
           'uma chave, as respostas chegam ao Eduka-Norra.'),
-    ('img', 'notch-ai', 'Conversa com IA: a lista das IA; sem chave a pergunta abre-se no navegador.'),
+    ('img', 'notch-ai', 'Conversa com IA: sem chave a pergunta abre-se na página de conversa da IA, no navegador.'),
     ('p', '**Uso de IA** '
           'mostra quanto o Claude Code e o Codex foram usados nas últimas horas, hoje e esta semana, lido dos seus próprios '
           'ficheiros neste computador. O **Claude Code** mostra as suas perguntas, pedidos de permissão e trabalho terminado como '
@@ -848,7 +847,7 @@ SECTIONS = [
     ('p', '**Eduka-Settings → Ecrã** mostra os ecrãs ligados com cabo: **Detetar ecrãs**, as quatro escolhas, onde fica o segundo '
           'ecrã e, para cada ecrã, a resolução, a frequência, a rotação e o ecrã principal (o ecrã do Eduka-Panel). Para o som de '
           'uma televisão ou projetor, escolha a sua saída HDMI em **Som**.'),
-    ('img', 'settings-display', 'Eduka-Settings → Ecrã com um portátil e um projetor.'),
+    ('img', 'settings-display', 'Eduka-Settings → Ecrã: os ecrãs, Duplicar, Estender e a resolução.'),
 ]),
 ('sound', 'Som', [
     ('p', 'Os problemas de som são frequentes nos computadores com Linux, por isso o Eduka-Settings tem uma página **Som** completa com '

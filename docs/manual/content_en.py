@@ -435,7 +435,7 @@ SECTIONS = [
           'click on a tab shows it, and when there are more tabs than room, the arrows at both ends move the row. The pin keeps '
           'the notch open, the gear opens its settings, [[Esc]] or a click elsewhere closes it. A double right-click tucks it '
           'away as a thin handle; a click brings it back. It steps aside while a video or a presentation fills the screen.'),
-    ('img', 'notch-open', 'Eduka-Norra open with the Dashboard: the moving weather behind the clock (a night with the moon), '
+    ('img', 'notch-open', 'Eduka-Norra open with the Dashboard: the moving weather behind the clock (a sunny day in Dili), '
                           'the next holiday, the times of other places with + and −, the flag, quick switches and the eight '
                           'favorites of Eduka-Desktop.'),
     ('p', 'Behind the clock of the **Dashboard** the weather of today moves as in the Action Center: a sun with turning rays, '
@@ -470,8 +470,7 @@ SECTIONS = [
                  '**Edukasaun** (the learning programs by class level), **To-do**, **Teleprompter**, **Radio**, **Buddy**, '
                  '**Screen time**, **When the PC is left**, **Text from the screen**.'],
     ]),
-    ('img', 'notch-modules', 'Some tabs: Calendar, World clock (a sun or a moon: day or night there), Notes, Day progress, '
-                             'System and Translation.'),
+    ('img', 'notch-modules', 'Some tabs: Calendar, Notes (a lesson with flashcards), Weather and Translation.'),
     ('tip', 'To-dos understand everyday words in English, Tetun, Portuguese and Indonesian: "Maths homework tomorrow 2pm", '
             '"aban tuku 10", "besok jam 2 siang" or "Read every day". In Notes, lines like "question :: answer" become flashcards. '
             'Each note is a file of its own in the folder .config/eduka-norra/notes of your home folder.'),
@@ -556,7 +555,7 @@ SECTIONS = [
           'screen or Do Not Disturb is on. A click looks the subject up on Wikipedia in the language of the desktop '
           '(Portuguese for Tetun). Eduka-Settings → Eduka-Norra → Features → **Day, country and warnings** → **Education news '
           'once a day** switches it off.'),
-    ('img', 'notch-edu', 'Education news: on this day in 1815 Ada Lovelace was born.', 'half'),
+    ('img', 'notch-edu', 'Education news: did you know? With a simple telescope you can see the four big moons of Jupiter.', 'half'),
     ('h3', 'Faith'),
     ('p', 'Eduka-Norra shows no religion at first. In Eduka-Settings → Eduka-Norra → **Religion**, tick one or several: '
           'Catholic, Protestant, Islam, Hindu, Buddhist, Jewish, Sikh, Bahá\'í, Jain, Shinto, Taoism, local customs (Adat) or '
@@ -588,7 +587,7 @@ SECTIONS = [
           'internet). Without a key of the school the button says **In the browser**: the question opens in the chat page of '
           'that AI in the web browser (sign in there) and is also put on the clipboard. Microsoft Copilot always opens there. '
           'With a key, the answers come into Eduka-Norra.'),
-    ('img', 'notch-ai', 'AI chat: the list of AIs; without a key the question opens in the web browser.'),
+    ('img', 'notch-ai', 'AI chat: without a key the question opens in the chat page of the AI in the web browser.'),
     ('p', '**AI usage** shows how much Claude Code '
           'and Codex were used in the last hours, today and this week, read from their own files on this computer. **Claude '
           'Code** shows its questions, its requests for permission and finished work as notifications after **Connect Claude '
@@ -817,7 +816,7 @@ SECTIONS = [
     ('p', '**Eduka-Settings → Display** shows the screens connected with a cable: **Detect screens**, the four choices, where '
           'the second screen stands, and for each screen the resolution, the refresh rate, turning and the main screen (the '
           'screen of Eduka-Panel). For the sound of a TV or projector, choose its HDMI output in **Sound**.'),
-    ('img', 'settings-display', 'Eduka-Settings → Display with a laptop and a projector.'),
+    ('img', 'settings-display', 'Eduka-Settings → Display: the screens, Duplicate, Extend and the resolution.'),
 ]),
 ('sound', 'Sound', [
     ('p', 'Sound problems are common on Linux computers, so Eduka-Settings has a complete **Sound** page with three tabs. It works '
